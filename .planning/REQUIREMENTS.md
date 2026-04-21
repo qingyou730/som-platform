@@ -112,7 +112,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | AUTHZ-01 | Phase 1 | Pending |
 | AUTHZ-02 | Phase 1 | Pending |
 | AUTHZ-03 | Phase 1 | Pending |
-| AUTHZ-04 | Phase 2 | Pending |
+| AUTHZ-04 | Phase 1 | Pending |
 | MON-01 | Phase 2 | Pending |
 | MON-02 | Phase 2 | Pending |
 | MON-03 | Phase 2 | Pending |
@@ -126,7 +126,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SYS-02 | Phase 1 | Pending |
 | SYS-03 | Phase 1 | Pending |
 | SYS-04 | Phase 1 | Pending |
-| SYS-05 | Phase 3 | Pending |
+| SYS-05 | Phase 2 | Pending |
 | UI-01 | Phase 1 | Pending |
 | UI-02 | Phase 1 | Pending |
 | UI-03 | Phase 1 | Pending |
@@ -138,4 +138,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-04-21*
-*Last updated: 2026-04-21 after initial definition*
+*Last updated: 2026-04-21 after roadmap creation (2-phase structure)*
