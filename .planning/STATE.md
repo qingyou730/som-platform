@@ -7,23 +7,23 @@
 
 ## Current Position
 
-**Current Phase:** 1 of 2
-**Current Plan:** Not started
-**Status:** Roadmap created, awaiting planning
+**Current Phase:** 2 of 2
+**Current Plan:** None (Phase 2 plans not yet created)
+**Status:** Phase 1 complete, Phase 2 not started
 **Progress:**
 ```
-Phase 1: Foundation & Auth        [░░░░░░░░░░] 0%
+Phase 1: Foundation & Auth        [██████████] 100% (verified)
 Phase 2: Core Platform & Production [░░░░░░░░░░] 0%
-Overall:                            [░░░░░░░░░░] 0%
+Overall:                            [█████░░░░░] 50%
 ```
 
 ## Performance Metrics
 
 | Metric | Value |
 |--------|-------|
-| Phases completed | 0/2 |
-| Requirements completed | 0/26 |
-| Plans completed | 0/0 |
+| Phases completed | 0/2 (Phase 1 code done) |
+| Requirements completed | 16/26 (Phase 1) |
+| Plans completed | 6/6 |
 | Blockers | 0 |
 
 ## Accumulated Context
@@ -38,20 +38,54 @@ Overall:                            [░░░░░░░░░░] 0%
 | 监控优先集成 | 运维核心需求，验证集成模式 | Phase 2 |
 | 有前端工具仅做跳转 | 避免重复实现已有优秀前端 | Phase 2 |
 | 2个Phase而非更多 | 粗粒度规划，每个Phase可细分plan | Roadmap |
+| gin-jwt/v2 + Casbin RBAC | Gin生态标准方案，LDAP扩展性好 | Phase 1 |
+| TailwindCSS v4 + Ant Design 6 | 最新稳定版本，验证兼容性 | Phase 1 |
+| 6个plan分5个wave执行 | 后端3+前端2+集成1，前后端可并行 | Phase 1 |
+| Casbin用file-adapter替代gorm-adapter | gorm-adapter v3 与 casbin v2 接口不兼容 | Phase 1 |
+| 后端Login自己实现，不用gin-jwt LoginHandler | gin-jwt LoginHandler返回格式不统一，LoginResponse回调中claims未就绪 | Phase 1 |
+
+### Bugs Fixed
+| Bug | Root Cause | Fix | Lesson |
+|-----|-----------|-----|--------|
+| 前端401死循环 | axios拦截器对所有401都尝试refresh，包括refresh自身和未登录场景 | 跳过refresh/login端点的重试；无token时跳过refresh；加isRefreshing锁 | 拦截器重试必须排除自身端点和无凭证场景 |
+| Casbin gorm-adapter panic | casbin v2.135 的 persist.Adapter 接口与 gorm-adapter v3 不匹配 | 换用 casbin 内置 file-adapter（内存策略），TODO 后续迁移 | Go依赖版本兼容需在集成前验证 |
+| 注册报FK约束失败 | 注册时分配viewer角色，但roles表无数据 | main.go启动时 seedDefaultRoles() | 有外键依赖的数据需seed初始化 |
+| gin-jwt LoginHandler返回格式不统一 | gin-jwt直接返回{code:200,token}，前端期望{code:0,data:{token,user}} | 自定义Login方法，调用TokenGenerator生成token，统一response格式 | 第三方库的默认响应格式需与前端约定对齐 |
+| LoginResponse回调panic: userId不存在 | gin-jwt LoginResponse执行时IdentityHandler尚未运行，context无userId | 放弃LoginResponse回调，改为Controller中自行处理登录逻辑 | gin-jwt回调执行时序需理解清楚 |
+| 刷新页面跳转登录 | zustand persist rehydration异步完成，ProtectedRoute在rehydrate前就判断auth状态 | ProtectedRoute添加onFinishHydration回调和hasHydrated检查 | 异步状态恢复需要等待完成后再做判断 |
+| Header用户信息不显示 | persist partialize未保存user对象，刷新后user为null | 将user加入partialize持久化范围 | 需持久化的状态应在partialize中声明 |
+| 侧边栏暗色主题失效 | 去掉ConfigProvider后Sider的Text组件颜色被Ant Design默认样式覆盖 | 用原生span替代Typography组件，inline style确保颜色 | Ant Design组件样式优先级需注意 |
 
 ### Open Items
-- [ ] Phase 1 planning: 需要细化16个requirement为具体执行计划
-- [ ] 确认Redis使用场景（会话存储？缓存？）
-- [ ] 确认前端是否用Ant Design或纯TailwindCSS
+- [x] Go module 已初始化，编译通过
+- [x] TailwindCSS v4 + Ant Design 6 编译通过
+- [x] MySQL 8.0 Docker 容器已启动（docker.1ms.run/mysql:8.0 arm64）
+- [x] Phase 1 人工端到端验证通过
+- [ ] Password Reset 邮件功能 v1 仅记日志（无 SMTP）
+- [ ] Casbin gorm-adapter 版本兼容问题（当前用 file-adapter 临时方案）
+- [ ] 审计日志外键约束：未认证请求 userId=0 写 audit_logs 报 FK 错误
 
 ### Blockers
-(None)
+- **Go version**: 已使用 toolchain 自动下载 Go 1.25
+- **MySQL version**: 已通过 Docker (docker.1ms.run/mysql:8.0 arm64) 解决
 
 ## Session Continuity
 
-**Last action:** Roadmap created
-**Next action:** `/gsd:plan-phase 1` - Plan Phase 1 execution
-**Context for next session:** 26个v1需求分为2个Phase，Phase 1覆盖认证授权和基础框架（16个需求），Phase 2覆盖监控集成和资产管理（10个需求）
+**Last action:** Phase 2 discuss 阶段完成，捕获了监控集成策略、实时推送(SSE)、告警状态管理、资产模型、K8s部署(Helm)等决策
+**Next action:** `/gsd:plan-phase 2` — 基于讨论的上下文创建详细实施计划
+**Context for next session:** Phase 2 上下文已就绪，监控策略(前端多环境配置+后端代理)、Grafana(跳转+内嵌)、实时(SSE)、告警持久化、资产分离模型、Helm Chart部署
+
+## Phase 1 Plan Summary
+
+| Plan | Wave | Tasks | Requirements | Objective |
+|------|------|-------|--------------|-----------|
+| 01-01 | 1 | 3 | SYS-03 | Backend project scaffold, config, logger, DB, models |
+| 01-04 | 1 | 3 | AUTH-01~05, UI-03 | Frontend scaffold, API client, auth pages |
+| 01-02 | 2 | 3 | AUTH-01~05, AUTHZ-01/03/04 | JWT middleware, auth endpoints, Casbin RBAC |
+| 01-03 | 3 | 3 | AUTHZ-02, SYS-01/02/04 | Audit middleware, CORS, breaker, routes, user/menu APIs |
+| 01-05 | 3 | 3 | AUTH-04/05, UI-01/02/03 | Main layout, sidebar, dashboard, protected routes |
+| 01-06 | 5 | 3 | (integration) | Build verification, e2e test, human checkpoint |
 
 ---
 *Created: 2026-04-21*
+*Updated: 2026-04-21 - Phase 1 plans created*
