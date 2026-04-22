@@ -7,11 +7,11 @@ current_plan: Not started
 status: planning
 last_updated: "2026-04-22T16:35:00.000Z"
 progress:
-  total_phases: 0
-  completed_phases: 0
+  total_phases: 6
+  completed_phases: 2
   total_plans: 0
-  completed_plans: 0
-  percent: 0
+  completed_plans: 12
+  percent: 33
 ---
 
 # Project State: SOM-Platform
@@ -24,29 +24,25 @@ progress:
 ## Current Position
 
 **Milestone:** v1.1 自动化运维触发 — IN PROGRESS
-**Phase:** Not started (defining requirements)
+**Phase:** Not started (defining roadmap)
 **Plan:** Not started
-**Status:** Defining requirements
+**Status:** Planning
 **Progress:**
 
-[░░░░░░░░░░] 0%
-v1.1: 自动化运维触发  [░░░░░░░░░░] 0%
-Overall:                    [██████████] 100% (v1.0)
+[v1.0 ████████████] 100%
+v1.1: [░░░░░░░░░░] 0%
+Overall:                   [██████░░░░░] 33% (2/6 phases)
 
 ## Performance Metrics
 
 | Metric | Value |
 |--------|-------|
-| Phases completed | 2/2 |
-| Requirements completed | 26/26 |
-| Plans completed | 12/12 |
+| Phases completed | 2/6 |
+| Requirements completed | 26/47 (v1.0) |
+| Plans completed | 12/12 (v1.0) |
 | Blockers | 0 |
-| Phase 02 P01 | 3 | 3 tasks | 10 files |
-| Phase 02 P02 | 245 | 3 tasks | 8 files |
-| Phase 02 P03 | 280 | 3 tasks | 6 files |
-| Phase 02 P04 | 4 | 3 tasks | 6 files |
-| Phase 02 P05 | 3 | 3 tasks | 8 files |
-| Phase 02 P06 | 2 | 3 tasks | 17 files |
+| Phase 01 | 6 | 6 plans | ~50 files |
+| Phase 02 | 6 | 6 plans | ~40 files |
 
 ## Accumulated Context
 
@@ -60,75 +56,46 @@ Overall:                    [██████████] 100% (v1.0)
 | 本地认证优先 | 快速上线，预留LDAP接口 | Phase 1 |
 | 监控优先集成 | 运维核心需求，验证集成模式 | Phase 2 |
 | 有前端工具仅做跳转 | 避免重复实现已有优秀前端 | Phase 2 |
-| 2个Phase而非更多 | 粗粒度规划，每个Phase可细分plan | Roadmap |
-| gin-jwt/v2 + Casbin RBAC | Gin生态标准方案，LDAP扩展性好 | Phase 1 |
-| TailwindCSS v4 + Ant Design 6 | 最新稳定版本，验证兼容性 | Phase 1 |
-| 6个plan分5个wave执行 | 后端3+前端2+集成1，前后端可并行 | Phase 1 |
-| Casbin用file-adapter替代gorm-adapter | gorm-adapter v3 与 casbin v2 接口不兼容 | Phase 1 |
-| 后端Login自己实现，不用gin-jwt LoginHandler | gin-jwt LoginHandler返回格式不统一，LoginResponse回调中claims未就绪 | Phase 1 |
-
-- [Phase 02]: Prometheus client uses env-based URL lookup via viper config
-- [Phase 02]: Asset service provides helper methods for tag-based queries
-- [Phase 02]: SSE uses channel-based connection management with goroutine for broadcast
-- [Phase 02]: JWT auth uses jwtMW.MiddlewareFunc() pattern matching existing codebase
-- [Phase 02]: Routes accept jwtMiddleware as parameter to match existing registration pattern
-- [Phase 02]: Asset frontend uses relative import path for apiClient (no @ alias configured)
+| gin-jwt + Casbin RBAC | Gin生态标准方案，LDAP扩展性好 | Phase 1 |
+| AES-256-GCM加密 | SSH凭证加密存储 | v1.1 Phase 3 |
+| SSH直接执行 | Agent模式v2考虑 | v1.1 Phase 4 |
+| WebSocket实时日志 | coder/websocket方案 | v1.1 Phase 5 |
 
 ### Bugs Fixed
 
 | Bug | Root Cause | Fix | Lesson |
 |-----|-----------|-----|--------|
-| 前端401死循环 | axios拦截器对所有401都尝试refresh，包括refresh自身和未登录场景 | 跳过refresh/login端点的重试；无token时跳过refresh；加isRefreshing锁 | 拦截器重试必须排除自身端点和无凭证场景 |
-| Casbin gorm-adapter panic | casbin v2.135 的 persist.Adapter 接口与 gorm-adapter v3 不匹配 | 换用 casbin 内置 file-adapter（内存策略），TODO 后续迁移 | Go依赖版本兼容需在集成前验证 |
-| 注册报FK约束失败 | 注册时分配viewer角色，但roles表无数据 | main.go启动时 seedDefaultRoles() | 有外键依赖的数据需seed初始化 |
-| gin-jwt LoginHandler返回格式不统一 | gin-jwt直接返回{code:200,token}，前端期望{code:0,data:{token,user}} | 自定义Login方法，调用TokenGenerator生成token，统一response格式 | 第三方库的默认响应格式需与前端约定对齐 |
-| LoginResponse回调panic: userId不存在 | gin-jwt LoginResponse执行时IdentityHandler尚未运行，context无userId | 放弃LoginResponse回调，改为Controller中自行处理登录逻辑 | gin-jwt回调执行时序需理解清楚 |
-| 刷新页面跳转登录 | zustand persist rehydration异步完成，ProtectedRoute在rehydrate前就判断auth状态 | ProtectedRoute添加onFinishHydration回调和hasHydrated检查 | 异步状态恢复需要等待完成后再做判断 |
-| Header用户信息不显示 | persist partialize未保存user对象，刷新后user为null | 将user加入partialize持久化范围 | 需持久化的状态应在partialize中声明 |
-| 侧边栏暗色主题失效 | 去掉ConfigProvider后Sider的Text组件颜色被Ant Design默认样式覆盖 | 用原生span替代Typography组件，inline style确保颜色 | Ant Design组件样式优先级需注意 |
+| 前端401死循环 | axios拦截器对所有401都尝试refresh | 跳过refresh/login端点重试；无token时跳过refresh | 拦截器重试必须排除自身端点 |
+| Casbin gorm-adapter panic | casbin v2.135与gorm-adapter v3接口不匹配 | 换用file-adapter内存策略 | Go依赖版本兼容需验证 |
+| 注册报FK约束失败 | 注册时分配viewer角色但roles表无数据 | main.go启动时seedDefaultRoles() | 有外键依赖需seed初始化 |
+| JWT响应格式不统一 | gin-jwt直接返回{code:200,token} | 自定义Login方法统一response格式 | 第三方库默认格式需对齐 |
+| 刷新页面跳转登录 | zustand persist异步rehydration | ProtectedRoute添加hasHydrated检查 | 异步状态恢复需等待完成 |
 
 ### Open Items
 
 - [x] Go module 已初始化，编译通过
-- [x] TailwindCSS v4 + Ant Design 6 编译通过
-- [x] MySQL 8.0 Docker 容器已启动（docker.1ms.run/mysql:8.0 arm64）
+- [x] TailwindCSS v4 + Ant Design 编译通过
+- [x] MySQL 8.0 Docker 容器已启动
 - [x] Phase 1 人工端到端验证通过
-- [ ] Password Reset 邮件功能 v1 仅记日志（无 SMTP）
-- [ ] Casbin gorm-adapter 版本兼容问题（当前用 file-adapter 临时方案）
-- [ ] 审计日志外键约束：未认证请求 userId=0 写 audit_logs 报 FK 错误
-
-### Blockers
-
-- **Go version**: 已使用 toolchain 自动下载 Go 1.25
-- **MySQL version**: 已通过 Docker (docker.1ms.run/mysql:8.0 arm64) 解决
+- [ ] Password Reset 邮件功能 v1 仅记日志
+- [ ] Casbin gorm-adapter 版本兼容问题
+- [ ] 审计日志外键约束（未认证请求userId=0）
 
 ## Session Continuity
 
-**Last action:** v1.1 milestone scope confirmed — automation execution
-**Next action:** `/gsd:plan-phase 3` — plan v1.1 phases
-**Context for next session:** v1.1 scope defined: SSH credentials, hosts, scripts, execution engine
+**Last action:** v1.1 roadmap created
+**Next action:** `/gsd:plan-phase 3` — plan Phase 3
+**Context for next session:** Phase 3 covers data models and encryption foundation
 
 ## v1.1 Plan Summary
 
-| 功能 | 说明 |
-|------|------|
-| SSH 凭证管理 | 密码/密钥加密存储 |
-| SSH 主机管理 | 关联凭证，连接测试 |
-| 脚本管理 | 上传到数据库 |
-| 执行引擎 | 异步，WebSocket 日志 |
-| 权限控制 | 仅管理员执行 |
-
----
-
-| Plan | Wave | Tasks | Requirements | Objective |
-|------|------|-------|--------------|-----------|
-| 01-01 | 1 | 3 | SYS-03 | Backend project scaffold, config, logger, DB, models |
-| 01-04 | 1 | 3 | AUTH-01~05, UI-03 | Frontend scaffold, API client, auth pages |
-| 01-02 | 2 | 3 | AUTH-01~05, AUTHZ-01/03/04 | JWT middleware, auth endpoints, Casbin RBAC |
-| 01-03 | 3 | 3 | AUTHZ-02, SYS-01/02/04 | Audit middleware, CORS, breaker, routes, user/menu APIs |
-| 01-05 | 3 | 3 | AUTH-04/05, UI-01/02/03 | Main layout, sidebar, dashboard, protected routes |
-| 01-06 | 5 | 3 | (integration) | Build verification, e2e test, human checkpoint |
+| Phase | 功能 | 说明 |
+|-------|------|------|
+| 3 | Data Models & Encryption | SSH凭证/主机/脚本模型 + AES-256-GCM加密 |
+| 4 | Service Layer & SSH Client | CRUD服务 + SSH连接测试 + 异步执行 |
+| 5 | Execution Engine & WebSocket | 并行执行 + WebSocket实时日志 |
+| 6 | Frontend & Integration | React页面 + WebSocket客户端 |
 
 ---
 *Created: 2026-04-21*
-*Updated: 2026-04-22 - v1.1 started*
+*Updated: 2026-04-22 - v1.1 roadmap created*
