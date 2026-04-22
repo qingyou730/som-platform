@@ -12,7 +12,7 @@
 
 ## Current State
 
-**Milestone:** v1.0 MVP ✅ SHIPPED 2026-04-22
+**Milestone:** v1.1 自动化运维触发 — IN PROGRESS
 
 ### What Was Built
 
@@ -34,10 +34,7 @@
 
 ### Active (Next Milestone)
 
-- [ ] Grafana动态URL：按环境获取Grafana地址
-- [ ] CI/CD可视化：集成Jenkins构建流程
-- [ ] 自动化运维触发：运维任务一键触发
-- [ ] 审批工作流集成：对接企微审批
+- [ ] 自动化运维触发：SSH 凭证/主机管理 + 脚本托管 + 远程执行
 
 ### Out of Scope
 
@@ -79,6 +76,25 @@
 - Grafana URL 硬编码，应动态获取
 - SSE token 使用 query parameter（生产环境建议 cookie）
 
+---
+
+### v1.1 自动化运维触发 (Planning)
+
+**Goal:** 提供脚本托管和远程执行能力，支持 SSH 主机管理和实时日志回显
+
+**Target features:**
+- SSH 凭证管理（密码/密钥加密存储）
+- SSH 主机管理（关联凭证，支持连接测试）
+- 脚本管理（上传到数据库，支持多解释器）
+- 执行引擎（异步执行，WebSocket 实时日志）
+- 权限控制（仅管理员可执行）
+
+**Key decisions:**
+- 执行方式：SSH 直接执行（Agent 模式 v2 考虑）
+- 脚本存储：数据库
+- 实时回显：WebSocket
+- 执行模式：并行/逐台可选
+
 ## Evolution
 
 This document evolves at phase transitions and milestone boundaries.
@@ -96,4 +112,31 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-04-22 after v1.0 milestone completion*
+
+### v1.0 MVP Milestone Completed (2026-04-22)
+
+**Milestone:** v1.0 MVP — SHIPPED
+**Duration:** 2026-04-21 ~ 2026-04-22
+**Phases:** 2 (Foundation & Auth, Core Platform & Production)
+**Plans:** 12 (all completed)
+**Requirements:** 26 total, 24 satisfied, 2 partial (by design)
+
+**Milestone Review:**
+1. ✅ All sections reviewed — What This Is, Core Value, Tech Stack all still valid
+2. ✅ Core Value confirmed — 统一入口价值在 v1.0 验证中得到了体现
+3. ✅ Out of Scope reasons still valid — 移动端、多租户等继续排除
+4. ✅ Context updated — v1.0 验证了集成模式，为后续功能奠定基础
+
+**v1.0 Achievement Summary:**
+- 认证授权：JWT + Casbin RBAC ✅
+- 监控告警：Prometheus + Alertmanager + SSE ✅
+- 资产管理：服务器/服务/标签 CRUD ✅
+- K8s部署：Helm Chart + 健康检查 + HPA ✅
+
+**Deferred to v1.1:**
+- Grafana 动态 URL（按环境）
+- Circuit breaker 集成到 API 路由
+- LDAP 认证实现（v2）
+
+---
+*Last updated: 2026-04-22 — v1.1 started*
