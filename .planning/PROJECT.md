@@ -12,18 +12,17 @@
 
 ### Validated
 
-(None yet — ship to validate)
+- [x] 统一监控看板：集成Prometheus监控数据展示，支持Grafana跳转 *(Phase 2)*
+- [x] 告警集成：展示和管理来自各系统的告警信息 *(Phase 2)*
+- [x] 资产管理：基础的服务器和服务资产管理 *(Phase 2)*
 
 ### Active
 
-- [ ] 统一监控看板：集成Prometheus监控数据展示，支持Grafana跳转
 - [ ] CI/CD可视化：集成Jenkins构建流程，实时展示构建进度和状态
 - [ ] 自动化运维触发：提供标准化运维任务的一键触发能力
 - [ ] 审批工作流集成：对接企微审批流程，支持运维变更审批
-- [ ] 用户认证授权：本地账号密码认证，预留LDAP集成接口
+- [ ] 用户认证授权：本地账号密码认证，预留LDAP集成接口 *(Phase 1)*
 - [ ] 权限管理：基于角色的权限控制(RBAC)，支持不同运维操作的权限分配
-- [ ] 告警集成：展示和管理来自各系统的告警信息
-- [ ] 资产管理：基础的服务器和服务资产管理
 
 ### Out of Scope
 
@@ -56,7 +55,8 @@
 | React前端 | 组件化开发，生态丰富 | — Pending |
 | MySQL存储 | 成熟稳定，适合结构化数据 | — Pending |
 | 本地认证优先 | 快速上线，预留LDAP接口 | — Pending |
-| 监控优先集成 | 基础设施监控是运维核心需求 | — Pending |
+| 监控优先集成 | 基础设施监控是运维核心需求 | ✓ 已在 Phase 2 实现 |
+| K8s部署 | 必须支持Kubernetes部署 | ✓ 已在 Phase 2 实现 Helm Chart |
 | 跳转+集成策略 | 有前端的工具仅做跳转，无前端的做深度集成 | — Pending |
 
 ## Evolution
@@ -77,4 +77,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-04-21 after initialization*
+*Last updated: 2026-04-22 after Phase 2 completion*
