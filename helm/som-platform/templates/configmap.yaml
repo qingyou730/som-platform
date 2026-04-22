@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "som-platform.fullname" . }}-config
+  labels:
+    {{- include "som-platform.labels" . | nindent 4 }}
+data:
+  config.yaml: |
+    server:
+      port: 8080
+      mode: {{ .Values.config.mode }}
+    database:
+      host: {{ .Values.config.db.host }}
+      port: {{ .Values.config.db.port }}
+      name: {{ .Values.config.db.database }}
+      max_open_conns: {{ .Values.config.db.max_open_conns }}
+      max_idle_conns: {{ .Values.config.db.max_idle_conns }}
+    {{- if .Values.config.redis.enabled }}
+    redis:
+      host: {{ .Values.config.redis.host }}
+      port: {{ .Values.config.redis.port }}
+    {{- end }}
+    prometheus:
+      {{- toYaml .Values.config.prometheus | nindent 6 }}
+    grafana:
+      url: {{ .Values.config.grafana.url }}
+    alertmanager:
+      webhook_secret: {{ .Values.config.alertmanager.webhookSecret }}
+      url: {{ .Values.config.alertmanager.url }}
+    jwt:
+      secret: {{ .Values.config.jwt.secret }}
+      expiry_hours: 24
