@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { alertApi, Alert, AlertFilter } from '../services/alertApi';
-import { useSSE } from '@/hooks/useSSE';
+import { alertApi } from '../services/alertApi';
+import type { AlertFilter } from '../services/alertApi';
+import { useSSE } from '../../../hooks/useSSE';
 import { useCallback } from 'react';
 
 export function useAlerts(filter?: AlertFilter) {

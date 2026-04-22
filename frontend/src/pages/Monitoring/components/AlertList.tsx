@@ -1,4 +1,4 @@
-import { Table, Tag, Button, Space, Modal, message } from 'antd';
+import { Table, Tag, Button, Space, message } from 'antd';
 import { useAlerts } from '../hooks/useAlerts';
 import type { Alert } from '../services/alertApi';
 import { AlertDetail } from './AlertDetail';
@@ -17,15 +17,10 @@ const statusColors = {
 };
 
 export function AlertList() {
-  const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
-  const [severityFilter, setSeverityFilter] = useState<string | undefined>(undefined);
   const [selectedAlert, setSelectedAlert] = useState<Alert | null>(null);
   const [detailVisible, setDetailVisible] = useState(false);
 
-  const { alerts, isLoading, updateStatus, isUpdating } = useAlerts({
-    status: statusFilter as Alert['status'],
-    severity: severityFilter as Alert['severity'],
-  });
+  const { alerts, isLoading, updateStatus, isUpdating } = useAlerts();
 
   const columns = [
     {
