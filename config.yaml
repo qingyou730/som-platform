@@ -1,0 +1,26 @@
+server:
+  port: "8080"
+
+database:
+  host: "127.0.0.1"
+  port: 3306
+  username: "root"
+  password: "root123"
+  dbname: "som_platform"
+  charset: "utf8mb4"
+
+jwt:
+  secret: "som-platform-jwt-secret-change-in-production"
+  timeout: 15
+  maxrefresh: 168
+
+log:
+  level: "debug"
+
+prometheus:
+  dev:
+    url: "http://prometheus-dev:9090"
+  staging:
+    url: "http://prometheus-staging:9090"
+  prod:
+    url: "http://prometheus-prod:9090"
