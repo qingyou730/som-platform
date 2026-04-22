@@ -1,0 +1,117 @@
+replicaCount: 2
+
+image:
+  repository: som-platform/backend
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+service:
+  type: ClusterIP
+  port: 8080
+
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
+  hosts:
+    - host: som-platform.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: som-platform-tls
+      hosts:
+        - som-platform.example.com
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+
+config:
+  mode: "release"
+  db:
+    host: "som-mysql"
+    port: 3306
+    database: "som_platform"
+    max_open_conns: 25
+    max_idle_conns: 5
+    username: "root"
+    password: "changeme"
+
+  redis:
+    enabled: false
+    host: "som-redis"
+    port: 6379
+
+  prometheus:
+    dev:
+      url: "http://prometheus-dev:9090"
+    staging:
+      url: "http://prometheus-staging:9090"
+    prod:
+      url: "http://prometheus-prod:9090"
+
+  grafana:
+    url: "https://grafana.example.com"
+
+  alertmanager:
+    webhookSecret: "your-secret-here"
+    url: "http://alertmanager:9093"
+
+  jwt:
+    secret: "change-me-in-production"
+
+frontend:
+  image:
+    repository: som-platform/frontend
+    tag: "latest"
+
+  replicaCount: 1
+
+  service:
+    type: ClusterIP
+    port: 80
+
+  resources:
+    limits:
+      cpu: 300m
+      memory: 256Mi
+    requests:
+      cpu: 50m
+      memory: 64Mi
+
+mysql:
+  enabled: false
+
+redis:
+  enabled: false
+
+livenessProbe:
+  httpGet:
+    path: /health/live
+    port: 8080
+  initialDelaySeconds: 30
+  periodSeconds: 10
+
+readinessProbe:
+  httpGet:
+    path: /health/ready
+    port: 8080
+  initialDelaySeconds: 5
+  periodSeconds: 5

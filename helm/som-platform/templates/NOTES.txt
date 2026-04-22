@@ -1,0 +1,16 @@
+Thank you for installing {{ .Chart.Name }}.
+
+Your release is named {{ .Release.Name }}.
+
+To learn more about the release, try:
+
+  $ helm get all {{ .Release.Name }}
+
+To check the status of the release, try:
+
+  $ helm status {{ .Release.Name }}
+
+To upgrade or uninstall the release, try:
+
+  $ helm upgrade {{ .Release.Name }} .
+  $ helm uninstall {{ .Release.Name }}
