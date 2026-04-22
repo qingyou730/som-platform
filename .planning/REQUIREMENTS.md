@@ -1,141 +1,126 @@
-# Requirements: SOM-Platform
+# Requirements: SOM-Platform v1.1
 
-**Defined:** 2026-04-21
-**Core Value:** 作为运维工具的统一入口和展示中心，解决运维工具分散、缺乏统一视角、运维效率低下的问题
+**Milestone:** v1.1 自动化运维触发
+**Created:** 2026-04-22
+**Status:** Defined
 
-## v1 Requirements
-
-Requirements for initial release. Each maps to roadmap phases.
-
-### Authentication
-
-- [ ] **AUTH-01**: 用户可以用邮箱和密码注册账号
-- [ ] **AUTH-02**: 用户可以用邮箱和密码登录
-- [ ] **AUTH-03**: 用户可以重置密码（通过邮箱验证）
-- [ ] **AUTH-04**: 用户登录状态在浏览器刷新后保持
-- [ ] **AUTH-05**: 用户可以从任何页面退出登录
-
-### Authorization
-
-- [ ] **AUTHZ-01**: 系统支持基于角色的权限控制(RBAC)
-- [ ] **AUTHZ-02**: 不同角色看到不同的菜单项
-- [ ] **AUTHZ-03**: 不同角色有不同的操作权限
-- [ ] **AUTHZ-04**: 预留LDAP认证接口（v2实现）
-
-### Monitoring Dashboard
-
-- [x] **MON-01**: 展示Prometheus关键指标摘要（CPU、内存、磁盘、网络）
-- [x] **MON-02**: 支持跳转到Grafana详细看板
-- [x] **MON-03**: 展示和管理来自Alertmanager的告警信息
-- [x] **MON-04**: 告警支持确认和处理状态标记
-- [x] **MON-05**: 监控数据实时更新（WebSocket/SSE）
-
-### Asset Management
-
-- [x] **ASSET-01**: 管理服务器基本信息（名称、IP、状态）
-- [x] **ASSET-02**: 管理服务基本信息（名称、类型、状态）
-- [x] **ASSET-03**: 支持资产的增删改查操作
-- [x] **ASSET-04**: 资产支持分组/标签管理
-
-### System Foundation
-
-- [ ] **SYS-01**: 记录所有写操作的审计日志（操作人/时间/类型/目标/结果）
-- [ ] **SYS-02**: 可配置的侧边栏导航菜单
-- [ ] **SYS-03**: 统一的API响应格式 {code, message, data}
-- [ ] **SYS-04**: 外部服务调用超时和熔断保护
-- [x] **SYS-05**: 支持K8s部署配置
-
-### UI/UX
-
-- [ ] **UI-01**: 前端界面风格类似阿里云控制台
-- [ ] **UI-02**: 响应式布局，支持不同屏幕尺寸
-- [ ] **UI-03**: 统一的加载状态和错误处理展示
-
-## v2 Requirements
-
-Deferred to future release. Tracked but not in current roadmap.
-
-### CI/CD Integration
-
-- **CICD-01**: 展示Jenkins构建历史和状态
-- **CICD-02**: 从平台触发Jenkins构建
-- **CICD-03**: 实时展示构建进度
-- **CICD-04**: 构建结果通知（企微）
-
-### Approval Workflow
-
-- **APPR-01**: 对接企微审批API
-- **APPR-02**: 创建和查看审批状态
-- **APPR-03**: 审批状态变更通知
-
-### Automation Operations
-
-- **AUTO-01**: 预定义运维任务的触发
-- **AUTO-02**: 运维操作的审批保护
-- **AUTO-03**: 运维任务执行日志查看
-- **AUTO-04**: 运维操作模板管理
-
-### Enhanced Features
-
-- **ENH-01**: 个性化仪表盘（拖拽式）
-- **ENH-02**: K8s资源概览（Pod/Deployment/Service）
-- **ENH-03**: 多环境支持（开发/测试/生产）
-- **ENH-04**: LDAP认证实现
-
-## Out of Scope
-
-Explicitly excluded. Documented to prevent scope creep.
-
-| Feature | Reason |
-|---------|--------|
-| 移动端APP | v1专注Web端，企微通知触达移动端 |
-| 多租户支持 | 面向单一公司，预留扩展性 |
-| 重造Prometheus/Grafana UI | 已有优秀前端，仅做跳转展示 |
-| 重造Jenkins UI | 已有优秀前端，展示概览+跳转详情 |
-| 完整CMDB | 范围过大，基础资产管理即可 |
-| 复杂ITSM/ITIL | 中型公司不需要 |
-| 日志聚合平台 | 已有ELK/Loki，跳转已有系统 |
-| 插件系统 | 架构复杂度过高，模块化设计后期扩展 |
-| 国际化 | 单一公司中文即可 |
+---
 
 ## Traceability
 
-Which phases cover which requirements. Updated during roadmap creation.
-
-| Requirement | Phase | Status |
-|-------------|-------|--------|
-| AUTH-01 | Phase 1 | Pending |
-| AUTH-02 | Phase 1 | Pending |
-| AUTH-03 | Phase 1 | Pending |
-| AUTH-04 | Phase 1 | Pending |
-| AUTH-05 | Phase 1 | Pending |
-| AUTHZ-01 | Phase 1 | Pending |
-| AUTHZ-02 | Phase 1 | Pending |
-| AUTHZ-03 | Phase 1 | Pending |
-| AUTHZ-04 | Phase 1 | Pending |
-| MON-01 | Phase 2 | Complete |
-| MON-02 | Phase 2 | Complete |
-| MON-03 | Phase 2 | Complete |
-| MON-04 | Phase 2 | Complete |
-| MON-05 | Phase 2 | Complete |
-| ASSET-01 | Phase 2 | Complete |
-| ASSET-02 | Phase 2 | Complete |
-| ASSET-03 | Phase 2 | Complete |
-| ASSET-04 | Phase 2 | Complete |
-| SYS-01 | Phase 1 | Pending |
-| SYS-02 | Phase 1 | Pending |
-| SYS-03 | Phase 1 | Pending |
-| SYS-04 | Phase 1 | Pending |
-| SYS-05 | Phase 2 | Complete |
-| UI-01 | Phase 1 | Pending |
-| UI-02 | Phase 1 | Pending |
-| UI-03 | Phase 1 | Pending |
-
-**Coverage:**
-- v1 requirements: 26 total
-- Mapped to phases: 26
-- Unmapped: 0
+| REQ-ID | Phase | Plan | Status |
+|--------|-------|------|--------|
+| CRED-01 | 3 | - | - |
+| CRED-02 | 3 | - | - |
+| CRED-03 | 3 | - | - |
+| CRED-04 | 3 | - | - |
+| HOST-01 | 3 | - | - |
+| HOST-02 | 3 | - | - |
+| HOST-03 | 3 | - | - |
+| HOST-04 | 3 | - | - |
+| SCRIPT-01 | 3 | - | - |
+| SCRIPT-02 | 3 | - | - |
+| SCRIPT-03 | 3 | - | - |
+| SCRIPT-04 | 3 | - | - |
+| EXEC-01 | 4 | - | - |
+| EXEC-02 | 4 | - | - |
+| EXEC-03 | 4 | - | - |
+| EXEC-04 | 4 | - | - |
+| EXEC-05 | 4 | - | - |
+| EXEC-06 | 4 | - | - |
+| EXEC-07 | 4 | - | - |
+| PERM-01 | 4 | - | - |
+| PERM-02 | 4 | - | - |
 
 ---
-*Requirements defined: 2026-04-21*
-*Last updated: 2026-04-21 after roadmap creation (2-phase structure)*
+
+## v1.1 Requirements
+
+### CRED — SSH 凭证管理
+
+- [ ] **CRED-01**: 用户可以添加 SSH 密码凭证（名称 + 用户名 + 密码），密码使用 AES-256-GCM 加密存储
+- [ ] **CRED-02**: 用户可以添加 SSH 私钥凭证（名称 + 用户名 + 私钥内容），私钥使用 AES-256-GCM 加密存储
+- [ ] **CRED-03**: 用户可以查看/编辑/删除已存储的凭证（列表显示名称和类型，私钥内容不可见）
+- [ ] **CRED-04**: 凭证可以被多个主机共享（多对多关系）
+
+### HOST — SSH 主机管理
+
+- [ ] **HOST-01**: 用户可以添加 SSH 主机（名称 + IP/主机名 + 端口 + 标签）
+- [ ] **HOST-02**: 主机关联一个默认凭证（支持密码或私钥）
+- [ ] **HOST-03**: 用户可以测试主机连接（使用关联的凭证尝试 SSH 连接，返回成功/失败）
+- [ ] **HOST-04**: 用户可以批量测试多台主机的连接状态（可选）
+
+### SCRIPT — 脚本管理
+
+- [ ] **SCRIPT-01**: 用户可以上传脚本（名称 + 用途描述 + 解释器 + 内容），存储到数据库
+- [ ] **SCRIPT-02**: 支持的解释器：bash, sh, python3（仅允许名单内的解释器）
+- [ ] **SCRIPT-03**: 用户可以查看/编辑/删除脚本列表
+- [ ] **SCRIPT-04**: 脚本支持参数定义（格式：参数名:默认值:描述），v2 实现
+
+### EXEC — 执行引擎
+
+- [ ] **EXEC-01**: 用户选择脚本 + 目标主机列表，提交执行请求，系统立即返回 202 + execution_id，执行异步进行
+- [ ] **EXEC-02**: 支持串行执行模式（逐台主机顺序执行）
+- [ ] **EXEC-03**: 执行状态跟踪：pending → running → success | failed | partial（部分成功）
+- [ ] **EXEC-04**: 用户可以查询执行历史（列表 + 详情），包含执行时间、目标、状态、输出摘要
+- [ ] **EXEC-05**: WebSocket 实时日志：执行过程中，浏览器通过 WebSocket 接收实时输出（类似终端）
+- [ ] **EXEC-06**: 支持并行执行模式（多台主机同时执行），前端可选择
+- [ ] **EXEC-07**: 用户可以取消正在执行的任务（发送取消信号到 SSH 会话）
+
+### PERM — 权限控制
+
+- [ ] **PERM-01**: 仅管理员（admin 角色）可以执行脚本
+- [ ] **PERM-02**: 普通用户可以查看执行记录（只读）
+
+---
+
+## Future Requirements (Deferred)
+
+- SCRIPT-04: 脚本参数定义和模板变量
+- 脚本版本管理和变更历史
+- 执行审批工作流（企微通知）
+- LDAP 凭证同步
+- Agent 模式部署（无需 SSH 入口）
+- Redis Pub/Sub WebSocket 扩展（100+ 并发）
+
+---
+
+## Out of Scope
+
+- 移动端 APP
+- 多租户支持
+- 脚本市场/社区分享
+- 容器化脚本沙箱（v2+）
+- 定时任务/调度（独立的 Cron 功能）
+
+---
+
+## Technical Notes
+
+### 凭证加密
+- 使用 AES-256-GCM 加密凭证
+- 密钥从配置文件/环境变量获取（生产环境建议 K8s Secret）
+- 加密后的凭证存入数据库
+
+### SSH 执行安全
+- 禁止使用 `bash -c` 执行用户脚本
+- 使用解释器白名单（bash/sh/python3）
+- SSH 连接必须设置 timeout
+- defer 中立即 Close SSH session
+
+### WebSocket
+- 后端：`coder/websocket`
+- 前端：原生 WebSocket API
+- 心跳：ping/pong every 30s
+- 认证：复用现有 JWT 模式
+
+### 执行状态机
+```
+pending → running → success
+                   → failed
+                   → partial (部分主机成功)
+                   → cancelled (用户取消)
+```
+
+---
+*Generated: 2026-04-22*
