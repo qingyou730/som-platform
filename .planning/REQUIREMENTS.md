@@ -25,7 +25,7 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Monitoring Dashboard
 
 - [x] **MON-01**: 展示Prometheus关键指标摘要（CPU、内存、磁盘、网络）
-- [ ] **MON-02**: 支持跳转到Grafana详细看板
+- [x] **MON-02**: 支持跳转到Grafana详细看板
 - [x] **MON-03**: 展示和管理来自Alertmanager的告警信息
 - [x] **MON-04**: 告警支持确认和处理状态标记
 - [x] **MON-05**: 监控数据实时更新（WebSocket/SSE）
@@ -114,7 +114,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | AUTHZ-03 | Phase 1 | Pending |
 | AUTHZ-04 | Phase 1 | Pending |
 | MON-01 | Phase 2 | Complete |
-| MON-02 | Phase 2 | Pending |
+| MON-02 | Phase 2 | Complete |
 | MON-03 | Phase 2 | Complete |
 | MON-04 | Phase 2 | Complete |
 | MON-05 | Phase 2 | Complete |
