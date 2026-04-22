@@ -24,9 +24,20 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 		r.Use(middleware.AuditLog(db))
 	}
 
-	// Health check
-	r.GET("/health", func(c *gin.Context) {
+	// Health check endpoints for K8s probes
+	r.GET("/health/live", func(c *gin.Context) {
 		response.Success(c, gin.H{"status": "ok"})
+	})
+
+	r.GET("/health/ready", func(c *gin.Context) {
+		if db != nil {
+			sqlDB, err := db.DB()
+			if err == nil && sqlDB.Ping() == nil {
+				response.Success(c, gin.H{"status": "ok"})
+				return
+			}
+		}
+		response.Error(c, 503, "service unavailable")
 	})
 
 	// API v1
