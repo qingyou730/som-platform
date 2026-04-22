@@ -1,20 +1,40 @@
+---
+gsd_state_version: 1.0
+milestone: v1.0
+milestone_name: milestone
+current_phase: 02
+current_plan: 1
+status: executing
+last_updated: "2026-04-22T06:17:25.180Z"
+progress:
+  total_phases: 2
+  completed_phases: 1
+  total_plans: 12
+  completed_plans: 7
+  percent: 58
+---
+
 # Project State: SOM-Platform
 
 ## Project Reference
 
 **Core Value:** 作为运维工具的统一入口和展示中心，解决运维工具分散、缺乏统一视角、运维效率低下的问题
-**Current Focus:** Phase 1 - Foundation & Auth (认证授权、RBAC、UI框架)
+**Current Focus:** Phase 02 — core-platform-production
 
 ## Current Position
 
-**Current Phase:** 2 of 2
-**Current Plan:** None (Phase 2 plans not yet created)
-**Status:** Phase 1 complete, Phase 2 not started
+Phase: 02 (core-platform-production) — EXECUTING
+Plan: 2 of 6
+**Current Phase:** 02
+**Current Plan:** 1
+**Status:** Ready to execute
 **Progress:**
-```
+
+[██████░░░░] 58%
 Phase 1: Foundation & Auth        [██████████] 100% (verified)
 Phase 2: Core Platform & Production [░░░░░░░░░░] 0%
 Overall:                            [█████░░░░░] 50%
+
 ```
 
 ## Performance Metrics
@@ -25,10 +45,12 @@ Overall:                            [█████░░░░░] 50%
 | Requirements completed | 16/26 (Phase 1) |
 | Plans completed | 6/6 |
 | Blockers | 0 |
+| Phase 02 P01 | 3 | 3 tasks | 10 files |
 
 ## Accumulated Context
 
 ### Decisions Made
+
 | Decision | Rationale | Phase |
 |----------|-----------|-------|
 | Go+Gin后端 | 高性能、适合API开发 | Pre-project |
@@ -44,7 +66,11 @@ Overall:                            [█████░░░░░] 50%
 | Casbin用file-adapter替代gorm-adapter | gorm-adapter v3 与 casbin v2 接口不兼容 | Phase 1 |
 | 后端Login自己实现，不用gin-jwt LoginHandler | gin-jwt LoginHandler返回格式不统一，LoginResponse回调中claims未就绪 | Phase 1 |
 
+- [Phase 02]: Prometheus client uses env-based URL lookup via viper config
+- [Phase 02]: Asset service provides helper methods for tag-based queries
+
 ### Bugs Fixed
+
 | Bug | Root Cause | Fix | Lesson |
 |-----|-----------|-----|--------|
 | 前端401死循环 | axios拦截器对所有401都尝试refresh，包括refresh自身和未登录场景 | 跳过refresh/login端点的重试；无token时跳过refresh；加isRefreshing锁 | 拦截器重试必须排除自身端点和无凭证场景 |
@@ -57,6 +83,7 @@ Overall:                            [█████░░░░░] 50%
 | 侧边栏暗色主题失效 | 去掉ConfigProvider后Sider的Text组件颜色被Ant Design默认样式覆盖 | 用原生span替代Typography组件，inline style确保颜色 | Ant Design组件样式优先级需注意 |
 
 ### Open Items
+
 - [x] Go module 已初始化，编译通过
 - [x] TailwindCSS v4 + Ant Design 6 编译通过
 - [x] MySQL 8.0 Docker 容器已启动（docker.1ms.run/mysql:8.0 arm64）
@@ -66,6 +93,7 @@ Overall:                            [█████░░░░░] 50%
 - [ ] 审计日志外键约束：未认证请求 userId=0 写 audit_logs 报 FK 错误
 
 ### Blockers
+
 - **Go version**: 已使用 toolchain 自动下载 Go 1.25
 - **MySQL version**: 已通过 Docker (docker.1ms.run/mysql:8.0 arm64) 解决
 

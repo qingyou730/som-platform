@@ -49,7 +49,7 @@ Plans:
 **Plans**: 6 plans
 
 Plans:
-- [ ] 02-01-PLAN.md — 后端基础设施：数据库迁移(servers/services/tags/alerts)、Prometheus客户端、Alertmanager webhook
+- [x] 02-01-PLAN.md — 后端基础设施：数据库迁移(servers/services/tags/alerts)、Prometheus客户端、Alertmanager webhook
 - [ ] 02-02-PLAN.md — 后端API：监控查询、告警CRUD、资产CRUD、SSE实时推送服务
 - [ ] 03-03-PLAN.md — 前端监控看板：MetricCard组件、GrafanaPanel、环境切换、实时状态指示
 - [ ] 02-04-PLAN.md — 前端告警管理：AlertList、状态/严重程度筛选、确认/处理操作
@@ -63,7 +63,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation & Auth | 6/6 | UAT verified, 13/13 pass | 2026-04-21 |
-| 2. Core Platform & Production | 0/6 | Not started | - |
+| 2. Core Platform & Production | 1/6 | In Progress|  |
 
 ## Coverage
 

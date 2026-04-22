@@ -24,18 +24,18 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Monitoring Dashboard
 
-- [ ] **MON-01**: 展示Prometheus关键指标摘要（CPU、内存、磁盘、网络）
+- [x] **MON-01**: 展示Prometheus关键指标摘要（CPU、内存、磁盘、网络）
 - [ ] **MON-02**: 支持跳转到Grafana详细看板
-- [ ] **MON-03**: 展示和管理来自Alertmanager的告警信息
-- [ ] **MON-04**: 告警支持确认和处理状态标记
+- [x] **MON-03**: 展示和管理来自Alertmanager的告警信息
+- [x] **MON-04**: 告警支持确认和处理状态标记
 - [ ] **MON-05**: 监控数据实时更新（WebSocket/SSE）
 
 ### Asset Management
 
-- [ ] **ASSET-01**: 管理服务器基本信息（名称、IP、状态）
-- [ ] **ASSET-02**: 管理服务基本信息（名称、类型、状态）
-- [ ] **ASSET-03**: 支持资产的增删改查操作
-- [ ] **ASSET-04**: 资产支持分组/标签管理
+- [x] **ASSET-01**: 管理服务器基本信息（名称、IP、状态）
+- [x] **ASSET-02**: 管理服务基本信息（名称、类型、状态）
+- [x] **ASSET-03**: 支持资产的增删改查操作
+- [x] **ASSET-04**: 资产支持分组/标签管理
 
 ### System Foundation
 
@@ -113,15 +113,15 @@ Which phases cover which requirements. Updated during roadmap creation.
 | AUTHZ-02 | Phase 1 | Pending |
 | AUTHZ-03 | Phase 1 | Pending |
 | AUTHZ-04 | Phase 1 | Pending |
-| MON-01 | Phase 2 | Pending |
+| MON-01 | Phase 2 | Complete |
 | MON-02 | Phase 2 | Pending |
-| MON-03 | Phase 2 | Pending |
-| MON-04 | Phase 2 | Pending |
+| MON-03 | Phase 2 | Complete |
+| MON-04 | Phase 2 | Complete |
 | MON-05 | Phase 2 | Pending |
-| ASSET-01 | Phase 2 | Pending |
-| ASSET-02 | Phase 2 | Pending |
-| ASSET-03 | Phase 2 | Pending |
-| ASSET-04 | Phase 2 | Pending |
+| ASSET-01 | Phase 2 | Complete |
+| ASSET-02 | Phase 2 | Complete |
+| ASSET-03 | Phase 2 | Complete |
+| ASSET-04 | Phase 2 | Complete |
 | SYS-01 | Phase 1 | Pending |
 | SYS-02 | Phase 1 | Pending |
 | SYS-03 | Phase 1 | Pending |
