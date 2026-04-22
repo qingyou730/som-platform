@@ -54,7 +54,7 @@ Plans:
 - [ ] 03-03-PLAN.md — 前端监控看板：MetricCard组件、GrafanaPanel、环境切换、实时状态指示
 - [x] 02-04-PLAN.md — 前端告警管理：AlertList、状态/严重程度筛选、确认/处理操作
 - [x] 02-05-PLAN.md — 前端资产管理：ServerTable、ServiceTable、TagManager
-- [ ] 02-06-PLAN.md — K8s部署：Helm Chart、健康检查(/health/live, /health/ready)、HPA自动扩缩
+- [x] 02-06-PLAN.md — K8s部署：Helm Chart、健康检查(/health/live, /health/ready)、HPA自动扩缩
 
 **UI hint**: yes
 

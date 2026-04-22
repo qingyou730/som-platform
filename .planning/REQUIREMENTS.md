@@ -43,7 +43,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **SYS-02**: 可配置的侧边栏导航菜单
 - [ ] **SYS-03**: 统一的API响应格式 {code, message, data}
 - [ ] **SYS-04**: 外部服务调用超时和熔断保护
-- [ ] **SYS-05**: 支持K8s部署配置
+- [x] **SYS-05**: 支持K8s部署配置
 
 ### UI/UX
 
@@ -126,7 +126,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SYS-02 | Phase 1 | Pending |
 | SYS-03 | Phase 1 | Pending |
 | SYS-04 | Phase 1 | Pending |
-| SYS-05 | Phase 2 | Pending |
+| SYS-05 | Phase 2 | Complete |
 | UI-01 | Phase 1 | Pending |
 | UI-02 | Phase 1 | Pending |
 | UI-03 | Phase 1 | Pending |
