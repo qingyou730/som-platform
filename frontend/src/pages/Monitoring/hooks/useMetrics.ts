@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { monitoringApi, MetricSummary } from '../services/monitoringApi';
-import { useSSE } from '@/hooks/useSSE';
+import { monitoringApi, type MetricSummary } from '../services/monitoringApi';
+import { useSSE } from '../../../hooks/useSSE';
 import { useState, useCallback } from 'react';
 
 export function useMetrics(env: 'dev' | 'staging' | 'prod') {
