@@ -1,106 +1,204 @@
-# 技术栈推荐 — SOM-Platform
+# Stack Research
 
-**项目:** SOM-Platform (Smart Operations Management Platform)
-**研究日期:** 2026-04-21
-**整体置信度:** MEDIUM
+**Domain:** Automation Execution (SSH + WebSocket Real-time Logs)
+**Researched:** 2026-04-22
+**Confidence:** MEDIUM (外部验证工具受限，基于训练数据和项目现有依赖)
 
-## 核心决策
+## Recommended Stack
 
-项目已锁定: Go 1.24+ / Gin, React, MySQL 8.0, TailwindCSS。以下推荐聚焦于围绕这些核心的具体库选型。
+### SSH Client
 
----
+| Technology | Version | Purpose | Why Recommended |
+|------------|---------|---------|-----------------|
+| golang.org/x/crypto/ssh | v0.50.0 (已有) | SSH客户端连接和会话执行 | Go官方维护，事实标准，v0.50.0已存在于go.mod |
+| golang.org/x/crypto/bcrypt | (标准库) | 密码哈希 | Go标准库包含，v1.0已验证 |
 
-## 后端框架与中间件
+**验证状态:** golang.org/x/crypto v0.50.0 已存在于 go.mod，无需新增依赖。
 
-| 技术 | 版本 | 用途 | 选择理由 |
-|------|------|------|----------|
-| Gin | v1.10.x | HTTP框架 | 轻量高性能，生态成熟，项目已锁定 |
-| gin-contrib/cors | latest | CORS中间件 | 前后端分离必备 |
-| gin-contrib/jwt | latest | JWT认证 | Gin生态标准JWT方案 |
-| Zap | latest | 日志 | Uber开源，零分配结构化日志 |
-| Viper | latest | 配置管理 | 多格式支持，适配K8s ConfigMap |
-| Validator/v10 | latest | 请求校验 | Gin默认集成 |
+### WebSocket (Go Backend)
 
----
+| Technology | Version | Purpose | Why Recommended |
+|------------|---------|---------|-----------------|
+| github.com/coder/websocket | v1.8.x | WebSocket服务端 | nhooyr/websocket的继任者，活跃维护，高性能 |
+| nhooyr/websocket | - | 迁移参考 | 已被coder/websocket取代 |
 
-## 数据库层
+**状态确认:** 项目现有STACK.md已标注"Gorilla WebSocket 已归档，不推荐"，推荐使用nhooyr/websocket(coder/websocket)。
 
-| 技术 | 版本 | 用途 | 选择理由 |
-|------|------|------|----------|
-| GORM v2 | latest | ORM | Go最流行ORM，AutoMigrate加速开发 |
-| golang-migrate | latest | 数据库迁移 | 独立于ORM，版本化迁移 |
-| go-redis/v9 | latest | Redis客户端 | 官方推荐Go客户端 |
+### WebSocket (React Frontend)
 
----
+| Technology | Version | Purpose | When to Use |
+|------------|---------|---------|-------------|
+| native WebSocket API | 内置 | 基础WebSocket连接 | 简单连接场景 |
+| @tanstack/react-query | v5.x (已有) | 数据获取/缓存 | API调用管理，替代WebSocket封装 |
+| zustand | v5.x (已有) | 状态管理 | WebSocket消息状态存储 |
 
-## 认证与授权
+**推荐方案:** 使用原生WebSocket API，无需新增前端依赖。理由：
+- SOM-Platform使用SSE处理告警推送，WebSocket仅用于执行日志流
+- 原生API轻量，搭配Zustand管理连接状态足够
+- React 19对WebSocket支持完善
 
-| 技术 | 用途 | 选择理由 |
-|------|------|----------|
-| gin-contrib/jwt | JWT令牌管理 | Gin生态标准方案 |
-| bcrypt | 密码哈希 | Go标准库包含 |
-| Casbin | RBAC权限引擎 | 支持RBAC/ABAC/ACL多模型，LDAP扩展性好 |
+### Credential Encryption
 
----
+| Technology | Source | Purpose | When to Use |
+|------------|--------|---------|-------------|
+| crypto/aes | Go标准库 | AES加密 | 凭证加密存储 |
+| crypto/cipher | Go标准库 | 分组密码模式 | GCM模式认证加密 |
+| crypto/rand | Go标准库 | 随机数生成 | IV/Nonce生成 |
 
-## 外部系统集成
-
-| 技术 | 用途 | 选择理由 |
-|------|------|----------|
-| client-go | K8s API客户端 | 官方Go SDK |
-| prometheus/client_golang | Prometheus集成 | 暴露平台指标 + 查询API |
-| gojenkins | Jenkins API客户端 | Go封装的Jenkins REST API |
-| go-resty/resty/v2 | HTTP客户端 | 统一管理重试、超时、鉴权 |
+**推荐使用 AES-256-GCM** — 提供认证加密，防止篡改，比CBC模式更安全。
 
 ---
 
-## 前端
+## Supporting Libraries
 
-| 技术 | 版本 | 用途 | 选择理由 |
-|------|------|------|----------|
-| React | 19.x | UI框架 | 项目已锁定 |
-| TypeScript | 5.x | 类型安全 | 减少运行时错误 |
-| Vite | 6.x | 构建工具 | HMR快，2025/2026事实标准 |
-| TailwindCSS | 4.x | 样式 | 项目已锁定 |
-| React Router | v7.x | 路由 | React生态标准方案 |
-| TanStack Query | v5.x | 数据请求/缓存 | 大量API调用场景必备 |
-| Zustand | latest | 状态管理 | 比Redux轻量 |
-| Ant Design | v5.x | UI组件库 | 国内运维/控制台风格首选 |
-
-**Ant Design vs shadcn/ui:** antd 的 Table/Form/ProComponents 更适合"类阿里云控制台"风格。
+| Library | Version | Purpose | When to Use |
+|---------|---------|---------|-------------|
+| github.com/google/uuid | v1.6.0 (已有) | UUID生成 | 任务ID、会话ID生成 |
+| viper | v1.21.0 (已有) | 配置管理 | SSH密钥路径、加密配置 |
+| zap | v1.27.1 (已有) | 日志 | SSH执行日志记录 |
 
 ---
 
-## 实时通信
+## Development Tools
 
-| 技术 | 用途 | 选择理由 |
-|------|------|----------|
-| nhooyr/websocket (coder/websocket) | WebSocket | 双向通信：构建进度订阅 |
-| Server-Sent Events (SSE) | 单向推送 | 告警推送，比WebSocket简单 |
-
----
-
-## 部署与运维
-
-| 技术 | 用途 | 选择理由 |
-|------|------|----------|
-| Docker | 容器化 | 标准化构建部署 |
-| Helm | K8s包管理 | 简化K8s部署配置 |
-| swag | API文档生成 | 从Go注释生成Swagger文档 |
+| Tool | Purpose | Notes |
+|------|---------|-------|
+| ssh-keygen | 密钥生成和测试 | 用于生成测试用SSH密钥对 |
+| WireShark/tshark | 调试SSH流量 | 仅开发环境，排查连接问题 |
 
 ---
 
-## 不推荐的选择
+## Installation
 
-| 技术 | 不推荐原因 | 替代方案 |
-|------|-----------|----------|
-| Logrus | 已进维护模式 | Zap |
-| Redux Toolkit | 运维平台过度设计 | Zustand |
-| Webpack/CRA | 构建慢，CRA已停维 | Vite |
-| sqlx | CRUD密集场景手写SQL多 | GORM |
-| Gorilla WebSocket | 已归档 | nhooyr/websocket |
-| 自研RBAC | 重复造轮子 | Casbin |
-| Next.js | 不需要SSR | Vite + React SPA |
+```bash
+# Go后端 — 仅WebSocket库需新增
+go get github.com/coder/websocket@v1.8.12
+
+# crypto/aes, crypto/cipher, crypto/rand 为Go标准库，无需安装
+
+# 前端 — 无需新增依赖
+# WebSocket使用原生API，配合Zustand(v5已有)管理状态
+```
 
 ---
-*Generated: 2026-04-21*
+
+## Alternatives Considered
+
+| Recommended | Alternative | When to Use Alternative |
+|-------------|-------------|-------------------------|
+| coder/websocket | gorilla/websocket | 永远不 — gorilla已归档 |
+| golang.org/x/crypto/ssh | github.com/h攻坚ssh/ssh2 | 仅当你需要SFTP/SCP时才考虑 |
+| 原生WebSocket | socket.io-client | 仅当你需要自动重连+房间等复杂特性时才考虑 |
+
+**不建议使用ssh2库的原因：** 需要CGO依赖(libssh2)，增加部署复杂度，且功能重叠。
+
+---
+
+## What NOT to Use
+
+| Avoid | Why | Use Instead |
+|-------|-----|-------------|
+| gorilla/websocket | 2022年后进入归档状态，不再维护 | coder/websocket |
+| github.com/h攻坚ssh/ssh2 | CGO依赖，部署复杂 | golang.org/x/crypto/ssh |
+| 自研加密方案 | 容易出现密钥管理、IV重放等漏洞 | Go标准库crypto/aes |
+| socket.io | 额外依赖，WebSocket场景不需要 | 原生WebSocket API |
+
+---
+
+## Stack Patterns by Variant
+
+**如果连接需要SFTP传输文件：**
+- 额外添加 `github.com/pkg/sftp` 配合 golang.org/x/crypto/ssh
+- 因为sftp同样基于SSH协议，共用连接
+
+**如果需要代理跳转(Bastion Host)：**
+- golang.org/x/crypto/ssh 支持 `ssh.ClientConfig` 配置代理
+- 通过 `ssh.Dial("tcp", bastionAddr, config)` 建立跳板连接
+
+---
+
+## Version Compatibility
+
+| Package | Compatible With | Notes |
+|---------|-----------------|-------|
+| golang.org/x/crypto v0.50.0 | Go 1.24+ | go.mod已锁定Go 1.25.0 |
+| github.com/coder/websocket v1.8.x | Go 1.21+ | HTTP/1.1和HTTP/2都支持 |
+| crypto/aes (标准库) | 任意Go版本 | Go标准库，无版本问题 |
+
+---
+
+## Implementation Notes
+
+### SSH执行模式
+
+```go
+// 标准SSH会话执行模式
+config := &ssh.ClientConfig{
+    User:            username,
+    Auth:            []ssh.AuthMethod{passwordAuth, keyAuth},
+    HostKeyCallback: ssh.InsecureIgnoreHostKey(), // 测试环境
+}
+
+client, err := ssh.Dial("tcp", host+":22", config)
+session, err := client.NewSession()
+defer session.Close()
+
+// 执行命令并获取输出
+output, err := session.CombinedOutput("ls -la")
+```
+
+### AES-256-GCM加密凭证
+
+```go
+// 加密函数
+func Encrypt(plaintext, key []byte) ([]byte, error) {
+    block, _ := aes.NewCipher(key)
+    gcm, _ := cipher.NewGCM(block)
+    nonce := make([]byte, gcm.NonceSize())
+    rand.Read(nonce)
+    return gcm.Seal(nonce, nonce, plaintext, nil), nil
+}
+
+// 解密函数
+func Decrypt(ciphertext, key []byte) ([]byte, error) {
+    block, _ := aes.NewCipher(key)
+    gcm, _ := cipher.NewGCM(block)
+    nonceSize := gcm.NonceSize()
+    nonce, ciphertext := ciphertext[:nonceSize], ciphertext[nonceSize:]
+    return gcm.Open(nil, nonce, ciphertext, nil)
+}
+```
+
+### WebSocket日志流
+
+```go
+// 后端: 使用coder/websocket
+func handleExecLog(w http.ResponseWriter, r *http.Request) {
+    conn, err := websocket.Accept(w, r, nil)
+    defer conn.Close(websocket.StatusNormalClosure, "")
+
+    // Stream logs to client
+    for logLine := range logCh {
+        conn.Write(r.Context(), websocket.MessageText, []byte(logLine))
+    }
+}
+
+// 前端: 原生WebSocket
+const ws = new WebSocket(`ws://${location.host}/api/exec/logs/${taskId}`)
+ws.onmessage = (e) => console.log(e.data)
+```
+
+---
+
+## Sources
+
+- go.mod — golang.org/x/crypto v0.50.0 (已验证存在)
+- 现有 .planning/research/STACK.md — coder/websocket偏好已建立
+- Go标准库文档 (训练数据) — crypto/aes, crypto/cipher, crypto/ssh
+- github.com/coder/websocket — nhooyr/websocket继任者状态 (训练数据)
+- github.com/gorilla/websocket — 归档状态 (训练数据)
+
+---
+
+*Stack research for: Automation Execution Feature (v1.1)*
+*Researched: 2026-04-22*

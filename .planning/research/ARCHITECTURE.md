@@ -1,171 +1,475 @@
-# Architecture Research: SOM-Platform
+# Architecture Research: Automation Execution Engine
 
-**Domain:** 公司级运维自动化统一入口平台
-**Researched:** 2026-04-21
-**Confidence:** MEDIUM
+**Domain:** SSH Remote Execution + WebSocket Log Streaming
+**Researched:** 2026-04-22
+**Confidence:** MEDIUM (based on Go standard library patterns, verified via codebase conventions)
 
 ## Executive Summary
 
-SOM-Platform is a **hub-and-spoke integration platform** — it sits between operators and their existing tools (Jenkins, Prometheus, Grafana, WeChat Work), providing a unified entry point. The architecture must handle three different integration patterns: (1) data polling/pulling from APIs, (2) webhook/event ingestion, and (3) iframe/link-out to existing UIs.
+v1.1 adds automation execution capabilities to SOM-Platform, enabling SSH credential management, remote script execution, and real-time log streaming via WebSocket. The architecture follows existing patterns (MVC, service layer, GORM models) while introducing new components for async job execution and encrypted credential storage.
 
-## Recommended Architecture: Layered Gateway Pattern
+## System Overview
 
 ```
-┌──────────────────────────────────────────────────────────┐
-│                    React Frontend                         │
-│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────────┐│
-│  │Dashboard │ │  CI/CD   │ │ Approval │ │ Asset Mgmt   ││
-│  │  Module  │ │  Module  │ │  Module  │ │   Module     ││
-│  └──────────┘ └──────────┘ └──────────┘ └──────────────┘│
-│  ┌──────────┐ ┌──────────┐ ┌──────────────────────────┐  │
-│  │ Alerting │ │  Auth    │ │     Layout/Router         │  │
-│  │  Module  │ │  Module  │ │  (Console Shell)          │  │
-│  └──────────┘ └──────────┘ └──────────────────────────┘  │
-└──────────────────────┬───────────────────────────────────┘
-                       │ REST API / WebSocket
-┌──────────────────────┴───────────────────────────────────┐
-│                   Go + Gin Backend                        │
-│                                                           │
-│  ┌─────────────────────────────────────────────────────┐ │
-│  │              Gateway / Router Layer                  │ │
-│  │  routes/ ├── auth.go  ├── dashboard.go  ├── cicd.go │ │
-│  │          ├── alert.go ├── approval.go   ├── asset.go │ │
-│  └──────────────────────┬──────────────────────────────┘ │
-│                         │                                 │
-│  ┌──────────────────────┴──────────────────────────────┐ │
-│  │              Service Layer (Business Logic)          │ │
-│  │                                                     │ │
-│  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐ │ │
-│  │  │ MonitorSvc  │ │  CICDSvc    │ │ ApprovalSvc   │ │ │
-│  │  │ (Prometheus  │ │  (Jenkins   │ │ (WeChat Work  │ │ │
-│  │  │  adapter)   │ │  adapter)   │ │  adapter)     │ │ │
-│  │  └──────┬──────┘ └──────┬──────┘ └───────┬───────┘ │ │
-│  │         │               │                │          │ │
-│  │  ┌──────┴──────┐ ┌──────┴──────┐ ┌───────┴───────┐ │ │
-│  │  │ AlertSvc    │ │  AssetSvc   │ │  AuthSvc      │ │ │
-│  │  │ (Webhook    │ │  (CMDB/     │ │  (Local+LDAP  │ │ │
-│  │  │  ingester)  │ │  inventory) │ │  placeholder) │ │ │
-│  │  └─────────────┘ └─────────────┘ └───────────────┘ │ │
-│  └──────────────────────┬──────────────────────────────┘ │
-│                         │                                 │
-│  ┌──────────────────────┴──────────────────────────────┐ │
-│  │              Model Layer (Data Access)               │ │
-│  │  models/ ├── user.go ├── alert.go ├── task.go ...   │ │
-│  │          ├── asset.go├── approval.go                │ │
-│  └──────────────────────┬──────────────────────────────┘ │
-│                         │                                 │
-└─────────────────────────┼────────────────────────────────┘
-                          │
-              ┌───────────┴───────────┐
-              │      MySQL 8.0        │
-              └───────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────┐
+│                           Frontend (React)                                │
+├─────────────────────────────────────────────────────────────────────────┤
+│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐     │
+│  │ Credentials │  │  SSH Hosts  │  │   Scripts   │  │ Executions  │     │
+│  │    Page     │  │    Page     │  │    Page     │  │    Page     │     │
+│  └──────┬──────┘  └──────┬──────┘  └──────┬──────┘  └──────┬──────┘     │
+│         │                │                │                │             │
+│  ┌──────┴────────────────┴────────────────┴────────────────┴──────┐     │
+│  │                    TanStack Query / Zustand                     │     │
+│  └──────────────────────────────────────────────────────────────────┘     │
+│                                    │                                      │
+├────────────────────────────────────┼────────────────────────────────────┤
+│                           API Gateway (Gin)                              │
+│  ┌──────────────────────────────┐  │  ┌──────────────────────────────┐  │
+│  │  JWT Auth + Casbin RBAC      │  │  │  /api/v1/credentials         │  │
+│  │  Audit Log Middleware        │◄─┼──┤  /api/v1/ssh-hosts           │  │
+│  └──────────────────────────────┘  │  │  /api/v1/scripts             │  │
+│                                    │  │  /api/v1/executions          │  │
+│                                    │  │  /ws/execution/{id}          │  │
+├────────────────────────────────────┼────────────────────────────────────┤
+│                           Service Layer                                  │
+│  ┌──────────────┐  ┌──────────────┐  │  ┌────────────────────────────┐  │
+│  │ SSHCredential│  │   SSHHost   │  │  │    ExecutionService       │  │
+│  │   Service    │  │   Service   │  │  │  - async job management   │  │
+│  └──────┬───────┘  └──────┬───────┘  │  │  - WebSocket hub          │  │
+│         │                  │          │  └─────────────┬────────────┘  │
+│  ┌──────┴───────┐  ┌──────┴───────┐  │                │                │
+│  │  Credential  │  │   Host       │  │  ┌──────────────┴──────────────┐  │
+│  │   Model     │  │   Model      │  │  │      SSHExecutor            │  │
+│  └─────────────┘  └───────────────┘  │  │  - golang.org/x/crypto/ssh │  │
+│                                    │  └──────────────┬──────────────┘  │
+│  ┌──────────────┐  ┌──────────────┐  │                │                │
+│  │   Script     │  │  Execution    │  │                ▼                │
+│  │   Model      │  │   Record      │  │         ┌────────────┐          │
+│  └──────────────┘  └───────────────┘  │         │   Remote   │          │
+│                                        │         │   Hosts    │          │
+├────────────────────────────────────────┴──────────┴────────────┴─────────┤
+│                           Data Layer (MySQL 8.0)                          │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌─────────────┐ │
+│  │ credentials  │  │  ssh_hosts   │  │   scripts    │  │ executions  │ │
+│  └──────────────┘  └──────────────┘  └──────────────┘  └─────────────┘ │
+└─────────────────────────────────────────────────────────────────────────┘
+                                    │
+                                    ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│                     WebSocket Layer (coder/websocket)                    │
+│  ┌──────────────────────────────────────────────────────────────────┐   │
+│  │                     ExecutionHub                                 │   │
+│  │  - manages concurrent WebSocket connections                     │   │
+│  │  - routes execution logs to correct subscriber                 │   │
+│  └──────────────────────────────────────────────────────────────────┘   │
+│                                    ▲                                      │
+│                    ┌──────────────┴──────────────┐                      │
+│                    │   /ws/execution/{execID}    │                      │
+│                    └─────────────────────────────┘                      │
+└─────────────────────────────────────────────────────────────────────────┘
 ```
 
-## Component Boundaries
+## Component Responsibilities
 
-| Component | Responsibility | Interface |
-|-----------|---------------|-----------|
-| **Auth Module** | Login, session management, RBAC enforcement, LDAP placeholder | REST API |
-| **Dashboard Module** | Aggregate monitoring data, render status overview | REST + WebSocket |
-| **CI/CD Module** | Trigger builds, show build status/history, link to Jenkins UI | REST + WebSocket |
-| **Approval Module** | Initiate approval flows, show status, receive webhook updates | REST + Webhook |
-| **Alert Module** | Ingest alerts from Prometheus/Alertmanager, store, display | REST + Webhook |
-| **Asset Module** | CRUD for servers/services, basic inventory | REST API |
+| Component | Responsibility | Implementation |
+|-----------|----------------|----------------|
+| SSHCredentialService | CRUD for credentials, AES-256-GCM encryption/decryption | Service layer, key from config |
+| SSHHostService | CRUD for hosts, connection testing on save | Service layer, `ssh.Dial` to test |
+| ScriptService | CRUD for scripts, interpreter validation | Service layer, validates `#!/` interpreter |
+| ExecutionService | Job queue, goroutine pool management, orchestration | Service layer, bounded worker pool |
+| SSHExecutor | SSH connection, session creation, command execution | `golang.org/x/crypto/ssh` wrapper |
+| ExecutionHub | WebSocket connection lifecycle, log routing | `pkg/ws/hub.go`, channel-based |
+| WebSocketHandler | HTTP upgrade, JWT validation via query param | Gin route handler |
 
-## Data Flow Patterns
+## Recommended Project Structure
 
-### Pattern 1: Monitoring Dashboard (Pull Model)
 ```
-Frontend → GET /api/dashboard/metrics → MonitorSvc → Prometheus API → Transform → Return
+services/
+├── credential_service.go    # SSH credential CRUD + AES encryption
+├── ssh_host_service.go     # SSH host CRUD + connection test
+├── script_service.go       # Script CRUD + validation
+└── execution_service.go    # Job queue + orchestration
+
+controllers/
+├── credential_controller.go   # HTTP handlers for credentials
+├── ssh_host_controller.go      # HTTP handlers for hosts
+├── script_controller.go       # HTTP handlers for scripts
+├── execution_controller.go    # HTTP handlers for executions
+└── ws_execution_controller.go # WebSocket handler for logs
+
+models/
+├── credential.go    # SSHCredential model (encrypted fields)
+├── ssh_host.go      # SSHHost model
+├── script.go        # Script model
+└── execution.go     # ExecutionRecord model
+
+routes/
+├── execution_routes.go  # All execution-related routes
+└── router.go           # Existing, add execution routes here
+
+pkg/
+├── ssh/               # SSH utilities (new)
+│   ├── client.go      # SSH client wrapper with connection pool
+│   └── executor.go    # Command executor with log streaming
+├── crypto/            # Encryption utilities (new)
+│   └── encrypt.go     # AES-256-GCM helpers
+└── ws/                # WebSocket utilities (new)
+    └── hub.go         # ExecutionHub for log streaming
 ```
 
-### Pattern 2: CI/CD Build Trigger (Push + Poll)
+### Structure Rationale
+
+- **services/**: Follows existing pattern (`services/auth_service.go`)
+- **pkg/ssh/**: Isolates `golang.org/x/crypto/ssh` complexity from business logic
+- **pkg/crypto/**: Centralized encryption, follows DRY
+- **pkg/ws/**: WebSocket hub mirrors `services/sse_service.go` patterns
+- **models/**: GORM patterns from `models/server.go`
+
+## New Models
+
+### Credential Model
+
+```go
+// models/credential.go
+type SSHCredential struct {
+    ID           uint           `gorm:"primaryKey" json:"id"`
+    Name         string         `gorm:"type:varchar(100);not null" json:"name"`
+    Type         string         `gorm:"type:enum('password','private_key');not null" json:"type"`
+    EncryptedData []byte        `gorm:"type:blob;not null" json:"-"` // AES-256-GCM encrypted
+    PublicData   string         `gorm:"type:varchar(255)" json:"publicData,omitempty"` // username or public key fingerprint
+    UserID       uint           `gorm:"not null;index" json:"userId"`
+    CreatedAt    time.Time      `json:"createdAt"`
+    UpdatedAt    time.Time      `json:"updatedAt"`
+    DeletedAt    gorm.DeletedAt `gorm:"index" json:"-"`
+}
 ```
-Frontend → POST /api/cicd/trigger → CICDSvc → Jenkins API → Store build ID → Return
-Frontend → GET /api/cicd/builds/{id} → CICDSvc → Jenkins API → Live status
+
+### SSH Host Model
+
+```go
+// models/ssh_host.go
+type SSHHost struct {
+    ID            uint           `gorm:"primaryKey" json:"id"`
+    Name          string         `gorm:"type:varchar(100);not null" json:"name"`
+    Host          string         `gorm:"type:varchar(255);not null" json:"host"`
+    Port          int            `gorm:"default:22" json:"port"`
+    CredentialID  uint           `gorm:"not null" json:"credentialId"`
+    Credential    SSHCredential  `gorm:"foreignKey:CredentialID" json:"-"`
+    Tags          StringArray    `gorm:"type:json" json:"tags"`
+    LastTestedAt  *time.Time     `json:"lastTestedAt"`
+    LastTestResult string        `gorm:"type:enum('success','failed','untested');default:'untested'" json:"lastTestResult"`
+    CreatedAt     time.Time      `json:"createdAt"`
+    UpdatedAt     time.Time      `json:"updatedAt"`
+    DeletedAt     gorm.DeletedAt `gorm:"index" json:"-"`
+}
 ```
 
-### Pattern 3: Approval Workflow (Webhook Model)
+### Script Model
+
+```go
+// models/script.go
+type Script struct {
+    ID          uint           `gorm:"primaryKey" json:"id"`
+    Name        string         `gorm:"type:varchar(100);not null" json:"name"`
+    Description string         `gorm:"type:text" json:"description"`
+    Interpreter string         `gorm:"type:varchar(50);not null;default:'bash'" json:"interpreter"` // bash, python, powershell
+    Content     string         `gorm:"type:longtext;not null" json:"content"`
+    Parameters  StringArray    `gorm:"type:json" json:"parameters,omitempty"` // ["server_id", "action"]
+    UserID      uint           `gorm:"not null;index" json:"userId"`
+    CreatedAt   time.Time      `json:"createdAt"`
+    UpdatedAt   time.Time      `json:"updatedAt"`
+    DeletedAt   gorm.DeletedAt `gorm:"index" json:"-"`
+}
 ```
-User → POST /api/approval/create → ApprovalSvc → WeChat Work API → Store in MySQL
-WeChat callback → POST /api/webhook/approval → Update status
+
+### Execution Record Model
+
+```go
+// models/execution.go
+type Execution struct {
+    ID          uint           `gorm:"primaryKey" json:"id"`
+    ScriptID    uint           `gorm:"not null" json:"scriptId"`
+    Script      Script         `gorm:"foreignKey:ScriptID" json:"-"`
+    HostIDs     StringArray    `gorm:"type:json;not null" json:"hostIds"` // []uint
+    Status      string         `gorm:"type:enum('pending','running','completed','failed','cancelled');default:'pending'" json:"status"`
+    Parameters  StringArray    `gorm:"type:json" json:"parameters,omitempty"` // runtime values
+    Results     StringArray    `gorm:"type:json" json:"results,omitempty"` // per-host results
+    StartedAt   *time.Time     `json:"startedAt"`
+    FinishedAt  *time.Time     `json:"finishedAt"`
+    TotalHosts  int            `gorm:"not null" json:"totalHosts"`
+    SuccessCount int           `gorm:"default:0" json:"successCount"`
+    FailedCount  int           `gorm:"default:0" json:"failedCount"`
+    UserID      uint           `gorm:"not null;index" json:"userId"`
+    CreatedAt   time.Time      `json:"createdAt"`
+    UpdatedAt   time.Time      `json:"updatedAt"`
+    DeletedAt   gorm.DeletedAt `gorm:"index" json:"-"`
+}
 ```
 
-### Pattern 4: Alert Ingestion (Event Model)
+## Data Flow
+
+### Request Flow: Create and Execute Script
+
 ```
-Alertmanager → POST /api/webhook/alert → AlertSvc → Store in MySQL → WebSocket broadcast
+[User clicks "Execute"]
+    │
+    ▼
+[ExecutionPage] ─── POST /api/v1/executions
+    │
+    ▼
+[JWT Auth Middleware] ─── Validates token
+    │
+    ▼
+[Casbin RBAC Middleware] ─── Checks "admin" role for execution
+    │
+    ▼
+[ExecutionController.Create] ─── Validates request
+    │
+    ▼
+[ExecutionService.Create] ─── Creates ExecutionRecord (status: pending)
+    │
+    ▼
+[Response: 202 Accepted] ◄── Returns {execId: "xxx"}
+    │
+    ▼
+[Background: ExecutionService.Run] ─── Picks up job from queue
+    │
+    ├──> [SSHExecutor.Connect] ─── Uses credential + host from DB
+    │       │
+    │       ▼
+    │   [Decrypt credential] ─── AES-256-GCM decryption
+    │       │
+    │       ▼
+    │   [ssh.Dial] ─── TCP to host:port
+    │
+    ├──> [SSHExecutor.Execute] ─── Runs script with parameters
+    │       │
+    │       ▼
+    │   [LogWriter] ─── Writes to ExecutionHub
+    │       │
+    │       ▼
+    │   [WebSocket] ─── Pushes to /ws/execution/{execID}
+    │
+    ├──> [Update ExecutionRecord] ─── status: completed/failed
+    │
+    └──> [ExecutionHub.Unsubscribe] ─── Cleanup WebSocket
 ```
 
-## Patterns to Follow
+### WebSocket Log Streaming Flow
 
-### Adapter Pattern for External Integrations
-Each external tool is encapsulated behind a Go interface with a concrete adapter implementation.
+```
+[Frontend connects] ─── GET /ws/execution/{execID}?token={jwt}
+    │
+    ▼
+[WebSocket Upgrade Handler] ─── Validates JWT from query param
+    │
+    ▼
+[ExecutionHub.Subscribe] ─── Registers connection for execID
+    │
+    ▼
+[Background: SSHExecutor.Execute] ─── Running script on remote host
+    │
+    │   stdout/stderr ──► LogWriter ──► ExecutionHub.Broadcast
+    │
+    ▼
+[Frontend WebSocket.onmessage] ─── Receives log chunks
+    │
+    ▼
+[LogTerminal Component] ─── Appends to terminal display
+    │
+    ▼
+[On completion/failure] ─── ExecutionHub.Unsubscribe ─── Connection closed
+```
 
-### WebSocket for Live Updates
-Build status, alert streams, dashboard refresh use WebSocket instead of polling.
+## Architectural Patterns
 
-### Unified API Response Envelope
-All API responses use `{code, message, data}` format.
+### Pattern 1: Async Job Execution with Worker Pool
 
-### Link-Out Strategy
-For tools with existing UIs (Grafana, Jenkins), provide summary view and "Open in X" link.
+**What:** Execute SSH commands asynchronously using bounded goroutine pool
+**When:** When executions may take time and blocking HTTP is unacceptable
+**Trade-offs:** + Responsive API, + Backpressure, - Complexity
 
-## 架构适配性要求
+```go
+// pkg/ssh/executor.go
+type Executor struct {
+    pool   chan struct{}  // semaphore for concurrency control
+    client *ssh.Client
+}
 
-> **核心要求:** 后端架构基于云原生平台支持的运维架构搭建，同时要适配不断迭代更多自动化流程触发和展示功能。
+func (e *Executor) Execute(ctx context.Context, cmd string, logChan chan<- string) error {
+    select {
+    case e.pool <- struct{}{}:
+    case <-ctx.Done():
+        return ctx.Err()
+    }
+    defer func() { <-e.pool }()
 
-### 云原生架构适配要点
+    session, err := e.client.NewSession()
+    if err != nil {
+        return err
+    }
+    defer session.Close()
 
-1. **微服务化设计:** 每个集成模块（监控、CI/CD、审批）独立为微服务，可独立部署和扩展
-2. **K8s原生支持:** 支持Service Mesh、ConfigMap、Secret等K8s原生资源
-3. **声明式配置:** 使用K8s CRD或Helm Chart管理运维流程定义
-4. **事件驱动:** 基于K8s Event或消息队列实现事件驱动的自动化触发
-5. **可观测性:** 平台自身需支持Prometheus指标暴露、Jaeger链路追踪
+    session.Stdout = &logWriter{logChan}
+    session.Stderr = &logWriter{logChan}
+    return session.Run(cmd)
+}
+```
 
-### 可迭代性设计要点
+### Pattern 2: WebSocket Hub for Log Streaming
 
-1. **插件化集成:** 外部系统适配器应支持热插拔，新集成无需修改核心代码
-2. **流程编排引擎:** 设计可扩展的流程编排，支持添加新的自动化触发条件
-3. **配置驱动:** 运维流程通过配置而非代码定义，新增流程无需重新编译
-4. **版本化API:** API支持版本管理，新功能不影响已有集成
+**What:** Central hub manages WebSocket connections per execution
+**When:** Multiple concurrent executions needing real-time logs
+**Trade-offs:** + Clean lifecycle, + Easy broadcast, - Single point
 
-## Anti-Patterns to Avoid
+```go
+// pkg/ws/hub.go
+type ExecutionHub struct {
+    subscribers map[string]map[*websocket.Conn]bool
+    register    chan *Subscription
+    unregister  chan string
+    broadcast   chan *LogMessage
+    mu          sync.RWMutex
+}
 
-1. **Direct SQL in Controllers** — All DB access through `models/` layer
-2. **Tight Coupling to External API Formats** — Transform responses in Service Layer
-3. **Storing External State as Source of Truth** — Query live data with short-lived caching
-4. **Monolithic Handler Functions** — Thin handlers, heavy logic in Service Layer
+func (h *ExecutionHub) Broadcast(execID string, message string) {
+    h.broadcast <- &LogMessage{ExecID: execID, Content: message}
+}
+```
+
+### Pattern 3: Encrypted Credential Storage
+
+**What:** AES-256-GCM encryption for sensitive data at rest
+**When:** Storing SSH passwords or private keys
+**Trade-offs:** + Data protected, - Key management, - CPU overhead
+
+```go
+// pkg/crypto/encrypt.go
+func Encrypt(plaintext, key []byte) ([]byte, error) {
+    block, err := aes.NewCipher(key)
+    if err != nil {
+        return nil, err
+    }
+    gcm, err := cipher.NewGCM(block)
+    if err != nil {
+        return nil, err
+    }
+    nonce := make([]byte, gcm.NonceSize())
+    io.ReadFull(rand.Reader, nonce)
+    return gcm.Seal(nonce, nonce, plaintext, nil), nil
+}
+```
+
+## Scaling Considerations
+
+| Scale | Architecture Adjustments |
+|-------|-------------------------|
+| 0-50 concurrent | Single executor pool (10-20 workers) |
+| 50-200 concurrent | Per-user execution limits, Redis for hub state |
+| 200+ concurrent | Sharded hubs, job queue (Kafka/Redis) |
+
+### Scaling Priorities
+
+1. **First bottleneck:** SSH connection pool exhaustion
+   - Fix: Connection pooling with max limits per host
+2. **Second bottleneck:** WebSocket hub memory
+   - Fix: Limit subscriptions per user, TTL for stale connections
+
+## Anti-Patterns
+
+### Anti-Pattern 1: Plain Text Credential Storage
+
+**What:** Base64 or plain text SSH keys/passwords
+**Why wrong:** DB breach exposes all credentials
+**Instead:** AES-256-GCM with env-derived key
+
+### Anti-Pattern 2: Synchronous SSH in HTTP Handler
+
+**What:** Block request until SSH completes
+**Why wrong:** HTTP timeout, connection exhaustion
+**Instead:** Async with job ID, WebSocket for logs
+
+### Anti-Pattern 3: No Execution Timeout
+
+**What:** SSH without context timeout
+**Why wrong:** Orphaned executions, resource exhaustion
+**Instead:** Context with timeout, cleanup goroutines
+
+### Anti-Pattern 4: Global Log Broadcast
+
+**What:** Single channel for all execution logs
+**Why wrong:** Security risk, bandwidth waste
+**Instead:** Execution ID keyed subscriptions, user validation
+
+## Integration Points
+
+### External Services
+
+| Service | Pattern | Notes |
+|---------|---------|-------|
+| SSH Hosts | Direct TCP/22 | `golang.org/x/crypto/ssh` |
+| WebSocket | Native upgrade | JWT via query param |
+
+### Internal Boundaries
+
+| Boundary | Communication | Notes |
+|----------|---------------|-------|
+| Controller -> Service | Direct call | Same as `controllers/` -> `services/` |
+| Service -> SSH Executor | Interface | Enables mocking |
+| Execution -> WebSocket Hub | Channel | Pub/sub pattern |
+
+### Integration with Existing Codebase
+
+**Follow existing patterns:**
+- Routes: `RegisterExecutionRoutes(v1, jwtMiddleware)` in `routes/router.go`
+- Response: `response.Success(c, data)` / `response.Error(c, code, msg)`
+- Models: GORM tags, `TableName()` method
+- Services: `NewXxxService(db *gorm.DB) *XxxService`
+- Middleware: `c.Get("userId")` for JWT claims
+
+**Modified components:**
+- `routes/router.go`: Add execution routes
+- `middleware/casbin.go`: Add execution permissions
+- `services/sse_service.go`: Unchanged (SSE for alerts, WS for logs)
 
 ## Suggested Build Order
 
 ```
-Phase 1: Foundation
-  ├── Project scaffolding (Go+Gin, React, MySQL schema)
-  ├── Auth module (local login, JWT/session, RBAC skeleton)
-  └── Unified API response pattern, middleware
+Phase 1: Data Models & Encryption
+  ├── models/credential.go, ssh_host.go, script.go, execution.go
+  ├── pkg/crypto/encrypt.go
+  └── AutoMigrate in models/init.go
 
-Phase 2: First Integration (Monitoring)
-  ├── MonitorSvc (Prometheus adapter)
-  ├── Dashboard module
-  ├── AlertSvc (Alertmanager webhook receiver)
-  └── Alert module
+Phase 2: Service Layer (CRUD + SSH Client)
+  ├── services/credential_service.go
+  ├── services/ssh_host_service.go (+ connection test)
+  ├── services/script_service.go
+  ├── pkg/ssh/client.go, executor.go
+  └── Unit tests with mocked SSH
 
-Phase 3: CI/CD Integration
-  ├── CICDSvc (Jenkins adapter)
-  ├── CI/CD module
-  └── WebSocket support
+Phase 3: Execution Engine
+  ├── services/execution_service.go (job queue, worker pool)
+  ├── pkg/ws/hub.go
+  ├── controllers/execution_controller.go
+  └── controllers/ws_execution_controller.go
 
-Phase 4: Workflow & Assets
-  ├── ApprovalSvc (WeChat Work adapter)
-  ├── AssetSvc (CRUD, basic inventory)
-  └── Approval/Asset modules
-
-Phase 5: Polish & Hardening
-  ├── Link-out integrations
-  ├── LDAP adapter placeholder
-  ├── Error handling, logging
-  └── K8s deployment manifests
+Phase 4: Frontend + Integration
+  ├── React pages for credentials, hosts, scripts, executions
+  ├── TanStack Query hooks
+  ├── Zustand execution store
+  ├── WebSocket client for log streaming
+  └── End-to-end tests
 ```
 
+## Sources
+
+- `golang.org/x/crypto/ssh` - SSH client implementation
+- `github.com/coder/websocket` - Recommended WebSocket (per CLAUDE.md)
+- Project conventions from `.planning/PROJECT.md`
+- `services/sse_service.go` - Real-time pattern reference
+- `models/server.go` - Model structure reference
+
 ---
-*Generated: 2026-04-21*
+*Architecture research for: Automation Execution Engine*
+*Researched: 2026-04-22*
