@@ -50,7 +50,7 @@ Plans:
 
 Plans:
 - [x] 02-01-PLAN.md — 后端基础设施：数据库迁移(servers/services/tags/alerts)、Prometheus客户端、Alertmanager webhook
-- [ ] 02-02-PLAN.md — 后端API：监控查询、告警CRUD、资产CRUD、SSE实时推送服务
+- [x] 02-02-PLAN.md — 后端API：监控查询、告警CRUD、资产CRUD、SSE实时推送服务
 - [ ] 03-03-PLAN.md — 前端监控看板：MetricCard组件、GrafanaPanel、环境切换、实时状态指示
 - [ ] 02-04-PLAN.md — 前端告警管理：AlertList、状态/严重程度筛选、确认/处理操作
 - [ ] 02-05-PLAN.md — 前端资产管理：ServerTable、ServiceTable、TagManager

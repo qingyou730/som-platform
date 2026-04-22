@@ -28,7 +28,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **MON-02**: 支持跳转到Grafana详细看板
 - [x] **MON-03**: 展示和管理来自Alertmanager的告警信息
 - [x] **MON-04**: 告警支持确认和处理状态标记
-- [ ] **MON-05**: 监控数据实时更新（WebSocket/SSE）
+- [x] **MON-05**: 监控数据实时更新（WebSocket/SSE）
 
 ### Asset Management
 
@@ -117,7 +117,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | MON-02 | Phase 2 | Pending |
 | MON-03 | Phase 2 | Complete |
 | MON-04 | Phase 2 | Complete |
-| MON-05 | Phase 2 | Pending |
+| MON-05 | Phase 2 | Complete |
 | ASSET-01 | Phase 2 | Complete |
 | ASSET-02 | Phase 2 | Complete |
 | ASSET-03 | Phase 2 | Complete |
