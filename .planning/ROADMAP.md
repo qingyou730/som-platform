@@ -8,7 +8,7 @@
 ## Phases
 
 - [x] **Phase 1: Foundation & Auth** - 认证授权、RBAC、审计日志、UI框架，建立平台基础能力（UAT 13/13 通过）
-- [ ] **Phase 2: Core Platform & Production** - Prometheus监控集成、告警管理、资产管理、K8s部署就绪
+- [x] **Phase 2: Core Platform & Production** - Prometheus监控集成、告警管理、资产管理、K8s部署就绪
 
 ## Phase Details
 
@@ -51,7 +51,7 @@ Plans:
 Plans:
 - [x] 02-01-PLAN.md — 后端基础设施：数据库迁移(servers/services/tags/alerts)、Prometheus客户端、Alertmanager webhook
 - [x] 02-02-PLAN.md — 后端API：监控查询、告警CRUD、资产CRUD、SSE实时推送服务
-- [ ] 03-03-PLAN.md — 前端监控看板：MetricCard组件、GrafanaPanel、环境切换、实时状态指示
+- [x] 02-03-PLAN.md — 前端监控看板：MetricCard组件、GrafanaPanel、环境切换、实时状态指示
 - [x] 02-04-PLAN.md — 前端告警管理：AlertList、状态/严重程度筛选、确认/处理操作
 - [x] 02-05-PLAN.md — 前端资产管理：ServerTable、ServiceTable、TagManager
 - [x] 02-06-PLAN.md — K8s部署：Helm Chart、健康检查(/health/live, /health/ready)、HPA自动扩缩
@@ -63,7 +63,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation & Auth | 6/6 | UAT verified, 13/13 pass | 2026-04-21 |
-| 2. Core Platform & Production | 4/6 | In Progress|  |
+| 2. Core Platform & Production | 6/6 | Complete | 2026-04-22 |
 
 ## Coverage
 
@@ -78,15 +78,15 @@ Plans:
 | AUTHZ-02 | Phase 1 | Pending |
 | AUTHZ-03 | Phase 1 | Pending |
 | AUTHZ-04 | Phase 1 | Pending |
-| MON-01 | Phase 2 | Pending |
-| MON-02 | Phase 2 | Pending |
-| MON-03 | Phase 2 | Pending |
-| MON-04 | Phase 2 | Pending |
-| MON-05 | Phase 2 | Pending |
-| ASSET-01 | Phase 2 | Pending |
-| ASSET-02 | Phase 2 | Pending |
-| ASSET-03 | Phase 2 | Pending |
-| ASSET-04 | Phase 2 | Pending |
+| MON-01 | Phase 2 | ✓ Done |
+| MON-02 | Phase 2 | ✓ Done |
+| MON-03 | Phase 2 | ✓ Done |
+| MON-04 | Phase 2 | ✓ Done |
+| MON-05 | Phase 2 | ✓ Done |
+| ASSET-01 | Phase 2 | ✓ Done |
+| ASSET-02 | Phase 2 | ✓ Done |
+| ASSET-03 | Phase 2 | ✓ Done |
+| ASSET-04 | Phase 2 | ✓ Done |
 | SYS-01 | Phase 1 | Pending |
 | SYS-02 | Phase 1 | Pending |
 | SYS-03 | Phase 1 | Pending |
