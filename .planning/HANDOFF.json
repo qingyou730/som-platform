@@ -1,10 +1,10 @@
 {
   "version": "1.0",
-  "timestamp": "2026-04-22T07:31:12Z",
+  "timestamp": "2026-04-22T08:00:00Z",
   "phase": "02",
   "phase_name": "core-platform-production",
   "phase_dir": ".planning/phases/02-core-platform-production",
-  "status": "paused",
+  "status": "uat_complete",
   "completed_tasks": [
     {"id": "UAT-01", "name": "Cold Start Smoke Test", "status": "done"},
     {"id": "UAT-02", "name": "Prometheus Metrics API", "status": "done"},
@@ -14,49 +14,52 @@
     {"id": "UAT-06", "name": "Service Asset CRUD", "status": "done"},
     {"id": "UAT-07", "name": "Tag Management", "status": "done"},
     {"id": "UAT-08", "name": "SSE Real-Time Updates", "status": "done"},
+    {"id": "UAT-09", "name": "Monitoring Dashboard UI", "status": "done"},
+    {"id": "UAT-10", "name": "Grafana Panel Integration", "status": "done"},
+    {"id": "UAT-11", "name": "Alert Management UI", "status": "done"},
+    {"id": "UAT-12", "name": "Asset Overview UI", "status": "done"},
     {"id": "UAT-13", "name": "K8s Health Check Endpoints", "status": "done"},
-    {"id": "BUG-FIX", "name": "AutoMigrate Phase 2 models", "status": "done", "commit": "manual"},
-    {"id": "BUG-FIX", "name": "SSE URL undefined fix", "status": "done", "commit": "modified"},
-    {"id": "BUG-FIX", "name": "JWT role Preload Role", "status": "done", "commit": "modified"},
-    {"id": "BUG-FIX", "name": "Casbin Phase 2 policies", "status": "done", "commit": "modified"},
-    {"id": "BUG-FIX", "name": "MenuService GetMenusByRole logic", "status": "done", "commit": "modified"}
+    {"id": "BUG-FIX", "name": "AutoMigrate Phase 2 models", "status": "done"},
+    {"id": "BUG-FIX", "name": "Menu database cleanup", "status": "done"},
+    {"id": "BUG-FIX", "name": "viewer role permissions for frontend routes", "status": "done"},
+    {"id": "BUG-FIX", "name": "Alert filter not passing to hook", "status": "done"},
+    {"id": "BUG-FIX", "name": "TabPane deprecated warning", "status": "done"}
   ],
-  "remaining_tasks": [
-    {"id": "UAT-09", "name": "Monitoring Dashboard UI", "status": "pending"},
-    {"id": "UAT-10", "name": "Grafana Panel Integration", "status": "pending"},
-    {"id": "UAT-11", "name": "Alert Management UI", "status": "pending"},
-    {"id": "UAT-12", "name": "Asset Overview UI", "status": "pending"},
-    {"id": "BUG-FIX", "name": "Menu database cleanup (duplicates/encoding)", "status": "pending"}
-  ],
-  "blockers": [
+  "remaining_tasks": [],
+  "blockers": [],
+  "human_actions_pending": [],
+  "bugs_fixed": [
     {
-      "description": "Menu database has duplicate entries and parent_id mismatches from repeated seed cycles during debugging",
-      "type": "technical",
-      "workaround": "DELETE all menus, re-INSERT parents first, get their IDs, then INSERT children with correct parent_ids"
+      "bug": "Menu database duplicate entries and parent_id mismatches",
+      "root_cause": "seedDefaultMenus ran multiple times during debugging",
+      "fix": "DELETE FROM menus; backend restart to reseed"
+    },
+    {
+      "bug": "viewer role cannot navigate to child menu pages",
+      "root_cause": "Missing Casbin policies for /monitoring, /monitoring/alerts, /assets",
+      "fix": "Added viewer policies in casbin_service.go"
+    },
+    {
+      "bug": "Alert filter dropdowns not working",
+      "root_cause": "Filter state not passed from AlertListPage to AlertList",
+      "fix": "Pass filter prop through component chain"
+    },
+    {
+      "bug": "TabPane deprecated warning in Asset Overview",
+      "root_cause": "Using deprecated TabPane API",
+      "fix": "Migrated to items array pattern"
     }
   ],
-  "human_actions_pending": [
-    {"action": "Verify frontend UI pages (9-12) in browser", "context": "User needs to test Monitoring, Alert, Asset pages manually", "blocking": false}
-  ],
-  "decisions": [
-    {"decision": "SSE uses relative path /api/v1 + endpoint", "rationale": "VITE_API_URL env var did not exist", "phase": "02"},
-    {"decision": "Parent menus always returned, children filtered by Casbin", "rationale": "Menu containers should always show", "phase": "02"},
-    {"decision": "Admin Casbin policies include explicit frontend paths", "rationale": "keyMatch wildcard had compatibility issues", "phase": "02"}
-  ],
+  "prevention_checklist": {
+    "casbin": "新增前端路由需要在 casbin_service.go 为 viewer/admin 添加 policy",
+    "props": "筛选组件的 filter state 必须传递给数据获取 hook",
+    "seed": "seed 函数要有幂等性，父子菜单要正确建立关系"
+  },
   "uncommitted_files": [
-    "frontend/src/hooks/useSSE.ts",
-    "frontend/src/pages/Monitoring/hooks/useAlerts.ts",
-    "frontend/src/pages/Monitoring/hooks/useMetrics.ts",
-    "frontend/src/layouts/MainLayout.tsx",
-    "frontend/src/components/GlobalLoading.tsx",
-    "models/init.go",
-    "services/auth_service.go",
     "services/casbin_service.go",
-    "services/menu_service.go",
-    "main.go",
-    ".planning/phases/02-core-platform-production/02-UAT.md",
-    ".planning/phases/02-core-platform-production/.continue-here.md"
+    "frontend/src/pages/Monitoring/alerts.tsx",
+    "frontend/src/pages/Monitoring/components/AlertList.tsx",
+    "frontend/src/pages/Assets/index.tsx"
   ],
-  "next_action": "Clean up menu database: DELETE all menus, re-INSERT parents first (get IDs), then INSERT children with correct parent_ids. Restart backend. User re-login in browser.",
-  "context_notes": "Phase 02 execution complete, UAT in progress. Backend verified (8/13 tests). Frontend fixed but menu DB messy. Need clean menu seed to resolve duplicate/encoding issues."
+  "next_action": "/gsd:complete-milestone - Phase 2 UAT complete, ready to complete milestone"
 }
