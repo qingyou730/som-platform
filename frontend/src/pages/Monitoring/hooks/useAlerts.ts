@@ -29,7 +29,7 @@ export function useAlerts(filter?: AlertFilter) {
     }
   }, [queryClient]);
 
-  useSSE('/api/v1/sse/metrics', handleSSEMessage);
+  useSSE('/sse/metrics', handleSSEMessage);
 
   return {
     alerts: alerts || [],

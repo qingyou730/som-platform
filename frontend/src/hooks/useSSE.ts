@@ -14,7 +14,8 @@ export function useSSE(endpoint: string, onMessage: (msg: SSEMessage) => void) {
   const connect = useCallback(() => {
     if (!accessToken) return;
 
-    const url = `${import.meta.env.VITE_API_URL}${endpoint}?token=${accessToken}`;
+    const baseURL = '/api/v1';
+    const url = `${baseURL}${endpoint}?token=${accessToken}`;
     const eventSource = new EventSource(url);
     eventSourceRef.current = eventSource;
 

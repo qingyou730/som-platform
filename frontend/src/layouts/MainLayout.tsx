@@ -1,0 +1,105 @@
+import { useState, useEffect } from 'react';
+import { Layout, Menu, Avatar, Dropdown, Space } from 'antd';
+import {
+  MenuFoldOutlined, MenuUnfoldOutlined, UserOutlined, LogoutOutlined,
+  DashboardOutlined, SettingOutlined, LineChartOutlined, AppstoreOutlined
+} from '@ant-design/icons';
+import { Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { useAuthStore } from '../stores/authStore';
+import api from '../api/client';
+import type { MenuItem as ApiMenuItem, ApiResponse } from '../types';
+
+const { Header, Sider, Content } = Layout;
+
+const iconMap: Record<string, React.ReactNode> = {
+  dashboard: <DashboardOutlined />,
+  setting: <SettingOutlined />,
+  monitoring: <LineChartOutlined />,
+  assets: <AppstoreOutlined />,
+};
+
+export default function MainLayout() {
+  const [collapsed, setCollapsed] = useState(false);
+  const [menuItems, setMenuItems] = useState<any[]>([]);
+  const { user, logout } = useAuthStore();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    api.get<ApiResponse<ApiMenuItem[]>>('/menus')
+      .then(res => {
+        const items = transformMenuItems(res.data.data);
+        setMenuItems(items);
+      })
+      .catch(() => {
+        setMenuItems([{ key: '/', icon: <DashboardOutlined />, label: '仪表盘' }]);
+      });
+  }, []);
+
+  function transformMenuItems(items: ApiMenuItem[]): any[] {
+    return items.map(item => ({
+      key: item.path || `menu-${item.id}`,
+      icon: iconMap[item.icon] || <SettingOutlined />,
+      label: item.name,
+      children: item.children ? transformMenuItems(item.children) : undefined,
+    }));
+  }
+
+  const userDropdownItems = {
+    items: [
+      { key: 'logout', icon: <LogoutOutlined />, label: '退出登录', danger: true },
+    ],
+    onClick: async ({ key }: { key: string }) => {
+      if (key === 'logout') {
+        await logout();
+        navigate('/login');
+      }
+    },
+  };
+
+  return (
+    <Layout className="min-h-screen">
+      <Sider
+        collapsible
+        collapsed={collapsed}
+        onCollapse={(val) => setCollapsed(val)}
+        theme="dark"
+        className="shadow-lg"
+        breakpoint="lg"
+        onBreakpoint={(broken) => setCollapsed(broken)}
+      >
+        <div className="h-16 flex items-center justify-center border-b border-gray-700">
+          <span className="text-white text-lg font-bold">
+            {collapsed ? 'SOM' : 'SOM-Platform'}
+          </span>
+        </div>
+        <Menu
+          theme="dark"
+          mode="inline"
+          selectedKeys={[location.pathname]}
+          items={menuItems}
+          onClick={({ key }) => navigate(key)}
+        />
+      </Sider>
+      <Layout>
+        <Header style={{ background: '#fff', padding: '0 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #f0f0f0' }}>
+          <div style={{ display: 'flex', alignItems: 'center' }}>
+            {collapsed
+              ? <MenuUnfoldOutlined style={{ fontSize: 18, cursor: 'pointer', color: '#333' }} onClick={() => setCollapsed(false)} />
+              : <MenuFoldOutlined style={{ fontSize: 18, cursor: 'pointer', color: '#333' }} onClick={() => setCollapsed(true)} />
+            }
+          </div>
+          <Dropdown menu={userDropdownItems} placement="bottomRight">
+            <Space style={{ cursor: 'pointer' }}>
+              <Avatar icon={<UserOutlined />} style={{ backgroundColor: '#1677ff' }} />
+              <span style={{ color: '#333', fontWeight: 500 }}>{user?.username || user?.email}</span>
+            </Space>
+          </Dropdown>
+        </Header>
+        <Content className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
+          <Outlet />
+        </Content>
+      </Layout>
+    </Layout>
+  );
+}

@@ -20,7 +20,7 @@ export function useMetrics(env: 'dev' | 'staging' | 'prod') {
     }
   }, []);
 
-  useSSE('/api/v1/sse/metrics', handleSSEMessage);
+  useSSE('/sse/metrics', handleSSEMessage);
 
   return {
     summary: summary || liveMetrics,

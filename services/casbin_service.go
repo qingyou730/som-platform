@@ -1,0 +1,118 @@
+package services
+
+import (
+	"github.com/casbin/casbin/v2"
+	"github.com/casbin/casbin/v2/model"
+	"github.com/casbin/casbin/v2/persist/file-adapter"
+	"gorm.io/gorm"
+)
+
+const modelText = `
+[request_definition]
+r = sub, obj, act
+
+[policy_definition]
+p = sub, obj, act
+
+[role_definition]
+g = _, _
+
+[policy_effect]
+e = some(where (p.eft == allow))
+
+[matchers]
+m = g(r.sub, p.sub) && keyMatch(r.obj, p.obj) && r.act == p.act
+`
+
+type CasbinService struct {
+	enforcer *casbin.Enforcer
+}
+
+func InitCasbin(db *gorm.DB) (*CasbinService, error) {
+	m, err := model.NewModelFromString(modelText)
+	if err != nil {
+		return nil, err
+	}
+
+	// Use file adapter (policies stored in memory, will be seeded if empty)
+	// TODO: Switch to gorm-adapter v3 after resolving version compatibility
+	adapter := fileadapter.NewAdapter("")
+	enforcer, err := casbin.NewEnforcer(m, adapter)
+	if err != nil {
+		return nil, err
+	}
+
+	// Seed default policies
+	seedDefaultPolicies(enforcer)
+
+	return &CasbinService{enforcer: enforcer}, nil
+}
+
+func seedDefaultPolicies(e *casbin.Enforcer) {
+	// Admin: explicit paths (keyMatch wildcard has compatibility issues)
+	e.AddPolicy("admin", "/", "GET")
+	e.AddPolicy("admin", "/monitoring", "GET")
+	e.AddPolicy("admin", "/monitoring/alerts", "GET")
+	e.AddPolicy("admin", "/assets", "GET")
+	e.AddPolicy("admin", "/api/v1/auth/register", "POST")
+	e.AddPolicy("admin", "/health/live", "GET")
+	e.AddPolicy("admin", "/health/ready", "GET")
+	e.AddPolicy("admin", "/api/v1/users", "GET")
+	e.AddPolicy("admin", "/api/v1/users/:id", "GET")
+	e.AddPolicy("admin", "/api/v1/users/:id", "PUT")
+	e.AddPolicy("admin", "/api/v1/users/:id", "DELETE")
+	e.AddPolicy("admin", "/api/v1/users/assign-role", "POST")
+	e.AddPolicy("admin", "/api/v1/menus", "GET")
+	e.AddPolicy("admin", "/api/v1/menus", "POST")
+	e.AddPolicy("admin", "/api/v1/menus/:id", "PUT")
+	e.AddPolicy("admin", "/api/v1/menus/:id", "DELETE")
+	e.AddPolicy("admin", "/api/v1/monitoring/metrics/summary", "GET")
+	e.AddPolicy("admin", "/api/v1/monitoring/query", "GET")
+	e.AddPolicy("admin", "/api/v1/alerts/webhook", "POST")
+	e.AddPolicy("admin", "/api/v1/alerts", "GET")
+	e.AddPolicy("admin", "/api/v1/alerts/:id", "GET")
+	e.AddPolicy("admin", "/api/v1/alerts/:id/status", "PUT")
+	e.AddPolicy("admin", "/api/v1/assets/servers", "GET")
+	e.AddPolicy("admin", "/api/v1/assets/servers", "POST")
+	e.AddPolicy("admin", "/api/v1/assets/servers/:id", "GET")
+	e.AddPolicy("admin", "/api/v1/assets/servers/:id", "PUT")
+	e.AddPolicy("admin", "/api/v1/assets/servers/:id", "DELETE")
+	e.AddPolicy("admin", "/api/v1/assets/services", "GET")
+	e.AddPolicy("admin", "/api/v1/assets/services", "POST")
+	e.AddPolicy("admin", "/api/v1/assets/services/:id", "PUT")
+	e.AddPolicy("admin", "/api/v1/assets/services/:id", "DELETE")
+	e.AddPolicy("admin", "/api/v1/assets/tags", "GET")
+	e.AddPolicy("admin", "/api/v1/assets/tags", "POST")
+	e.AddPolicy("admin", "/api/v1/assets/tags/:id", "DELETE")
+	e.AddPolicy("admin", "/api/v1/sse/metrics", "GET")
+	e.AddPolicy("viewer", "/", "GET")
+	e.AddPolicy("viewer", "/health/live", "GET")
+	e.AddPolicy("viewer", "/health/ready", "GET")
+	e.AddPolicy("viewer", "/api/v1/monitoring/metrics/summary", "GET")
+	e.AddPolicy("viewer", "/api/v1/monitoring/query", "GET")
+	e.AddPolicy("viewer", "/api/v1/alerts", "GET")
+	e.AddPolicy("viewer", "/api/v1/alerts/:id", "GET")
+	e.AddPolicy("viewer", "/api/v1/alerts/:id/status", "PUT")
+	e.AddPolicy("viewer", "/api/v1/assets/servers", "GET")
+	e.AddPolicy("viewer", "/api/v1/assets/services", "GET")
+	e.AddPolicy("viewer", "/api/v1/assets/tags", "GET")
+	e.AddPolicy("viewer", "/api/v1/sse/metrics", "GET")
+	e.AddGroupingPolicy("admin", "operator")
+	e.AddGroupingPolicy("operator", "viewer")
+}
+
+func (s *CasbinService) Enforce(sub string, obj string, act string) (bool, error) {
+	return s.enforcer.Enforce(sub, obj, act)
+}
+
+func (s *CasbinService) AddPolicy(sub, obj, act string) (bool, error) {
+	return s.enforcer.AddPolicy(sub, obj, act)
+}
+
+func (s *CasbinService) RemovePolicy(sub, obj, act string) (bool, error) {
+	return s.enforcer.RemovePolicy(sub, obj, act)
+}
+
+func (s *CasbinService) GetEnforcer() *casbin.Enforcer {
+	return s.enforcer
+}

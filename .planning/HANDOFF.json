@@ -1,0 +1,62 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-04-22T07:31:12Z",
+  "phase": "02",
+  "phase_name": "core-platform-production",
+  "phase_dir": ".planning/phases/02-core-platform-production",
+  "status": "paused",
+  "completed_tasks": [
+    {"id": "UAT-01", "name": "Cold Start Smoke Test", "status": "done"},
+    {"id": "UAT-02", "name": "Prometheus Metrics API", "status": "done"},
+    {"id": "UAT-03", "name": "Alertmanager Webhook", "status": "done"},
+    {"id": "UAT-04", "name": "Alert Status Update", "status": "done"},
+    {"id": "UAT-05", "name": "Server Asset CRUD", "status": "done"},
+    {"id": "UAT-06", "name": "Service Asset CRUD", "status": "done"},
+    {"id": "UAT-07", "name": "Tag Management", "status": "done"},
+    {"id": "UAT-08", "name": "SSE Real-Time Updates", "status": "done"},
+    {"id": "UAT-13", "name": "K8s Health Check Endpoints", "status": "done"},
+    {"id": "BUG-FIX", "name": "AutoMigrate Phase 2 models", "status": "done", "commit": "manual"},
+    {"id": "BUG-FIX", "name": "SSE URL undefined fix", "status": "done", "commit": "modified"},
+    {"id": "BUG-FIX", "name": "JWT role Preload Role", "status": "done", "commit": "modified"},
+    {"id": "BUG-FIX", "name": "Casbin Phase 2 policies", "status": "done", "commit": "modified"},
+    {"id": "BUG-FIX", "name": "MenuService GetMenusByRole logic", "status": "done", "commit": "modified"}
+  ],
+  "remaining_tasks": [
+    {"id": "UAT-09", "name": "Monitoring Dashboard UI", "status": "pending"},
+    {"id": "UAT-10", "name": "Grafana Panel Integration", "status": "pending"},
+    {"id": "UAT-11", "name": "Alert Management UI", "status": "pending"},
+    {"id": "UAT-12", "name": "Asset Overview UI", "status": "pending"},
+    {"id": "BUG-FIX", "name": "Menu database cleanup (duplicates/encoding)", "status": "pending"}
+  ],
+  "blockers": [
+    {
+      "description": "Menu database has duplicate entries and parent_id mismatches from repeated seed cycles during debugging",
+      "type": "technical",
+      "workaround": "DELETE all menus, re-INSERT parents first, get their IDs, then INSERT children with correct parent_ids"
+    }
+  ],
+  "human_actions_pending": [
+    {"action": "Verify frontend UI pages (9-12) in browser", "context": "User needs to test Monitoring, Alert, Asset pages manually", "blocking": false}
+  ],
+  "decisions": [
+    {"decision": "SSE uses relative path /api/v1 + endpoint", "rationale": "VITE_API_URL env var did not exist", "phase": "02"},
+    {"decision": "Parent menus always returned, children filtered by Casbin", "rationale": "Menu containers should always show", "phase": "02"},
+    {"decision": "Admin Casbin policies include explicit frontend paths", "rationale": "keyMatch wildcard had compatibility issues", "phase": "02"}
+  ],
+  "uncommitted_files": [
+    "frontend/src/hooks/useSSE.ts",
+    "frontend/src/pages/Monitoring/hooks/useAlerts.ts",
+    "frontend/src/pages/Monitoring/hooks/useMetrics.ts",
+    "frontend/src/layouts/MainLayout.tsx",
+    "frontend/src/components/GlobalLoading.tsx",
+    "models/init.go",
+    "services/auth_service.go",
+    "services/casbin_service.go",
+    "services/menu_service.go",
+    "main.go",
+    ".planning/phases/02-core-platform-production/02-UAT.md",
+    ".planning/phases/02-core-platform-production/.continue-here.md"
+  ],
+  "next_action": "Clean up menu database: DELETE all menus, re-INSERT parents first (get IDs), then INSERT children with correct parent_ids. Restart backend. User re-login in browser.",
+  "context_notes": "Phase 02 execution complete, UAT in progress. Backend verified (8/13 tests). Frontend fixed but menu DB messy. Need clean menu seed to resolve duplicate/encoding issues."
+}
