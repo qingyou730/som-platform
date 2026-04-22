@@ -7,7 +7,7 @@
 
 ## Phases
 
-- [ ] **Phase 1: Foundation & Auth** - 认证授权、RBAC、审计日志、UI框架，建立平台基础能力
+- [x] **Phase 1: Foundation & Auth** - 认证授权、RBAC、审计日志、UI框架，建立平台基础能力（UAT 13/13 通过）
 - [ ] **Phase 2: Core Platform & Production** - Prometheus监控集成、告警管理、资产管理、K8s部署就绪
 
 ## Phase Details
@@ -23,7 +23,16 @@
   4. 界面风格统一（类阿里云控制台），支持不同屏幕尺寸，加载状态和错误提示一致
   5. API响应统一为{code, message, data}格式，外部服务调用具备超时和熔断保护
   6. 认证模块预留LDAP集成接口，架构支持后续扩展
-**Plans**: TBD
+**Plans**: 6 plans
+
+Plans:
+- [x] 01-01-PLAN.md — 后端项目骨架：Go+Gin 初始化、配置管理、日志、数据库连接、统一响应包、数据模型
+- [x] 01-02-PLAN.md — 认证授权系统：JWT 中间件、认证 API（注册/登录/刷新/登出/重置密码）、Casbin RBAC、LDAP 预留接口
+- [x] 01-03-PLAN.md — 中间件和路由：审计日志、CORS、熔断器、用户管理 API、菜单管理 API、主路由组装
+- [x] 01-04-PLAN.md — 前端脚手架：Vite+React 项目、TailwindCSS v4 + Ant Design、API 客户端、认证状态管理、登录/注册页面
+- [x] 01-05-PLAN.md — 前端界面：阿里云风格主布局、侧边栏导航、仪表盘首页、路由守卫、全局加载/错误处理
+- [x] 01-06-PLAN.md — 集成验证：前后端服务编译启动、API 测试、端到端认证流程验证（含人工检查点）
+
 **UI hint**: yes
 
 ### Phase 2: Core Platform & Production
@@ -37,15 +46,24 @@
   4. 监控数据通过WebSocket/SSE实时更新，无需手动刷新
   5. 用户可以管理服务器和服务资产信息，支持增删改查和分组标签
   6. 平台可部署到Kubernetes环境并正常运行
-**Plans**: TBD
+**Plans**: 6 plans
+
+Plans:
+- [ ] 02-01-PLAN.md — 后端基础设施：数据库迁移(servers/services/tags/alerts)、Prometheus客户端、Alertmanager webhook
+- [ ] 02-02-PLAN.md — 后端API：监控查询、告警CRUD、资产CRUD、SSE实时推送服务
+- [ ] 03-03-PLAN.md — 前端监控看板：MetricCard组件、GrafanaPanel、环境切换、实时状态指示
+- [ ] 02-04-PLAN.md — 前端告警管理：AlertList、状态/严重程度筛选、确认/处理操作
+- [ ] 02-05-PLAN.md — 前端资产管理：ServerTable、ServiceTable、TagManager
+- [ ] 02-06-PLAN.md — K8s部署：Helm Chart、健康检查(/health/live, /health/ready)、HPA自动扩缩
+
 **UI hint**: yes
 
 ## Progress Table
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation & Auth | 0/0 | Not started | - |
-| 2. Core Platform & Production | 0/0 | Not started | - |
+| 1. Foundation & Auth | 6/6 | UAT verified, 13/13 pass | 2026-04-21 |
+| 2. Core Platform & Production | 0/6 | Not started | - |
 
 ## Coverage
 
