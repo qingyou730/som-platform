@@ -1,0 +1,66 @@
+import { useState } from 'react';
+import { Card, Button, Space, Spin } from 'antd';
+import { ReloadOutlined, ExportOutlined } from '@ant-design/icons';
+
+interface GrafanaPanelProps {
+  url: string;
+  title?: string;
+  height?: number;
+}
+
+export function GrafanaPanel({ url, title = 'Grafana 看板', height = 400 }: GrafanaPanelProps) {
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  const handleJump = () => {
+    window.open(url, '_blank');
+  };
+
+  const handleRefresh = () => {
+    setLoading(true);
+    setError(false);
+    // Force iframe reload by updating key
+  };
+
+  return (
+    <Card
+      title={title}
+      extra={
+        <Space>
+          <Button icon={<ReloadOutlined />} onClick={handleRefresh}>
+            刷新
+          </Button>
+          <Button icon={<ExportOutlined />} onClick={handleJump}>
+            跳转 Grafana
+          </Button>
+        </Space>
+      }
+    >
+      {error ? (
+        <div className="flex items-center justify-center" style={{ height }}>
+          <span className="text-red-500">Grafana 加载失败，请稍后重试</span>
+        </div>
+      ) : (
+        <div style={{ position: 'relative', height }}>
+          {loading && (
+            <div className="absolute inset-0 flex items-center justify-center bg-white z-10">
+              <Spin />
+            </div>
+          )}
+          <iframe
+            src={url}
+            className="w-full border border-gray-200 rounded"
+            style={{ height, borderRadius: '8px' }}
+            title={title}
+            allow="fullscreen"
+            onLoad={() => setLoading(false)}
+            onError={() => {
+              setLoading(false);
+              setError(true);
+            }}
+          />
+        </div>
+      )}
+    </Card>
+  );
+}
