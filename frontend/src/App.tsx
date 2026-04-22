@@ -9,6 +9,7 @@ import ResetPasswordPage from './pages/ResetPasswordPage';
 import DashboardPage from './pages/DashboardPage';
 import MonitoringDashboard from './pages/Monitoring';
 import AlertListPage from './pages/Monitoring/alerts';
+import AssetOverview from './pages/Assets';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
@@ -27,6 +28,9 @@ export default function App() {
               <Route index element={<DashboardPage />} />
               <Route path="monitoring" element={<MonitoringDashboard />} />
               <Route path="monitoring/alerts" element={<AlertListPage />} />
+              <Route path="assets" element={<AssetOverview />} />
+              <Route path="assets/servers" element={<AssetOverview />} />
+              <Route path="assets/services" element={<AssetOverview />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

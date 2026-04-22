@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { serverApi, serviceApi, tagApi, Server, Service, AssetTag, ServerFilter, ServiceFilter } from '../services/assetApi';
+import { serverApi, serviceApi, tagApi } from '../services/assetApi';
+import type { Server, Service, AssetTag, ServerFilter, ServiceFilter } from '../services/assetApi';
 
 export function useServers(filter?: ServerFilter) {
   const queryClient = useQueryClient();
