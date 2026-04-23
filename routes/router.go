@@ -109,7 +109,7 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 			// Start execution worker with pub/sub for WebSocket streaming
 			sshExecutor := services.NewSSHExecutor(credSvc)
 			pubsubSvc := services.NewPubSubService(rdb)
-			worker := services.NewExecutionWorker(db, rdb, execSvc, hostSvc, scriptSvc, sshExecutor, pubsubSvc)
+			worker := services.NewExecutionWorker(db, rdb, execSvc, hostSvc, scriptSvc, sshExecutor, pubsubSvc, cfg.SSH.MaxConcurrency)
 			worker.Start()
 
 			// WebSocket handler for real-time execution streaming
