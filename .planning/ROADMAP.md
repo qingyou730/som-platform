@@ -75,7 +75,11 @@ Plans:
   3. 系统正确跟踪执行状态：pending → running → success | failed | partial
   4. 用户可以取消正在执行的任务（发送取消信号到 SSH 会话）
   5. 仅管理员（admin角色）可以执行脚本，普通用户仅可查看执行记录
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 04-01-PLAN.md — Foundation: Execution models + Redis config + Execution service
+- [ ] 04-02-PLAN.md — Wiring: SSH executor + Worker + Controller + Routes + Casbin policies
 
 ### Phase 5: Execution Engine & WebSocket
 **Goal**: 完整的执行引擎，支持并行执行和 WebSocket 实时日志回显
@@ -108,11 +112,11 @@ Plans:
 | 1. Foundation & Auth | v1.0 | 6/6 | Complete | 2026-04-22 |
 | 2. Core Platform & Production | v1.0 | 6/6 | Complete | 2026-04-22 |
 | 3. Data Models & Encryption | v1.1 | 4/5 | Complete | 2026-04-23 |
-| 4. Service Layer & SSH Client | v1.1 | 0/TBD | Not started | - |
+| 4. Service Layer & SSH Client | v1.1 | 0/2 | Not started | - |
 | 5. Execution Engine & WebSocket | v1.1 | 0/TBD | Not started | - |
 | 6. Frontend & Integration | v1.1 | 0/TBD | Not started | - |
 
 ---
 
 *Created: 2026-04-22*
-*Last updated: 2026-04-23 - Phase 3 Waves 1-4 complete (data models & encryption foundation)*
+*Last updated: 2026-04-23 - Phase 4 planning complete (2 plans in 2 waves)*
