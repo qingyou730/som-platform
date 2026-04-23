@@ -89,7 +89,11 @@ Plans:
   1. 系统支持并行执行模式（多台主机同时执行）
   2. 用户可以查询执行历史（列表+详情），包含执行时间、目标、状态、输出摘要
   3. 执行过程中，浏览器通过 WebSocket 接收实时输出（类似终端回显）
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 05-01-PLAN.md — Parallel Execution Mode (EXEC-06)
+- [ ] 05-02-PLAN.md — WebSocket Real-time Streaming (EXEC-05)
 
 ### Phase 6: Frontend & Integration
 **Goal**: 前端 UI 集成，提供完整的自动化运维操作界面
@@ -113,10 +117,10 @@ Plans:
 | 2. Core Platform & Production | v1.0 | 6/6 | Complete | 2026-04-22 |
 | 3. Data Models & Encryption | v1.1 | 4/5 | Complete | 2026-04-23 |
 | 4. Service Layer & SSH Client | v1.1 | 2/2 | Complete   | 2026-04-23 |
-| 5. Execution Engine & WebSocket | v1.1 | 0/TBD | Not started | - |
+| 5. Execution Engine & WebSocket | v1.1 | 0/2 | Not started | - |
 | 6. Frontend & Integration | v1.1 | 0/TBD | Not started | - |
 
 ---
 
 *Created: 2026-04-22*
-*Last updated: 2026-04-23 - Phase 4 planning complete (2 plans in 2 waves)*
+*Last updated: 2026-04-23 - Phase 5 planning complete (2 plans in 2 waves)*
