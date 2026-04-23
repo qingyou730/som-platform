@@ -14,6 +14,7 @@ type Config struct {
 	Prometheus map[string]PrometheusEnv `mapstructure:"prometheus"`
 	SSH        SSHConfig                `mapstructure:"ssh"`
 	Security   SecurityConfig           `mapstructure:"security"`
+	Redis      RedisConfig              `mapstructure:"redis"`
 }
 
 type PrometheusEnv struct {
@@ -50,6 +51,13 @@ type SSHConfig struct {
 
 type SecurityConfig struct {
 	AESKey string `mapstructure:"aesKey"`
+}
+
+type RedisConfig struct {
+	Host     string `mapstructure:"host"`
+	Port     int    `mapstructure:"port"`
+	Password string `mapstructure:"password"`
+	DB       int    `mapstructure:"db"`
 }
 
 func Load() *Config {
