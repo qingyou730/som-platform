@@ -101,8 +101,8 @@ func (c *ExecutionController) SubmitExecution(ctx *gin.Context) {
 	if req.Mode == "" {
 		req.Mode = "serial"
 	}
-	if req.Mode != "serial" {
-		response.Error(ctx, http.StatusBadRequest, "Only 'serial' mode is supported in this phase")
+	if req.Mode != "serial" && req.Mode != "parallel" {
+		response.Error(ctx, http.StatusBadRequest, "Mode must be 'serial' or 'parallel'")
 		return
 	}
 

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"strings"
+	"sync"
 	"time"
 
 	"som-platform/models"
@@ -123,10 +124,12 @@ func (w *ExecutionWorker) processTask(ctx context.Context, task ExecutionTask) {
 		return
 	}
 
-	// Execute based on mode (serial for now)
+	// Execute based on mode
 	switch task.Mode {
 	case "serial":
 		w.executeSerial(ctx, task, script)
+	case "parallel":
+		w.executeParallel(ctx, task, script)
 	default:
 		w.executeSerial(ctx, task, script)
 	}
@@ -203,6 +206,128 @@ func (w *ExecutionWorker) executeSerial(ctx context.Context, task ExecutionTask,
 	}
 
 	log.Printf("Execution %s completed with status: %s (success: %d, failed: %d)", task.ExecutionID, finalStatus, successCount, failedCount)
+}
+
+// executeParallel executes script on multiple hosts concurrently using goroutine pool (EXEC-06)
+func (w *ExecutionWorker) executeParallel(ctx context.Context, task ExecutionTask, script *models.Script) {
+	// Use MaxConcurrency from config, default to 5 if not set
+	maxConcurrent := 5
+	if w.hostSvc != nil {
+		// HostService has MaxConcurrency from config
+		maxConcurrent = 5 // TODO: pass config to worker, use cfg.SSH.MaxConcurrency
+	}
+
+	sem := make(chan struct{}, maxConcurrent)
+	var wg sync.WaitGroup
+	var mu sync.Mutex
+
+	for _, hostID := range task.HostIDs {
+		// Check for cancellation before each host
+		select {
+		case <-ctx.Done():
+			w.cancelExecution(task.ExecutionID)
+			return
+		default:
+		}
+
+		wg.Add(1)
+		go func(hid uint) {
+			defer wg.Done()
+
+			// Acquire semaphore
+			sem <- struct{}{}
+			defer func() { <-sem }()
+
+			w.executeHostParallel(ctx, task.ExecutionID, hid, script, &mu)
+		}(hostID)
+	}
+
+	wg.Wait()
+
+	// Get final counts from DB (query after all goroutines complete)
+	hostExecutions, err := w.execSvc.GetHostExecutions(task.ExecutionID)
+	if err != nil {
+		log.Printf("Failed to get host executions for final status: %v", err)
+		return
+	}
+
+	successCount := 0
+	failedCount := 0
+	totalHosts := len(hostExecutions)
+
+	for _, he := range hostExecutions {
+		if he.Status == models.ExecutionStatusSuccess {
+			successCount++
+		} else if he.Status == models.ExecutionStatusFailed || he.Status == models.ExecutionStatusCancelled {
+			failedCount++
+		}
+	}
+
+	// Determine final status
+	finalStatus := w.determineFinalStatus(successCount, failedCount, totalHosts)
+
+	// Build output summary from all host executions
+	outputSummary := w.buildParallelOutputSummary(hostExecutions)
+
+	// Update final execution status
+	if err := w.execSvc.UpdateExecutionStatus(task.ExecutionID, finalStatus, outputSummary); err != nil {
+		log.Printf("Failed to update final execution status: %v", err)
+	}
+
+	log.Printf("Execution %s completed (parallel) with status: %s (success: %d, failed: %d)", task.ExecutionID, finalStatus, successCount, failedCount)
+}
+
+// executeHostParallel executes script on a single host in parallel mode
+func (w *ExecutionWorker) executeHostParallel(ctx context.Context, executionID string, hostID uint, script *models.Script, mu *sync.Mutex) {
+	// Get host
+	host, err := w.hostSvc.GetHost(hostID)
+	if err != nil {
+		w.execSvc.UpdateHostExecutionStatus(executionID, hostID, models.ExecutionStatusFailed, "", fmt.Sprintf("Host not found: %v", err), -1)
+		return
+	}
+
+	// Create context with cancel for this host execution
+	hostCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+	defer cancel()
+
+	// Register cancel function (mutex protected since multiple goroutines may call)
+	mu.Lock()
+	w.execSvc.RegisterCancelFunc(executionID, cancel)
+	mu.Unlock()
+
+	// Update host execution to running
+	w.execSvc.UpdateHostExecutionStatus(executionID, hostID, models.ExecutionStatusRunning, "", "", 0)
+
+	// Execute script
+	output, exitCode, err := w.sshExecutor.ExecuteScriptOnHost(hostCtx, host, script)
+
+	// Process result
+	if err != nil {
+		if hostCtx.Err() == context.Canceled {
+			w.execSvc.UpdateHostExecutionStatus(executionID, hostID, models.ExecutionStatusCancelled, output, "Cancelled by user", exitCode)
+		} else {
+			w.execSvc.UpdateHostExecutionStatus(executionID, hostID, models.ExecutionStatusFailed, output, err.Error(), exitCode)
+		}
+	} else {
+		status := models.ExecutionStatusSuccess
+		if exitCode != 0 {
+			status = models.ExecutionStatusFailed
+		}
+		w.execSvc.UpdateHostExecutionStatus(executionID, hostID, status, output, "", exitCode)
+	}
+}
+
+// buildParallelOutputSummary builds a summary from all host executions
+func (w *ExecutionWorker) buildParallelOutputSummary(hostExecutions []models.HostExecution) string {
+	var sb strings.Builder
+	for _, he := range hostExecutions {
+		hostName := ""
+		if host, err := w.hostSvc.GetHost(he.HostID); err == nil {
+			hostName = host.Hostname
+		}
+		sb.WriteString(fmt.Sprintf("\n=== Host: %s (exit %d) ===\n%s\n", hostName, he.ExitCode, truncateOutput(he.Output, 500)))
+	}
+	return truncateOutput(sb.String(), maxOutputSummaryLen)
 }
 
 // determineFinalStatus calculates the final status based on results
