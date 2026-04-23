@@ -26,6 +26,7 @@ type ExecutionWorker struct {
 	hostSvc      *HostService
 	scriptSvc    *ScriptService
 	sshExecutor  *SSHExecutor
+	pubsubSvc    *PubSubService
 	stopCh       chan struct{}
 	running      bool
 }
@@ -38,6 +39,7 @@ func NewExecutionWorker(
 	hostSvc *HostService,
 	scriptSvc *ScriptService,
 	sshExecutor *SSHExecutor,
+	pubsubSvc *PubSubService,
 ) *ExecutionWorker {
 	return &ExecutionWorker{
 		db:          db,
@@ -46,6 +48,7 @@ func NewExecutionWorker(
 		hostSvc:     hostSvc,
 		scriptSvc:   scriptSvc,
 		sshExecutor: sshExecutor,
+		pubsubSvc:   pubsubSvc,
 		stopCh:      make(chan struct{}),
 	}
 }
@@ -169,8 +172,14 @@ func (w *ExecutionWorker) executeSerial(ctx context.Context, task ExecutionTask,
 		// Update host execution to running
 		w.execSvc.UpdateHostExecutionStatus(task.ExecutionID, hostID, models.ExecutionStatusRunning, "", "", 0)
 
+		// Publish status to WebSocket
+		w.publishStatus(ctx, task.ExecutionID, "running")
+
 		// Execute script
 		output, exitCode, err := w.sshExecutor.ExecuteScriptOnHost(hostCtx, host, script)
+
+		// Publish output to WebSocket
+		w.publishOutput(ctx, task.ExecutionID, hostID, host.Hostname, output, "output")
 
 		// Process result
 		if err != nil {
@@ -204,6 +213,9 @@ func (w *ExecutionWorker) executeSerial(ctx context.Context, task ExecutionTask,
 	if err := w.execSvc.UpdateExecutionStatus(task.ExecutionID, finalStatus, outputSummary); err != nil {
 		log.Printf("Failed to update final execution status: %v", err)
 	}
+
+	// Publish completion to WebSocket
+	w.publishComplete(ctx, task.ExecutionID, string(finalStatus))
 
 	log.Printf("Execution %s completed with status: %s (success: %d, failed: %d)", task.ExecutionID, finalStatus, successCount, failedCount)
 }
@@ -274,6 +286,9 @@ func (w *ExecutionWorker) executeParallel(ctx context.Context, task ExecutionTas
 		log.Printf("Failed to update final execution status: %v", err)
 	}
 
+	// Publish completion to WebSocket
+	w.publishComplete(ctx, task.ExecutionID, string(finalStatus))
+
 	log.Printf("Execution %s completed (parallel) with status: %s (success: %d, failed: %d)", task.ExecutionID, finalStatus, successCount, failedCount)
 }
 
@@ -298,8 +313,14 @@ func (w *ExecutionWorker) executeHostParallel(ctx context.Context, executionID s
 	// Update host execution to running
 	w.execSvc.UpdateHostExecutionStatus(executionID, hostID, models.ExecutionStatusRunning, "", "", 0)
 
+	// Publish status to WebSocket
+	w.publishStatus(ctx, executionID, "running")
+
 	// Execute script
 	output, exitCode, err := w.sshExecutor.ExecuteScriptOnHost(hostCtx, host, script)
+
+	// Publish output to WebSocket
+	w.publishOutput(ctx, executionID, hostID, host.Hostname, output, "output")
 
 	// Process result
 	if err != nil {
@@ -355,5 +376,55 @@ func (w *ExecutionWorker) failExecution(executionID string, reason string) {
 func (w *ExecutionWorker) cancelExecution(executionID string) {
 	if err := w.execSvc.UpdateExecutionStatus(executionID, models.ExecutionStatusCancelled, "Cancelled by user"); err != nil {
 		log.Printf("Failed to update execution status: %v", err)
+	}
+}
+
+// publishOutput publishes execution output to Redis pub/sub for WebSocket streaming
+func (w *ExecutionWorker) publishOutput(ctx context.Context, executionID string, hostID uint, hostName string, output string, status string) {
+	if w.pubsubSvc == nil {
+		return // Pub/sub not configured, skip
+	}
+
+	msg := &OutputMessage{
+		Type:    "output",
+		HostID:  hostID,
+		HostName: hostName,
+		Data:    output,
+	}
+
+	if err := w.pubsubSvc.PublishOutput(ctx, executionID, msg); err != nil {
+		log.Printf("Failed to publish output: %v", err)
+	}
+}
+
+// publishStatus publishes execution status change to Redis pub/sub
+func (w *ExecutionWorker) publishStatus(ctx context.Context, executionID string, status string) {
+	if w.pubsubSvc == nil {
+		return
+	}
+
+	msg := &OutputMessage{
+		Type: status,
+		Data: status,
+	}
+
+	if err := w.pubsubSvc.PublishOutput(ctx, executionID, msg); err != nil {
+		log.Printf("Failed to publish status: %v", err)
+	}
+}
+
+// publishComplete publishes completion message to Redis pub/sub
+func (w *ExecutionWorker) publishComplete(ctx context.Context, executionID string, finalStatus string) {
+	if w.pubsubSvc == nil {
+		return
+	}
+
+	msg := &OutputMessage{
+		Type: "complete",
+		Data: finalStatus,
+	}
+
+	if err := w.pubsubSvc.PublishOutput(ctx, executionID, msg); err != nil {
+		log.Printf("Failed to publish complete: %v", err)
 	}
 }
