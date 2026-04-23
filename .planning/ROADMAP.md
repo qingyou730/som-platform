@@ -93,7 +93,7 @@ Plans:
 
 Plans:
 - [x] 05-01-PLAN.md — Parallel Execution Mode (EXEC-06)
-- [ ] 05-02-PLAN.md — WebSocket Real-time Streaming (EXEC-05)
+- [x] 05-02-PLAN.md — WebSocket Real-time Streaming (EXEC-05)
 
 ### Phase 6: Frontend & Integration
 **Goal**: 前端 UI 集成，提供完整的自动化运维操作界面
