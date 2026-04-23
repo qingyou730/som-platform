@@ -45,7 +45,7 @@ Plans:
 **Milestone Goal:** 提供脚本托管和远程执行能力，支持 SSH 主机管理和实时日志回显
 
 - [x] **Phase 3: Data Models & Encryption Foundation** - 数据模型 + AES-256-GCM 加密 (WAVE1, WAVE2, WAVE3 complete)
-- [ ] **Phase 4: Service Layer & SSH Client** - CRUD服务 + SSH连接测试
+- [x] **Phase 4: Service Layer & SSH Client** - CRUD服务 + SSH连接测试 (completed 2026-04-23)
 - [ ] **Phase 5: Execution Engine & WebSocket** - 异步执行 + WebSocket实时日志
 - [ ] **Phase 6: Frontend & Integration** - React页面 + WebSocket客户端
 
@@ -78,8 +78,8 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 04-01-PLAN.md — Foundation: Execution models + Redis config + Execution service
-- [ ] 04-02-PLAN.md — Wiring: SSH executor + Worker + Controller + Routes + Casbin policies
+- [x] 04-01-PLAN.md — Foundation: Execution models + Redis config + Execution service
+- [x] 04-02-PLAN.md — Wiring: SSH executor + Worker + Controller + Routes + Casbin policies
 
 ### Phase 5: Execution Engine & WebSocket
 **Goal**: 完整的执行引擎，支持并行执行和 WebSocket 实时日志回显
@@ -112,7 +112,7 @@ Plans:
 | 1. Foundation & Auth | v1.0 | 6/6 | Complete | 2026-04-22 |
 | 2. Core Platform & Production | v1.0 | 6/6 | Complete | 2026-04-22 |
 | 3. Data Models & Encryption | v1.1 | 4/5 | Complete | 2026-04-23 |
-| 4. Service Layer & SSH Client | v1.1 | 0/2 | Not started | - |
+| 4. Service Layer & SSH Client | v1.1 | 2/2 | Complete   | 2026-04-23 |
 | 5. Execution Engine & WebSocket | v1.1 | 0/TBD | Not started | - |
 | 6. Frontend & Integration | v1.1 | 0/TBD | Not started | - |
 
