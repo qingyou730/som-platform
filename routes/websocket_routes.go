@@ -1,6 +1,7 @@
 package routes
 
 import (
+	"log"
 	"net/http"
 
 	"som-platform/services"
@@ -36,8 +37,32 @@ func RegisterWebSocketRoutes(r *gin.Engine, wsHandler *services.WebSocketHandler
 			return
 		}
 
-		// For now, we skip JWT auth for WebSocket (handled at connection time)
-		// In production, you would validate the JWT token from query param or header
+		// Validate JWT token from query parameter (?token=xxx)
+		token := c.Query("token")
+		if token == "" {
+			// Try Authorization header as Bearer token
+			authHeader := c.GetHeader("Authorization")
+			if len(authHeader) > 7 && authHeader[:7] == "Bearer " {
+				token = authHeader[7:]
+			}
+		}
+
+		if token == "" {
+			c.JSON(401, gin.H{"error": "JWT token required"})
+			return
+		}
+
+		// Parse and validate the JWT token using the middleware's ParseToken
+		_, err := jwtMW.ParseToken(c)
+		if err != nil {
+			c.JSON(401, gin.H{"error": "Invalid JWT token: " + err.Error()})
+			return
+		}
+
+		// Extract claims for audit logging
+		claims := jwt.ExtractClaims(c)
+		log.Printf("WebSocket connection authenticated for user: %v", claims["userId"])
+
 		wsWrapper := NewWebSocketHandlerWrapper(wsHandler)
 		wsWrapper.Handle(c.Writer, c.Request, executionID)
 	})
