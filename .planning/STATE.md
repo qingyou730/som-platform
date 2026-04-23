@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: 自动化运维触发
 status: executing
-last_updated: "2026-04-23T02:23:45.619Z"
+last_updated: "2026-04-23T02:24:00.096Z"
 progress:
   total_phases: 4
   completed_phases: 0
@@ -61,6 +61,12 @@ Overall:                   [██████░░░░░] 33% (2/6 phases)
 | AES-256-GCM加密 | SSH凭证加密存储 | v1.1 Phase 3 |
 | SSH直接执行 | Agent模式v2考虑 | v1.1 Phase 4 |
 | WebSocket实时日志 | coder/websocket方案 | v1.1 Phase 5 |
+
+- [Phase 03]: Credential unified table with type field (password/private_key) — D-02
+- [Phase 03]: Credential-Hosts many-to-many relationship via HostCredential join table — D-03
+- [Phase 03]: Host has many credentials with priority field for default credential selection — D-04
+- [Phase 03]: Script content stored as TEXT with 64KB size limit enforced at application layer — D-07, D-08
+- [Phase 03]: Script interpreter whitelist: bash, sh, python3 — D-09
 
 ### Bugs Fixed
 
