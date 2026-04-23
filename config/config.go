@@ -12,6 +12,8 @@ type Config struct {
 	JWT        JWTConfig                `mapstructure:"jwt"`
 	Log        LogConfig                `mapstructure:"log"`
 	Prometheus map[string]PrometheusEnv `mapstructure:"prometheus"`
+	SSH        SSHConfig                `mapstructure:"ssh"`
+	Security   SecurityConfig           `mapstructure:"security"`
 }
 
 type PrometheusEnv struct {
@@ -39,6 +41,15 @@ type JWTConfig struct {
 
 type LogConfig struct {
 	Level string `mapstructure:"level"`
+}
+
+type SSHConfig struct {
+	MaxConcurrency int `mapstructure:"maxConcurrency"` // default: 5
+	Timeout        int `mapstructure:"timeout"`        // seconds, default: 30
+}
+
+type SecurityConfig struct {
+	AESKey string `mapstructure:"aesKey"`
 }
 
 func Load() *Config {
