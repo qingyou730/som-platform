@@ -12,7 +12,6 @@ import (
 	"gorm.io/gorm"
 
 	"som-platform/pkg/logger"
-	"som-platform/pkg/crypto"
 )
 
 func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.GinJWTMiddleware, cfg *config.Config) *gin.Engine {
