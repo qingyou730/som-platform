@@ -91,6 +91,7 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 		// Execution service and controller (requires Redis)
 		var execSvc *services.ExecutionService
 		var execCtrl *controllers.ExecutionController
+		var wsHandler *services.WebSocketHandler
 		if cfg.Redis.Host != "" {
 			// Initialize Redis client
 			rdb := redis.NewClient(&redis.Options{
@@ -105,16 +106,23 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 			execSvc = services.NewExecutionService(db, rdb, node)
 			execCtrl = controllers.NewExecutionController(execSvc)
 
-			// Start execution worker
+			// Start execution worker with pub/sub for WebSocket streaming
 			sshExecutor := services.NewSSHExecutor(credSvc)
-			worker := services.NewExecutionWorker(db, rdb, execSvc, hostSvc, scriptSvc, sshExecutor)
+			pubsubSvc := services.NewPubSubService(rdb)
+			worker := services.NewExecutionWorker(db, rdb, execSvc, hostSvc, scriptSvc, sshExecutor, pubsubSvc)
 			worker.Start()
+
+			// WebSocket handler for real-time execution streaming
+			wsHandler = services.NewWebSocketHandler(pubsubSvc)
 
 			// TODO: Stop worker gracefully on shutdown
 			_ = worker
 		}
 
 		RegisterExecutionRoutes(v1, execCtrl, jwtMiddleware, casbinSvc)
+		if wsHandler != nil {
+			RegisterWebSocketRoutes(r, wsHandler, jwtMiddleware)
+		}
 	} else {
 		logger.L().Warn("database unavailable, skipping API route registration")
 	}
