@@ -20,15 +20,16 @@ const (
 )
 
 type ExecutionWorker struct {
-	db           *gorm.DB
-	redis        *redis.Client
-	execSvc      *ExecutionService
-	hostSvc      *HostService
-	scriptSvc    *ScriptService
-	sshExecutor  *SSHExecutor
-	pubsubSvc    *PubSubService
-	stopCh       chan struct{}
-	running      bool
+	db             *gorm.DB
+	redis          *redis.Client
+	execSvc        *ExecutionService
+	hostSvc        *HostService
+	scriptSvc      *ScriptService
+	sshExecutor    *SSHExecutor
+	pubsubSvc      *PubSubService
+	maxConcurrency int // max concurrent SSH connections
+	stopCh         chan struct{}
+	running        bool
 }
 
 // NewExecutionWorker creates a new execution worker
@@ -40,16 +41,18 @@ func NewExecutionWorker(
 	scriptSvc *ScriptService,
 	sshExecutor *SSHExecutor,
 	pubsubSvc *PubSubService,
+	maxConcurrency int,
 ) *ExecutionWorker {
 	return &ExecutionWorker{
-		db:          db,
-		redis:       redisClient,
-		execSvc:     execSvc,
-		hostSvc:     hostSvc,
-		scriptSvc:   scriptSvc,
-		sshExecutor: sshExecutor,
-		pubsubSvc:   pubsubSvc,
-		stopCh:      make(chan struct{}),
+		db:             db,
+		redis:          redisClient,
+		execSvc:        execSvc,
+		hostSvc:        hostSvc,
+		scriptSvc:      scriptSvc,
+		sshExecutor:    sshExecutor,
+		pubsubSvc:      pubsubSvc,
+		maxConcurrency: maxConcurrency,
+		stopCh:         make(chan struct{}),
 	}
 }
 
@@ -222,11 +225,10 @@ func (w *ExecutionWorker) executeSerial(ctx context.Context, task ExecutionTask,
 
 // executeParallel executes script on multiple hosts concurrently using goroutine pool (EXEC-06)
 func (w *ExecutionWorker) executeParallel(ctx context.Context, task ExecutionTask, script *models.Script) {
-	// Use MaxConcurrency from config, default to 5 if not set
-	maxConcurrent := 5
-	if w.hostSvc != nil {
-		// HostService has MaxConcurrency from config
-		maxConcurrent = 5 // TODO: pass config to worker, use cfg.SSH.MaxConcurrency
+	// Use maxConcurrency from config, default to 5 if not set
+	maxConcurrent := w.maxConcurrency
+	if maxConcurrent <= 0 {
+		maxConcurrent = 5
 	}
 
 	sem := make(chan struct{}, maxConcurrent)
