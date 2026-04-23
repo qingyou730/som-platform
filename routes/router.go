@@ -9,7 +9,10 @@ import (
 
 	jwt "github.com/appleboy/gin-jwt/v2"
 	"github.com/gin-gonic/gin"
+	"github.com/redis/go-redis/v9"
+	"github.com/sony/sonyflake"
 	"gorm.io/gorm"
+	"strconv"
 
 	"som-platform/pkg/logger"
 )
@@ -84,6 +87,34 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 		RegisterCredentialRoutes(v1, db, jwtMiddleware, credCtrl)
 		RegisterHostRoutes(v1, db, jwtMiddleware, hostCtrl)
 		RegisterScriptRoutes(v1, db, jwtMiddleware, scriptCtrl)
+
+		// Execution service and controller (requires Redis)
+		var execSvc *services.ExecutionService
+		var execCtrl *controllers.ExecutionController
+		if cfg.Redis.Host != "" {
+			// Initialize Redis client
+			rdb := redis.NewClient(&redis.Options{
+				Addr:     cfg.Redis.Host + ":" + strconv.Itoa(cfg.Redis.Port),
+				Password: cfg.Redis.Password,
+				DB:       cfg.Redis.DB,
+			})
+
+			// Initialize Snowflake node (worker ID from config or env)
+			node := sonyflake.NewSonyflake(sonyflake.Settings{})
+
+			execSvc = services.NewExecutionService(db, rdb, node)
+			execCtrl = controllers.NewExecutionController(execSvc)
+
+			// Start execution worker
+			sshExecutor := services.NewSSHExecutor(credSvc)
+			worker := services.NewExecutionWorker(db, rdb, execSvc, hostSvc, scriptSvc, sshExecutor)
+			worker.Start()
+
+			// TODO: Stop worker gracefully on shutdown
+			_ = worker
+		}
+
+		RegisterExecutionRoutes(v1, execCtrl, jwtMiddleware, casbinSvc)
 	} else {
 		logger.L().Warn("database unavailable, skipping API route registration")
 	}

@@ -99,6 +99,13 @@ func seedDefaultPolicies(e *casbin.Enforcer) {
 	e.AddPolicy("viewer", "/api/v1/sse/metrics", "GET")
 	e.AddGroupingPolicy("admin", "operator")
 	e.AddGroupingPolicy("operator", "viewer")
+
+	// Execution endpoints (admin only for submit/cancel, viewer can view)
+	e.AddPolicy("admin", "/api/v1/executions", "POST")
+	e.AddPolicy("admin", "/api/v1/executions/:executionId", "DELETE")
+	e.AddPolicy("admin", "/api/v1/executions", "GET")
+	e.AddPolicy("viewer", "/api/v1/executions", "GET")
+	e.AddPolicy("viewer", "/api/v1/executions/:executionId", "GET")
 }
 
 func (s *CasbinService) Enforce(sub string, obj string, act string) (bool, error) {
