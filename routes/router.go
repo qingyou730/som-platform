@@ -12,6 +12,7 @@ import (
 	"gorm.io/gorm"
 
 	"som-platform/pkg/logger"
+	"som-platform/pkg/crypto"
 )
 
 func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.GinJWTMiddleware, cfg *config.Config) *gin.Engine {
@@ -71,6 +72,19 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 		RegisterAlertRoutes(v1, db, jwtMiddleware)
 		RegisterAssetRoutes(v1, db, jwtMiddleware)
 		RegisterSSERoutes(v1, jwtMiddleware)
+
+		// SSH credential, host, and script services and controllers
+		credSvc := services.NewCredentialService(db, cfg.Security.AESKey)
+		hostSvc := services.NewHostService(db, credSvc, cfg.SSH.MaxConcurrency)
+		scriptSvc := services.NewScriptService(db)
+
+		credCtrl := controllers.NewCredentialController(credSvc)
+		hostCtrl := controllers.NewHostController(hostSvc)
+		scriptCtrl := controllers.NewScriptController(scriptSvc)
+
+		RegisterCredentialRoutes(v1, db, jwtMiddleware, credCtrl)
+		RegisterHostRoutes(v1, db, jwtMiddleware, hostCtrl)
+		RegisterScriptRoutes(v1, db, jwtMiddleware, scriptCtrl)
 	} else {
 		logger.L().Warn("database unavailable, skipping API route registration")
 	}
