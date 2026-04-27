@@ -121,7 +121,7 @@ Plans:
 **Plans**: 3 plans (Wave 1: 07-01, Wave 2: 07-02, Wave 3: 07-03)
 
 Plans:
-- [ ] 07-01-PLAN.md — Backend models, kubeconfig parser, ClusterRegistry
+- [x] 07-01-PLAN.md — Backend models, kubeconfig parser, ClusterRegistry
 - [ ] 07-02-PLAN.md — ClusterService, K8sController, frontend API/store
 - [ ] 07-03-PLAN.md — ClusterListPage, ClusterFormModal, routes registration
 
