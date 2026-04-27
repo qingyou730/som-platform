@@ -1,0 +1,163 @@
+import { Modal, Form, Input, Radio, Upload, message } from 'antd';
+import { InboxOutlined } from '@ant-design/icons';
+import { useCreateCredential, useUpdateCredential } from '../../hooks/useCredentials';
+import type { Credential, CreateCredentialRequest } from '../../api/operations';
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  editingCredential?: Credential;
+}
+
+export function CredentialModal({ open, onClose, editingCredential }: Props) {
+  const [form] = Form.useForm();
+  const createMutation = useCreateCredential();
+  const updateMutation = useUpdateCredential();
+
+  const handleSubmit = async () => {
+    try {
+      const values = await form.validateFields();
+      const data: CreateCredentialRequest = {
+        name: values.name,
+        type: values.type,
+        username: values.username,
+      };
+
+      if (values.type === 'password') {
+        data.password = values.password;
+      } else {
+        data.privateKey = values.privateKey;
+      }
+
+      if (editingCredential) {
+        await updateMutation.mutateAsync({ id: editingCredential.id, data });
+        message.success('凭证已更新');
+      } else {
+        await createMutation.mutateAsync(data);
+        message.success('凭证已创建');
+      }
+      form.resetFields();
+      onClose();
+    } catch (err) {
+      // Form validation error or API error
+    }
+  };
+
+  const handleTypeChange = (type: 'password' | 'private_key') => {
+    form.setFieldsValue({ type });
+    if (type === 'password') {
+      form.setFieldsValue({ privateKey: undefined });
+    } else {
+      form.setFieldsValue({ password: undefined });
+    }
+  };
+
+  // File upload handler for private key
+  const handleFileUpload = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const content = e.target?.result as string;
+      form.setFieldsValue({ privateKey: content });
+    };
+    reader.readAsText(file);
+    return false; // Prevent default upload behavior
+  };
+
+  return (
+    <Modal
+      open={open}
+      onCancel={onClose}
+      onOk={handleSubmit}
+      title={editingCredential ? '编辑凭证' : '添加凭证'}
+      okText="确定"
+      cancelText="取消"
+      confirmLoading={createMutation.isPending || updateMutation.isPending}
+      width={520}
+    >
+      <Form
+        form={form}
+        layout="vertical"
+        initialValues={editingCredential}
+      >
+        <Form.Item
+          name="type"
+          label="凭证类型"
+          rules={[{ required: true, message: '请选择凭证类型' }]}
+        >
+          <Radio.Group onChange={(e) => handleTypeChange(e.target.value)}>
+            <Radio value="password">密码</Radio>
+            <Radio value="private_key">私钥</Radio>
+          </Radio.Group>
+        </Form.Item>
+
+        <Form.Item
+          name="name"
+          label="名称"
+          rules={[
+            { required: true, message: '请输入凭证名称' },
+            { min: 1, max: 64, message: '名称长度需在1-64个字符之间' },
+          ]}
+        >
+          <Input placeholder="例如: 生产服务器SSH密钥" />
+        </Form.Item>
+
+        <Form.Item
+          name="username"
+          label="用户名"
+          rules={[
+            { required: true, message: '请输入用户名' },
+            { min: 1, max: 100, message: '用户名长度需在1-100个字符之间' },
+          ]}
+        >
+          <Input placeholder="例如: root" />
+        </Form.Item>
+
+        {/* Password type fields */}
+        {form.getFieldValue('type') !== 'private_key' && (
+          <Form.Item
+            name="password"
+            label="密码"
+            rules={[{ required: true, message: '请输入密码' }]}
+          >
+            <Input.Password placeholder="请输入SSH密码" />
+          </Form.Item>
+        )}
+
+        {/* Private key type fields (D-03: supports BOTH textarea and file upload) */}
+        {form.getFieldValue('type') === 'private_key' && (
+          <>
+            <Form.Item
+              name="privateKey"
+              label="私钥内容"
+              rules={[{ required: true, message: '请输入私钥内容或上传文件' }]}
+            >
+              <Input.TextArea
+                placeholder="-----BEGIN RSA PRIVATE KEY-----
+...
+-----END RSA PRIVATE KEY-----"
+                className="font-mono"
+                rows={8}
+                style={{ resize: 'vertical' }}
+              />
+            </Form.Item>
+
+            <Form.Item label="或上传私钥文件">
+              <Upload
+                accept=".pem,.key,.ppk"
+                beforeUpload={handleFileUpload}
+                showUploadList={false}
+              >
+                <button type="button" className="ant-btn ant-btn-default">
+                  <InboxOutlined /> 选择文件
+                </button>
+              </Upload>
+              <span style={{ marginLeft: 8, color: '#999' }}>
+                支持 .pem, .key, .ppk 格式
+              </span>
+            </Form.Item>
+          </>
+        )}
+      </Form>
+    </Modal>
+  );
+}
