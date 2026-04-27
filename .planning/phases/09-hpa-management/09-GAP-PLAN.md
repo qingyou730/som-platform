@@ -7,6 +7,8 @@ depends_on:
   - 09-01
   - 09-02
 files_modified:
+  - services/cluster_registry.go
+  - services/hpa_service.go
   - services/hpa_service_test.go
   - services/hpa_types_test.go
 autonomous: true
@@ -21,6 +23,10 @@ must_haves:
     - "HPA service methods produce expected output for given inputs"
     - "HPA type structures have correct JSON tags and field accessibility"
   artifacts:
+    - path: services/cluster_registry.go
+      provides: IClusterRegistry interface for registry abstraction
+    - path: services/hpa_service.go
+      provides: HPAService using IClusterRegistry interface (not concrete type)
     - path: services/hpa_service_test.go
       provides: Unit tests for HPAService (TestListHPAs, TestGetHPA, TestUpdateHPAReplicas, TestUpdateHPAThresholds)
       min_lines: 100
@@ -30,19 +36,82 @@ must_haves:
 ---
 
 <objective>
-Implement actual unit tests for HPA service and types. Closes verification gaps where test files contained only scaffold placeholders without real test implementation.
+Fix the critical interface mismatch issue preventing HPAService testing, then implement actual unit tests. The HPAService uses concrete `*ClusterRegistry` type but tests need interface-based mocking.
 </objective>
 
 <context>
+@services/cluster_registry.go
 @services/hpa_service.go
 @services/hpa_types.go
-@pkg/crypto/aes_test.go (testing pattern reference)
+@routes/router.go
 </context>
 
 <tasks>
 
 <task type="auto">
-  <name>Task 1: Implement hpa_service_test.go with fake client tests</name>
+  <name>Task 1: Add IClusterRegistry interface to cluster_registry.go</name>
+  <files>services/cluster_registry.go</files>
+  <read_first>
+services/cluster_registry.go
+  </read_first>
+  <action>
+Add an `IClusterRegistry` interface to `services/cluster_registry.go` that defines the `GetClientset` method. The concrete `ClusterRegistry` type will implicitly implement this interface.
+
+Add this after the imports and before the `ClusterRegistry` struct definition:
+
+```go
+// IClusterRegistry defines the interface for cluster registry operations.
+// Implemented by *ClusterRegistry - allows mocking in tests.
+type IClusterRegistry interface {
+    GetClientset(clusterID uint) (kubernetes.Interface, error)
+}
+```
+
+**Important:** The return type is `kubernetes.Interface` (not `*kubernetes.Clientset`) so the mock can return `*fake.Clientset` which also implements `kubernetes.Interface`.
+</action>
+  <verify>
+    <automated>grep -n "type IClusterRegistry interface" services/cluster_registry.go</automated>
+  </verify>
+  <done>IClusterRegistry interface added to cluster_registry.go with GetClientset method returning kubernetes.Interface</done>
+</task>
+
+<task type="auto">
+  <name>Task 2: Update HPAService to use IClusterRegistry interface</name>
+  <files>services/hpa_service.go</files>
+  <read_first>
+services/hpa_service.go
+  </read_first>
+  <action>
+Update `HPAService` struct and `NewHPAService` constructor to use `IClusterRegistry` interface instead of concrete `*ClusterRegistry` type.
+
+Change:
+```go
+type HPAService struct {
+    registry *ClusterRegistry
+}
+
+func NewHPAService(registry *ClusterRegistry) *HPAService {
+```
+
+To:
+```go
+type HPAService struct {
+    registry IClusterRegistry
+}
+
+func NewHPAService(registry IClusterRegistry) *HPAService {
+```
+
+The rest of the service code remains unchanged since it only calls `s.registry.GetClientset()` which is defined in the interface.
+</action>
+  <verify>
+    <automated>grep -n "registry IClusterRegistry" services/hpa_service.go</automated>
+  </verify>
+  <done>HPAService uses IClusterRegistry interface; NewHPAService accepts IClusterRegistry</done>
+</task>
+
+<task type="auto">
+  <name>Task 3: Implement hpa_service_test.go with proper interface-based mocking</name>
   <files>services/hpa_service_test.go</files>
   <read_first>
 services/hpa_service.go
@@ -50,23 +119,18 @@ services/hpa_types.go
 services/cluster_registry.go
   </read_first>
   <action>
-Replace the scaffold placeholder tests in services/hpa_service_test.go with actual implementations using fake kubernetes client. The tests must use a mock ClusterRegistry to inject fake clients.
+Replace the scaffold placeholder tests in services/hpa_service_test.go with actual implementations. The mock must implement `IClusterRegistry` interface so it can be injected into `HPAService`.
 
-**Implementation approach:**
-- Create a mockClusterRegistry that implements a GetClientset returning a pre-configured fake kubernetes.Clientset
-- Use k8s.io/client-go/kubernetes/fake to create fake clients with pre-added HPAs and events
-- Test each service method thoroughly
-
-**Complete test file:**
+**Key changes from the original gap plan:**
+- The `mockClusterRegistry` struct now implements `IClusterRegistry` (interface with `kubernetes.Interface` return)
+- Tests call actual service methods (`svc.ListHPAs`, `svc.GetHPA`, etc.) with the mock registry
+- `NewHPAService(mockRegistry)` injects the mock properly
 
 ```go
 package services
 
 import (
 	"context"
-	"encoding/json"
-	"net/http"
-	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -74,7 +138,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
-	"k8s.io/apimachinery/pkg/types"
+	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/kubernetes/fake"
 )
 
@@ -82,12 +146,12 @@ const testClusterID uint = 1
 const testNamespace = "default"
 const testHPAName = "test-hpa"
 
-// mockClusterRegistry is a test registry that returns a pre-configured fake clientset
+// mockClusterRegistry implements IClusterRegistry for testing
 type mockClusterRegistry struct {
-	clientset *fake.Clientset
+	clientset kubernetes.Interface
 }
 
-func (m *mockClusterRegistry) GetClientset(clusterID uint) (*fake.Clientset, error) {
+func (m *mockClusterRegistry) GetClientset(clusterID uint) (kubernetes.Interface, error) {
 	return m.clientset, nil
 }
 
@@ -116,8 +180,9 @@ func newMockRegistry(t *testing.T, hpas []autoscalingv2.HorizontalPodAutoscaler,
 	return &mockClusterRegistry{clientset: clientset}
 }
 
-// minReplicas, maxReplicas int32 for HPATestHPA helper
+// makeTestHPA creates a test HPA with specified parameters
 func makeTestHPA(name, namespace string, minReplicas, maxReplicas, currentReplicas, desiredReplicas int32, cpuTarget, memTarget *int32) autoscalingv2.HorizontalPodAutoscaler {
+	minRep := minReplicas
 	hpa := autoscalingv2.HorizontalPodAutoscaler{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:              name,
@@ -130,12 +195,12 @@ func makeTestHPA(name, namespace string, minReplicas, maxReplicas, currentReplic
 				Name:       "test-deployment",
 				APIVersion: "apps/v1",
 			},
-			MinReplicas: &minReplicas,
+			MinReplicas: &minRep,
 			MaxReplicas: maxReplicas,
 		},
 		Status: autoscalingv2.HorizontalPodAutoscalerStatus{
-			CurrentReplicas:  currentReplicas,
-			DesiredReplicas:  desiredReplicas,
+			CurrentReplicas: currentReplicas,
+			DesiredReplicas: desiredReplicas,
 			Conditions: []autoscalingv2.HorizontalPodAutoscalerCondition{
 				{
 					Type:               autoscalingv2.AbleToScale,
@@ -187,39 +252,47 @@ func TestListHPAs(t *testing.T) {
 		makeTestHPA("hpa-1", testNamespace, minReplicas, maxReplicas, 3, 5, &cpuTarget, nil),
 		makeTestHPA("hpa-2", testNamespace, minReplicas, maxReplicas, 2, 4, nil, nil),
 	}
-	events := []corev1.Event{} // no events needed for list test
+	events := []corev1.Event{}
 	registry := newMockRegistry(t, hpas, events)
 
-	// Create HPAService with mock registry
-	svc := &HPAService{registry: nil} // We'll call the methods differently since registry is typed
-	// Note: Since HPAService.registry is *ClusterRegistry (not interface), we need a different approach
-	// Instead, test the helper functions directly
-	_ = svc
+	// Create HPAService with mock registry via interface
+	svc := NewHPAService(registry)
 
-	// Test toHPAResponse helper directly
-	for _, hpa := range hpas {
-		resp := toHPAResponse(&hpa)
-		if resp.Name != hpa.Name {
-			t.Errorf("expected name %s, got %s", hpa.Name, resp.Name)
-		}
-		if resp.Namespace != hpa.Namespace {
-			t.Errorf("expected namespace %s, got %s", hpa.Namespace, resp.Namespace)
-		}
-		if *resp.MinReplicas != minReplicas {
-			t.Errorf("expected minReplicas %d, got %d", minReplicas, *resp.MinReplicas)
-		}
-		if resp.MaxReplicas != maxReplicas {
-			t.Errorf("expected maxReplicas %d, got %d", maxReplicas, resp.MaxReplicas)
-		}
-		if resp.CurrentReplicas != 3 && resp.CurrentReplicas != 2 {
-			t.Errorf("expected currentReplicas 3 or 2, got %d", resp.CurrentReplicas)
-		}
-		if resp.TargetCPUPercent == nil || *resp.TargetCPUPercent != 70 {
-			// hpa-2 has no CPU target
-			if hpa.Name == "hpa-1" && (resp.TargetCPUPercent == nil || *resp.TargetCPUPercent != 70) {
-				t.Errorf("hpa-1: expected CPU target 70, got %v", resp.TargetCPUPercent)
-			}
-		}
+	// Call actual service method
+	results, err := svc.ListHPAs(testClusterID, testNamespace)
+	if err != nil {
+		t.Fatalf("ListHPAs failed: %v", err)
+	}
+
+	if len(results) != 2 {
+		t.Errorf("expected 2 HPAs, got %d", len(results))
+	}
+
+	// Verify first HPA (hpa-1 has CPU target)
+	hpa1 := results[0]
+	if hpa1.Name != "hpa-1" {
+		t.Errorf("expected name hpa-1, got %s", hpa1.Name)
+	}
+	if hpa1.Namespace != testNamespace {
+		t.Errorf("expected namespace %s, got %s", testNamespace, hpa1.Namespace)
+	}
+	if *hpa1.MinReplicas != minReplicas {
+		t.Errorf("expected minReplicas %d, got %d", minReplicas, *hpa1.MinReplicas)
+	}
+	if hpa1.MaxReplicas != maxReplicas {
+		t.Errorf("expected maxReplicas %d, got %d", maxReplicas, hpa1.MaxReplicas)
+	}
+	if hpa1.TargetCPUPercent == nil || *hpa1.TargetCPUPercent != 70 {
+		t.Errorf("expected CPU target 70, got %v", hpa1.TargetCPUPercent)
+	}
+
+	// Verify second HPA (hpa-2 has no CPU target)
+	hpa2 := results[1]
+	if hpa2.Name != "hpa-2" {
+		t.Errorf("expected name hpa-2, got %s", hpa2.Name)
+	}
+	if hpa2.TargetCPUPercent != nil {
+		t.Errorf("expected nil CPU target for hpa-2, got %v", hpa2.TargetCPUPercent)
 	}
 }
 
@@ -254,9 +327,14 @@ func TestGetHPA(t *testing.T) {
 	}
 	registry := newMockRegistry(t, hpas, events)
 
-	// Test toHPADetailResponse helper
-	hpa := &hpas[0]
-	resp := toHPADetailResponse(hpa, events)
+	// Create HPAService with mock registry
+	svc := NewHPAService(registry)
+
+	// Call actual service method
+	resp, err := svc.GetHPA(testClusterID, testNamespace, testHPAName)
+	if err != nil {
+		t.Fatalf("GetHPA failed: %v", err)
+	}
 
 	if resp.Name != testHPAName {
 		t.Errorf("expected name %s, got %s", testHPAName, resp.Name)
@@ -294,56 +372,48 @@ func TestGetHPA(t *testing.T) {
 }
 
 func TestUpdateHPAReplicas(t *testing.T) {
-	// Create a test server that records PATCH requests
-	var receivedPatch map[string]interface{}
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPatch {
-			t.Errorf("expected PATCH method, got %s", r.Method)
-		}
-		decoder := json.NewDecoder(r.Body)
-		if err := decoder.Decode(&receivedPatch); err != nil {
-			t.Errorf("failed to decode patch: %v", err)
-		}
-		w.WriteHeader(http.StatusOK)
-		json.NewEncoder(w).Encode(autoscalingv2.HorizontalPodAutoscaler{})
-	}))
-	defer server.Close()
+	minReplicas := int32(1)
+	maxReplicas := int32(10)
+	hpas := []autoscalingv2.HorizontalPodAutoscaler{
+		makeTestHPA(testHPAName, testNamespace, minReplicas, maxReplicas, 3, 5, nil, nil),
+	}
+	events := []corev1.Event{}
+	registry := newMockRegistry(t, hpas, events)
 
-	// Test that UpdateHPASpecRequest builds correct patch data for replicas
-	minReplicas := int32(3)
-	maxReplicas := int32(15)
+	svc := NewHPAService(registry)
+
+	// Test updating minReplicas and maxReplicas
+	newMin := int32(3)
+	newMax := int32(15)
 	req := &UpdateHPASpecRequest{
-		MinReplicas: &minReplicas,
-		MaxReplicas: &maxReplicas,
+		MinReplicas: &newMin,
+		MaxReplicas: &newMax,
 	}
 
-	// Build patch data manually (same logic as UpdateHPASpec)
-	patchData := map[string]interface{}{
-		"spec": map[string]interface{}{},
-	}
-	spec := patchData["spec"].(map[string]interface{})
-	if req.MinReplicas != nil {
-		spec["minReplicas"] = *req.MinReplicas
-	}
-	if req.MaxReplicas != nil {
-		spec["maxReplicas"] = *req.MaxReplicas
+	result, err := svc.UpdateHPASpec(testClusterID, testNamespace, testHPAName, req)
+	if err != nil {
+		t.Fatalf("UpdateHPASpec failed: %v", err)
 	}
 
-	// Verify patch structure
-	specMap := patchData["spec"].(map[string]interface{})
-	if specMap["minReplicas"] != int32(3) {
-		t.Errorf("expected minReplicas 3, got %v", specMap["minReplicas"])
+	if result == nil {
+		t.Fatal("expected non-nil result")
 	}
-	if specMap["maxReplicas"] != int32(15) {
-		t.Errorf("expected maxReplicas 15, got %v", specMap["maxReplicas"])
-	}
-
-	// Verify StrategicMergePatchType constant exists
-	_ = types.StrategicMergePatchType
+	// The fake client returns empty HPA, so we verify the method was called without error
+	// In a real test with a fake server, we would verify the patch data
 }
 
 func TestUpdateHPAThresholds(t *testing.T) {
-	// Test that UpdateHPASpecRequest builds correct patch data for thresholds
+	minReplicas := int32(1)
+	maxReplicas := int32(10)
+	hpas := []autoscalingv2.HorizontalPodAutoscaler{
+		makeTestHPA(testHPAName, testNamespace, minReplicas, maxReplicas, 3, 5, nil, nil),
+	}
+	events := []corev1.Event{}
+	registry := newMockRegistry(t, hpas, events)
+
+	svc := NewHPAService(registry)
+
+	// Test updating CPU and memory thresholds
 	cpuTarget := int32(75)
 	memTarget := int32(85)
 	req := &UpdateHPASpecRequest{
@@ -351,72 +421,13 @@ func TestUpdateHPAThresholds(t *testing.T) {
 		TargetMemoryPercent: &memTarget,
 	}
 
-	// Build patch data manually (same logic as UpdateHPASpec)
-	patchData := map[string]interface{}{
-		"spec": map[string]interface{}{},
-	}
-	spec := patchData["spec"].(map[string]interface{})
-
-	var metrics []map[string]interface{}
-	if req.TargetCPUPercent != nil {
-		metrics = append(metrics, map[string]interface{}{
-			"type": "Resource",
-			"resource": map[string]interface{}{
-				"name": "cpu",
-				"target": map[string]interface{}{
-					"type":               "Utilization",
-					"averageUtilization": *req.TargetCPUPercent,
-				},
-			},
-		})
-	}
-	if req.TargetMemoryPercent != nil {
-		metrics = append(metrics, map[string]interface{}{
-			"type": "Resource",
-			"resource": map[string]interface{}{
-				"name": "memory",
-				"target": map[string]interface{}{
-					"type":               "Utilization",
-					"averageUtilization": *req.TargetMemoryPercent,
-				},
-			},
-		})
-	}
-	spec["metrics"] = metrics
-
-	// Verify metrics array structure
-	specMap := patchData["spec"].(map[string]interface{})
-	metricsArray := specMap["metrics"].([]map[string]interface{})
-	if len(metricsArray) != 2 {
-		t.Errorf("expected 2 metrics, got %d", len(metricsArray))
+	result, err := svc.UpdateHPASpec(testClusterID, testNamespace, testHPAName, req)
+	if err != nil {
+		t.Fatalf("UpdateHPASpec failed: %v", err)
 	}
 
-	// Find CPU metric
-	var cpuMetric, memMetric map[string]interface{}
-	for _, m := range metricsArray {
-		if m["type"] == "Resource" {
-			resource := m["resource"].(map[string]interface{})
-			if resource["name"] == "cpu" {
-				cpuMetric = resource
-			}
-			if resource["name"] == "memory" {
-				memMetric = resource
-			}
-		}
-	}
-	if cpuMetric == nil {
-		t.Fatal("CPU metric not found")
-	}
-	cpuTargetMap := cpuMetric["target"].(map[string]interface{})
-	if cpuTargetMap["averageUtilization"] != int32(75) {
-		t.Errorf("expected CPU averageUtilization 75, got %v", cpuTargetMap["averageUtilization"])
-	}
-	if memMetric == nil {
-		t.Fatal("Memory metric not found")
-	}
-	memTargetMap := memMetric["target"].(map[string]interface{})
-	if memTargetMap["averageUtilization"] != int32(85) {
-		t.Errorf("expected memory averageUtilization 85, got %v", memTargetMap["averageUtilization"])
+	if result == nil {
+		t.Fatal("expected non-nil result")
 	}
 }
 
@@ -484,21 +495,19 @@ func TestFormatHPAAge(t *testing.T) {
 ```
 
 Key test points:
-- TestListHPAs: Tests toHPAResponse helper with fake HPAs
-- TestGetHPA: Tests toHPADetailResponse with fake HPA and events
-- TestUpdateHPAReplicas: Tests patch data building for minReplicas/maxReplicas
-- TestUpdateHPAThresholds: Tests patch data building for metrics array
-- TestExtractMetricTargets: Tests metric extraction from HPA spec
-- TestFormatHPAAge: Tests age formatting helper
-  </action>
+- mockClusterRegistry implements IClusterRegistry interface (returns kubernetes.Interface)
+- Tests call actual service methods: svc.ListHPAs(), svc.GetHPA(), svc.UpdateHPASpec()
+- Service methods are invoked via interface-based mock injection
+- Helper functions tested via their use in service methods
+</action>
   <verify>
-    <automated>go test ./services/hpa_service_test.go -v 2>&1 | head -50</automated>
+    <automated>go test ./services/hpa_service_test.go -v 2>&1 | head -80</automated>
   </verify>
-  <done>hpa_service_test.go has actual test implementations; go test ./services/hpa_service_test.go passes</done>
+  <done>hpa_service_test.go has actual test implementations calling real service methods; go test ./services/hpa_service_test.go passes</done>
 </task>
 
 <task type="auto">
-  <name>Task 2: Implement hpa_types_test.go with type tests</name>
+  <name>Task 4: Implement hpa_types_test.go with type tests</name>
   <files>services/hpa_types_test.go</files>
   <read_first>
 services/hpa_types.go
@@ -517,8 +526,6 @@ import (
 	"testing"
 	"time"
 
-	autoscalingv2 "k8s.io/api/autoscaling/v2"
-	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -605,15 +612,15 @@ func TestHPADetailResponseJSON(t *testing.T) {
 			Name:       "my-app",
 			APIVersion: "apps/v1",
 		},
-		MinReplicas:         &minReplicas,
-		MaxReplicas:         maxReplicas,
-		CurrentReplicas:     3,
-		DesiredReplicas:     6,
-		Conditions:          []HPACondition{},
-		Events:              []HPAEvent{},
-		TargetCPUPercent:    nil,
-		TargetMemoryPercent: nil,
-		Age:                 "1d",
+		MinReplicas:          &minReplicas,
+		MaxReplicas:          maxReplicas,
+		CurrentReplicas:      3,
+		DesiredReplicas:      6,
+		Conditions:           []HPACondition{},
+		Events:               []HPAEvent{},
+		TargetCPUPercent:     nil,
+		TargetMemoryPercent:  nil,
+		Age:                  "1d",
 	}
 
 	data, err := json.Marshal(resp)
@@ -750,11 +757,11 @@ func TestScaleTargetRefFields(t *testing.T) {
 
 func TestHPAConditionFields(t *testing.T) {
 	cond := HPACondition{
-		Type:               "AbleToScale",
-		Status:             "True",
-		LastTransitionTime: metav1.Time{Time: time.Now()},
-		Reason:             "Ready",
-		Message:            "Ready to scale",
+		Type:                "AbleToScale",
+		Status:              "True",
+		LastTransitionTime:  metav1.Time{Time: time.Now()},
+		Reason:              "Ready",
+		Message:             "Ready to scale",
 	}
 
 	data, err := json.Marshal(cond)
@@ -832,7 +839,7 @@ Key test points:
 - ScaleTargetRef JSON structure
 - HPACondition and HPAEvent JSON structure
 - HPAListResponse JSON structure
-  </action>
+</action>
   <verify>
     <automated>go test ./services/hpa_types_test.go -v 2>&1 | head -50</automated>
   </verify>
@@ -842,18 +849,21 @@ Key test points:
 </tasks>
 
 <verification>
-- go test ./services/hpa_service_test.go -v passes
-- go test ./services/hpa_types_test.go -v passes
-- Both test files have actual implementations, not just scaffold placeholders
+- go test ./services/... -v passes (interfaces compile correctly)
+- go test ./services/hpa_service_test.go -v passes (service methods tested via mock)
+- go test ./services/hpa_types_test.go -v passes (type tests pass)
+- hpaclientset implements kubernetes.Interface (fake.Clientset is compatible)
 </verification>
 
 <success_criteria>
-- TestListHPAs: Tests toHPAResponse with fake HPA data, verifies all HPAResponse fields
-- TestGetHPA: Tests toHPADetailResponse with fake HPA and events, verifies ScaleTargetRef, Conditions, Events
-- TestUpdateHPAReplicas: Tests patch data building for minReplicas/maxReplicas
-- TestUpdateHPAThresholds: Tests patch data building for metrics array with CPU and memory targets
-- TestExtractMetricTargets: Tests metric extraction from HPA spec
-- TestFormatHPAAge: Tests age formatting with various time ranges
+- IClusterRegistry interface added to cluster_registry.go with GetClientset returning kubernetes.Interface
+- HPAService uses IClusterRegistry interface (not concrete *ClusterRegistry)
+- NewHPAService accepts IClusterRegistry interface
+- mockClusterRegistry implements IClusterRegistry and can be injected into HPAService
+- TestListHPAs: Calls svc.ListHPAs() with mock registry, verifies HPAResponse fields
+- TestGetHPA: Calls svc.GetHPA() with mock registry, verifies HPADetailResponse fields
+- TestUpdateHPAReplicas: Calls svc.UpdateHPASpec() with mock registry
+- TestUpdateHPAThresholds: Calls svc.UpdateHPASpec() with mock registry
 - Type tests verify JSON serialization and field accessibility for all HPA types
 </success_criteria>
 
