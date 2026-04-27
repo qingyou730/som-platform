@@ -106,8 +106,14 @@ Plans:
   4. 用户可以在前端提交脚本执行（选择脚本+目标主机，选择串行/并行模式）
   5. 用户可以在前端查看执行历史列表和详情
   6. 用户可以在前端通过 WebSocket 实时查看执行日志
-**Plans**: TBD
-**UI hint**: yes
+**Plans**: 5 plans
+
+Plans:
+- [ ] 06-01-PLAN.md — Foundation: API client + WebSocket hook + Sidebar navigation + Routes
+- [ ] 06-02-PLAN.md — Credentials page + CredentialModal (password/private_key)
+- [ ] 06-03-PLAN.md — Hosts page + HostModal (with credential association, connection test)
+- [ ] 06-04-PLAN.md — Scripts page + ScriptModal (with interpreter selection)
+- [ ] 06-05-PLAN.md — Executions page + ExecutionDetailPage (with WebSocket streaming, OutputViewer)
 
 ## Progress
 
@@ -118,7 +124,7 @@ Plans:
 | 3. Data Models & Encryption | v1.1 | 4/5 | Complete | 2026-04-23 |
 | 4. Service Layer & SSH Client | v1.1 | 2/2 | Complete   | 2026-04-23 |
 | 5. Execution Engine & WebSocket | v1.1 | 3/3 | Complete   | 2026-04-23 |
-| 6. Frontend & Integration | v1.1 | 0/TBD | Not started | - |
+| 6. Frontend & Integration | v1.1 | 0/5 | Not started | - |
 
 ---
 
