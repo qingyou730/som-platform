@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Modal, Form, Input, Tag, Button, message, Space } from 'antd';
 import { CheckCircleOutlined, CloseCircleOutlined, LoadingOutlined } from '@ant-design/icons';
 import { useMutation } from '@tanstack/react-query';
-import { clusterApi, type CreateClusterRequest } from '../../api/kubernetes';
+import { clusterApi, type CreateClusterRequest, type HealthResult } from '../../api/kubernetes';
 
 interface ClusterFormModalProps {
   isOpen: boolean;
@@ -35,6 +35,18 @@ export default function ClusterFormModal({ isOpen, onClose, onSuccess }: Cluster
     },
     onError: () => {
       message.error('添加失败，请重试');
+    },
+  });
+
+  const testMutation = useMutation({
+    mutationFn: (kubeconfig: string) => clusterApi.testKubeconfig(kubeconfig),
+    onSuccess: (data: HealthResult) => {
+      setTestResult(data);
+      setTesting(false);
+    },
+    onError: (err: any) => {
+      setTestResult({ status: 'offline', error: err.message || '测试失败' });
+      setTesting(false);
     },
   });
 
@@ -167,6 +179,26 @@ users:
             style={{ resize: 'vertical', fontFamily: 'monospace' }}
           />
         </Form.Item>
+
+        {/* Test button and hint */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
+          <span style={{ fontSize: 12, color: '#999' }}>点击"测试"验证 kubeconfig 配置</span>
+          <Button
+            onClick={() => {
+              const kubeconfig = form.getFieldValue('kubeconfig');
+              if (!kubeconfig) {
+                message.warning('请先输入 kubeconfig 内容');
+                return;
+              }
+              setTesting(true);
+              testMutation.mutate(kubeconfig);
+            }}
+            loading={testing}
+            icon={<CheckCircleOutlined />}
+          >
+            测试连接
+          </Button>
+        </div>
 
         {/* Test result display */}
         {testResult && (

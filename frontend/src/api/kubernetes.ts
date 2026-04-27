@@ -68,4 +68,9 @@ export const clusterApi = {
     const response = await apiClient.post(`/clusters/${id}/test`);
     return response.data.data;
   },
+
+  testKubeconfig: async (kubeconfig: string): Promise<HealthResult> => {
+    const response = await apiClient.post('/clusters/test-kubeconfig', { kubeconfig });
+    return response.data.data;
+  },
 };
