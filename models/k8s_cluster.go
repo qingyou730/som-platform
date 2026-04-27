@@ -59,3 +59,26 @@ func (c *K8sCluster) ToResponse() K8sClusterResponse {
 		UpdatedAt: c.UpdatedAt,
 	}
 }
+
+// ClusterRole represents a user's role for a specific cluster
+type ClusterRole string
+
+const (
+	ClusterRoleViewer   ClusterRole = "viewer"
+	ClusterRoleOperator ClusterRole = "operator"
+	ClusterRoleAdmin   ClusterRole = "admin"
+)
+
+// ClusterUser represents a user's access permission to a cluster
+type ClusterUser struct {
+	ID        uint   `gorm:"primaryKey" json:"id"`
+	UserID    uint   `gorm:"not null;index:idx_user_cluster,unique" json:"userId"`
+	ClusterID uint   `gorm:"not null;index:idx_user_cluster,unique" json:"clusterId"`
+	Role      ClusterRole `gorm:"type:varchar(20);not null;default:'viewer'" json:"role"`
+	CreatedAt time.Time `json:"createdAt"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+func (ClusterUser) TableName() string {
+	return "cluster_users"
+}
