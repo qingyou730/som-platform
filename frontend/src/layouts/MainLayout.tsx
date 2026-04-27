@@ -23,6 +23,7 @@ const iconMap: Record<string, React.ReactNode> = {
 export default function MainLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const [menuItems, setMenuItems] = useState<any[]>([]);
+  const [openKeys, setOpenKeys] = useState<string[]>([]);
   const { user, logout } = useAuthStore();
   const navigate = useNavigate();
   const location = useLocation();
@@ -121,8 +122,10 @@ export default function MainLayout() {
           theme="dark"
           mode="inline"
           selectedKeys={[location.pathname]}
+          openKeys={openKeys}
           items={menuItems}
           onClick={({ key }) => key.startsWith('/') && navigate(key)}
+          onOpenChange={(keys) => setOpenKeys(keys as string[])}
         />
       </Sider>
       <Layout>
