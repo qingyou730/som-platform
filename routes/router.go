@@ -100,6 +100,11 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 		workloadCtrl := controllers.NewWorkloadController(workloadSvc)
 		RegisterWorkloadRoutes(v1, workloadCtrl, jwtMiddleware)
 
+		// HPA service and controller (Phase 9)
+		hpaSvc := services.NewHPAService(clusterRegistry)
+		hpaCtrl := controllers.NewHPAController(hpaSvc)
+		RegisterHPARoutes(v1, hpaCtrl, jwtMiddleware)
+
 		// Execution service and controller (requires Redis)
 		var execSvc *services.ExecutionService
 		var execCtrl *controllers.ExecutionController
