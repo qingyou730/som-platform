@@ -148,7 +148,7 @@ Plans:
 **Plans**: 2 plans (Wave 1: 08-01, 08-02)
 
 Plans:
-- [ ] 08-01-PLAN.md — WorkloadService + types (services/workload_service.go, services/workload_types.go)
+- [x] 08-01-PLAN.md — WorkloadService + types (services/workload_service.go, services/workload_types.go)
 - [ ] 08-02-PLAN.md — WorkloadController + routes + SSE integration (controllers/workload_controller.go, routes/workload_routes.go, routes/router.go)
 
 #### Phase 9: HPA Management
@@ -188,11 +188,11 @@ Plans:
 | 5. Execution Engine & WebSocket | v1.1 | 3/3 | Complete | 2026-04-23 |
 | 6. Frontend & Integration | v1.1 | 5/5 | Complete | 2026-04-27 |
 | 7. Data Models + Kubeconfig | v1.2 | 5/5 | Complete   | 2026-04-27 |
-| 8. Workload Service Layer | v1.2 | 0/2 | Planning | - |
+| 8. Workload Service Layer | v1.2 | 1/2 | In Progress | - |
 | 9. HPA Management | v1.2 | 0/TBD | Not started | - |
 | 10. Frontend Integration | v1.2 | 0/TBD | Not started | - |
 
 ---
 
 *Created: 2026-04-22*
-*Last updated: 2026-04-27 - Phase 8 planning complete (08-01, 08-02 created)*
+*Last updated: 2026-04-27 - Phase 8 plan 08-01 complete (WorkloadService + types implemented)*
