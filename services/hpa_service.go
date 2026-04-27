@@ -14,11 +14,11 @@ import (
 
 // HPAService provides operations for K8s HPA (Horizontal Pod Autoscaler)
 type HPAService struct {
-	registry *ClusterRegistry
+	registry IClusterRegistry
 }
 
 // NewHPAService creates a new HPAService
-func NewHPAService(registry *ClusterRegistry) *HPAService {
+func NewHPAService(registry IClusterRegistry) *HPAService {
 	return &HPAService{registry: registry}
 }
 
