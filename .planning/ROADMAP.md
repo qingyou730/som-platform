@@ -164,7 +164,7 @@ Plans:
 
 Plans:
 - [x] 09-01-PLAN.md — HPAService + types (services/hpa_service.go, services/hpa_types.go)
-- [ ] 09-02-PLAN.md — HPAController + routes + router integration (controllers/hpa_controller.go, routes/hpa_routes.go, routes/router.go)
+- [x] 09-02-PLAN.md — HPAController + routes + router integration (controllers/hpa_controller.go, routes/hpa_routes.go, routes/router.go)
 
 #### Phase 10: Frontend Integration
 **Goal**: 前端 UI 集成，提供完整的 K8s 集群管理操作界面
