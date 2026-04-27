@@ -9,11 +9,11 @@
 
 ## CLUSTER — 集群接入管理
 
-- [ ] **CLUSTER-01**: 用户可以上传 kubeconfig 文件添加 K8s 集群
-- [ ] **CLUSTER-02**: 用户可以为集群设置名称和标签，方便识别
-- [ ] **CLUSTER-03**: 用户可以测试集群连通性（验证 API Server 可访问）
-- [ ] **CLUSTER-04**: 用户可以查看已添加的集群列表，支持切换当前操作的集群
-- [ ] **CLUSTER-05**: 用户可以删除已添加的集群
+- [x] **CLUSTER-01**: 用户可以上传 kubeconfig 文件添加 K8s 集群
+- [x] **CLUSTER-02**: 用户可以为集群设置名称和标签，方便识别
+- [x] **CLUSTER-03**: 用户可以测试集群连通性（验证 API Server 可访问）
+- [x] **CLUSTER-04**: 用户可以查看已添加的集群列表，支持切换当前操作的集群
+- [x] **CLUSTER-05**: 用户可以删除已添加的集群
 
 ## OVERVIEW — 集群总览
 
@@ -46,8 +46,8 @@
 
 ## SEC — 安全
 
-- [ ] **SEC-01**: Kubeconfig 内容在数据库中加密存储（AES-256-GCM）
-- [ ] **SEC-02**: 用户只能看到自己有权限查看的集群资源（基于 Casbin RBAC）
+- [x] **SEC-01**: Kubeconfig 内容在数据库中加密存储（AES-256-GCM）
+- [x] **SEC-02**: 用户只能看到自己有权限查看的集群资源（基于 Casbin RBAC）
 
 ---
 
@@ -79,8 +79,8 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CLUSTER-01 ~ CLUSTER-05 | Phase 7 | Pending |
-| SEC-01 ~ SEC-02 | Phase 7 | Pending |
+| CLUSTER-01 ~ CLUSTER-05 | Phase 7 | Complete |
+| SEC-01 ~ SEC-02 | Phase 7 | Complete |
 | OVERVIEW-01 ~ OVERVIEW-03 | Phase 8 | Pending |
 | WORKLOAD-01 ~ WORKLOAD-07 | Phase 8 | Pending |
 | LOGS-01 ~ LOGS-03 | Phase 8 | Pending |
