@@ -5,14 +5,15 @@
 
 ## Milestones
 
-- ✅ **v1.0 MVP** — Phases 1-2 (shipped 2026-04-22)
-- ✅ **v1.1** — Phases 3-6 (shipped 2026-04-27)
-- 📋 **v2.0** — Future milestone
+- [x] **v1.0 MVP** — Phases 1-2 (shipped 2026-04-22)
+- [x] **v1.1 自动化运维触发** — Phases 3-6 (shipped 2026-04-27)
+- [x] **v1.2 K8s 集群管理** — Phases 7-10 (in progress)
+- [ ] **v2.0** — Future milestone
 
 ## Phases
 
 <details>
-<summary>✅ v1.0 MVP (Phases 1-2) - SHIPPED 2026-04-22</summary>
+<summary>v1.0 MVP (Phases 1-2) - SHIPPED 2026-04-22</summary>
 
 ### Phase 1: Foundation & Auth
 **Goal**: 基础框架：项目脚手架、配置、数据库模型、认证授权
@@ -41,16 +42,9 @@ Plans:
 </details>
 
 <details>
-<summary>✅ v1.1 自动化运维触发 (Phases 3-6) - SHIPPED 2026-04-27</summary>
+<summary>v1.1 自动化运维触发 (Phases 3-6) - SHIPPED 2026-04-27</summary>
 
 **Milestone Goal:** 提供脚本托管和远程执行能力，支持 SSH 主机管理和实时日志回显
-
-- [x] **Phase 3: Data Models & Encryption Foundation** - 数据模型 + AES-256-GCM 加密
-- [x] **Phase 4: Service Layer & SSH Client** - CRUD服务 + SSH连接测试
-- [x] **Phase 5: Execution Engine & WebSocket** - 异步执行 + WebSocket实时日志
-- [x] **Phase 6: Frontend & Integration** - React页面 + WebSocket客户端
-
-**Phase Details:**
 
 ### Phase 3: Data Models & Encryption Foundation
 **Goal**: 建立加密存储的数据模型层，支持 SSH 凭证、主机和脚本的持久化
@@ -78,10 +72,6 @@ Plans:
   5. 仅管理员（admin角色）可以执行脚本，普通用户仅可查看执行记录
 **Plans**: 2 plans
 
-Plans:
-- [x] 04-01-PLAN.md — Foundation: Execution models + Redis config + Execution service
-- [x] 04-02-PLAN.md — Wiring: SSH executor + Worker + Controller + Routes + Casbin policies
-
 ### Phase 5: Execution Engine & WebSocket
 **Goal**: 完整的执行引擎，支持并行执行和 WebSocket 实时日志回显
 **Depends on**: Phase 4
@@ -91,11 +81,6 @@ Plans:
   2. 用户可以查询执行历史（列表+详情），包含执行时间、目标、状态、输出摘要
   3. 执行过程中，浏览器通过 WebSocket 接收实时输出（类似终端回显）
 **Plans**: 3 plans
-
-Plans:
-- [x] 05-01-PLAN.md — Parallel Execution Mode (EXEC-06)
-- [x] 05-02-PLAN.md — WebSocket Real-time Streaming (EXEC-05)
-- [x] 05-03-PLAN.md — Execution History API (EXEC-04)
 
 ### Phase 6: Frontend & Integration
 **Goal**: 前端 UI 集成，提供完整的自动化运维操作界面
@@ -110,14 +95,76 @@ Plans:
   6. 用户可以在前端通过 WebSocket 实时查看执行日志
 **Plans**: 5 plans
 
-Plans:
-- [x] 06-01-PLAN.md — Foundation: API client + WebSocket hook + Sidebar navigation + Routes
-- [x] 06-02-PLAN.md — Credentials page + CredentialModal (password/private_key)
-- [x] 06-03-PLAN.md — Hosts page + HostModal (with credential association, connection test)
-- [x] 06-04-PLAN.md — Scripts page + ScriptModal (with interpreter selection)
-- [x] 06-05-PLAN.md — Executions page + ExecutionDetailPage (with WebSocket streaming, OutputViewer)
-
 </details>
+
+### v1.2 K8s 集群管理 (In Progress)
+
+**Milestone Goal:** 多集群 K8s 纳管，提供统一的容器编排可视化管理入口
+
+- [ ] **Phase 7: Data Models + Kubeconfig Foundation** - K8sCluster 模型 + ClusterRegistry + 加密存储
+- [ ] **Phase 8: Workload Service Layer** - Pod/Deployment/Service/ConfigMap/HPA 操作 + 日志
+- [ ] **Phase 9: HPA Management** - HPA CRUD + 前端集成
+- [ ] **Phase 10: Frontend Integration** - K8s 页面 + 集群选择器 + 工作流视图
+
+#### Phase 7: Data Models + Kubeconfig Foundation
+**Goal**: 建立 K8s 集群接入层，支持多集群注册和加密存储
+**Depends on**: Phase 6
+**Requirements**: CLUSTER-01, CLUSTER-02, CLUSTER-03, CLUSTER-04, CLUSTER-05, SEC-01, SEC-02
+**Success Criteria** (what must be TRUE):
+  1. 用户可以上传 kubeconfig 文件添加 K8s 集群，系统使用 AES-256-GCM 加密存储 kubeconfig 内容
+  2. 用户可以为集群设置名称和标签，方便识别
+  3. 用户可以测试集群连通性（验证 API Server 可访问）
+  4. 用户可以查看已添加的集群列表，支持切换当前操作的集群
+  5. 用户可以删除已添加的集群
+  6. Kubeconfig 内容在数据库中加密存储（AES-256-GCM）
+  7. 用户只能看到自己有权限查看的集群资源（基于 Casbin RBAC）
+**Plans**: TBD
+
+#### Phase 8: Workload Service Layer
+**Goal**: 提供 Workload 操作服务层，支持 Pod/Deployment/Service/ConfigMap 列表和详情
+**Depends on**: Phase 7
+**Requirements**: OVERVIEW-01, OVERVIEW-02, OVERVIEW-03, WORKLOAD-01, WORKLOAD-02, WORKLOAD-03, WORKLOAD-04, WORKLOAD-05, WORKLOAD-06, WORKLOAD-07, LOGS-01, LOGS-02, LOGS-03
+**Success Criteria** (what must be TRUE):
+  1. 用户可以查看集群基本信息（API Server 版本、节点数、Namespace 数）
+  2. 用户可以查看集群节点概览（节点名称、状态、角色、CPU/内存）
+  3. 用户可以查看集群级资源统计（Total Pods、Running/Failed/Pending）
+  4. 用户可以按 Namespace 筛选查看 Pod 列表（名称、状态、重启次数、年龄）
+  5. 用户可以查看 Pod 详情（容器列表、资源使用、事件、标签注解）
+  6. 用户可以查看 Deployment 列表（名称、命名空间、副本数、可用副本数、状态）
+  7. 用户可以查看 Deployment 详情（Pod 模板、副本数策略、更新策略）
+  8. 用户可以查看 Service 列表（名称、类型、ClusterIP、端口、关联 Pod）
+  9. 用户可以查看 ConfigMap/Secret 列表（名称、命名空间、类型、Keys 数量）
+  10. 用户可以筛选/搜索 Workload 资源（按名称、标签、Namespace）
+  11. 用户可以查看指定 Pod 的容器日志（支持多容器选择）
+  12. 用户可以指定时间范围查看历史日志（since seconds 或 since time）
+  13. 用户可以实时刷新容器日志（持续 Streaming 或手动刷新）
+**Plans**: TBD
+
+#### Phase 9: HPA Management
+**Goal**: 提供 HPA 管理功能，支持查看和调整扩缩容配置
+**Depends on**: Phase 8
+**Requirements**: HPA-01, HPA-02, HPA-03, HPA-04
+**Success Criteria** (what must be TRUE):
+  1. 用户可以查看集群中所有 HPA 资源列表（名称、命名空间、最小/最大副本数、当前副本数、目标 CPU/内存）
+  2. 用户可以查看单个 HPA 的详细信息（关联的 Deployment、扩缩容条件、历史事件）
+  3. 用户可以调整 HPA 的最小/最大副本数
+  4. 用户可以调整 HPA 的目标 CPU/内存阈值
+**Plans**: TBD
+
+#### Phase 10: Frontend Integration
+**Goal**: 前端 UI 集成，提供完整的 K8s 集群管理操作界面
+**Depends on**: Phase 9
+**Requirements**: (Frontend integration of all v1.2 K8s features)
+**Success Criteria** (what must be TRUE):
+  1. 用户可以在前端添加/编辑/删除 K8s 集群（上传 kubeconfig）
+  2. 用户可以在前端切换当前操作的集群
+  3. 用户可以在前端查看集群总览页面（节点、资源统计）
+  4. 用户可以在前端查看 Pod/Deployment/Service/ConfigMap 列表和详情
+  5. 用户可以在前端查看和搜索/筛选 Workload 资源
+  6. 用户可以在前端查看 Pod 容器日志（多容器选择、时间范围、实时刷新）
+  7. 用户可以在前端查看/调整 HPA 配置
+**Plans**: TBD
+**UI hint**: yes
 
 ## Progress
 
@@ -129,8 +176,12 @@ Plans:
 | 4. Service Layer & SSH Client | v1.1 | 2/2 | Complete | 2026-04-23 |
 | 5. Execution Engine & WebSocket | v1.1 | 3/3 | Complete | 2026-04-23 |
 | 6. Frontend & Integration | v1.1 | 5/5 | Complete | 2026-04-27 |
+| 7. Data Models + Kubeconfig | v1.2 | 0/TBD | Not started | - |
+| 8. Workload Service Layer | v1.2 | 0/TBD | Not started | - |
+| 9. HPA Management | v1.2 | 0/TBD | Not started | - |
+| 10. Frontend Integration | v1.2 | 0/TBD | Not started | - |
 
 ---
 
 *Created: 2026-04-22*
-*Last updated: 2026-04-27 - v1.1 milestone shipped*
+*Last updated: 2026-04-27 - v1.2 K8s cluster management started*

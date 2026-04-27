@@ -2,10 +2,10 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: K8s 集群管理
-status: started
+status: roadmap_created
 last_updated: "2026-04-27T08:00:00Z"
 progress:
-  total_phases: 0
+  total_phases: 4
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -17,14 +17,14 @@ progress:
 ## Project Reference
 
 **Core Value:** 作为运维工具的统一入口和展示中心，解决运维工具分散、缺乏统一视角、运维效率低下的问题
-**Current Focus:** Defining requirements for v1.2 K8s 集群管理
+**Current Focus:** Phase 7 - Data Models + Kubeconfig Foundation (Ready to plan)
 
 ## Current Position
 
-Phase: Not started (defining requirements)
-Plan: —
-**Milestone:** v1.2 K8s 集群管理 — STARTED
-**Status:** Requirements definition
+Phase: 7 of 10 (Phase 7: Data Models + Kubeconfig Foundation)
+Plan: 0 of TBD in current phase
+**Milestone:** v1.2 K8s 集群管理 — Roadmap created
+**Status:** Ready to plan
 
 ## Accumulated Context
 
@@ -42,7 +42,11 @@ Plan: —
 | AES-256-GCM加密 | SSH凭证加密存储 | v1.1 Phase 3 |
 | SSH直接执行 | Agent模式v2考虑 | v1.1 Phase 4 |
 | WebSocket实时日志 | coder/websocket方案 | v1.1 Phase 5 |
-| Kubeconfig文件存储 | 多集群接入，Kubeconfig上传解析存储 | v1.2 |
+| Kubeconfig文件存储 | 多集群接入，Kubeconfig上传解析存储 | v1.2 Phase 7 |
+| ClusterRegistry模式 | 多集群Clientset管理 | v1.2 Phase 7 |
+| client-go Typed Client | 标准资源操作 | v1.2 Phase 8 |
+| HPA autoscaling/v2 API | 标准扩缩容API | v1.2 Phase 9 |
+| @xyflow/react deferred | 拓扑图v2考虑 | v1.2 Phase 10 |
 
 ### Previous Milestone Summary (v1.1)
 
@@ -53,6 +57,16 @@ Plan: —
 | 5 | Execution Engine & WebSocket | 并行执行 + WebSocket实时日志 |
 | 6 | Frontend & Integration | React页面 + WebSocket客户端 |
 
+### v1.2 Phase Overview
+
+| Phase | Goal | Requirements |
+|-------|------|--------------|
+| 7 | Data Models + Kubeconfig Foundation | CLUSTER-01~05, SEC-01~02 |
+| 8 | Workload Service Layer | OVERVIEW-01~03, WORKLOAD-01~07, LOGS-01~03 |
+| 9 | HPA Management | HPA-01~04 |
+| 10 | Frontend Integration | K8s UI (UI hint) |
+
 ---
+
 *Created: 2026-04-21*
-*Updated: 2026-04-27 - v1.2 K8s 集群管理 started*
+*Updated: 2026-04-27 - v1.2 roadmap created, Phase 7 ready to plan*

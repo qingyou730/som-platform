@@ -79,12 +79,12 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CLUSTER-01 ~ CLUSTER-05 | Phase 1 | Pending |
-| OVERVIEW-01 ~ OVERVIEW-03 | Phase 2 | Pending |
-| WORKLOAD-01 ~ WORKLOAD-07 | Phase 2 | Pending |
-| LOGS-01 ~ LOGS-03 | Phase 2 | Pending |
-| HPA-01 ~ HPA-04 | Phase 2 | Pending |
-| SEC-01 ~ SEC-02 | Phase 1 | Pending |
+| CLUSTER-01 ~ CLUSTER-05 | Phase 7 | Pending |
+| SEC-01 ~ SEC-02 | Phase 7 | Pending |
+| OVERVIEW-01 ~ OVERVIEW-03 | Phase 8 | Pending |
+| WORKLOAD-01 ~ WORKLOAD-07 | Phase 8 | Pending |
+| LOGS-01 ~ LOGS-03 | Phase 8 | Pending |
+| HPA-01 ~ HPA-04 | Phase 9 | Pending |
 
 ---
 
