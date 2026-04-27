@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { Layout, Menu, Avatar, Dropdown, Space } from 'antd';
 import {
   MenuFoldOutlined, MenuUnfoldOutlined, UserOutlined, LogoutOutlined,
-  DashboardOutlined, SettingOutlined, LineChartOutlined, AppstoreOutlined
+  DashboardOutlined, SettingOutlined, LineChartOutlined, AppstoreOutlined,
+  ToolOutlined
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
@@ -16,6 +17,7 @@ const iconMap: Record<string, React.ReactNode> = {
   setting: <SettingOutlined />,
   monitoring: <LineChartOutlined />,
   assets: <AppstoreOutlined />,
+  operations: <ToolOutlined />,
 };
 
 export default function MainLayout() {
@@ -29,10 +31,35 @@ export default function MainLayout() {
     api.get<ApiResponse<ApiMenuItem[]>>('/menus')
       .then(res => {
         const items = transformMenuItems(res.data.data);
-        setMenuItems(items);
+        // Append Operations menu as a collapsible parent group
+        const operationsMenu = {
+          key: 'operations',
+          icon: <ToolOutlined />,
+          label: '运维',
+          children: [
+            { key: '/operations/credentials', label: '凭证管理' },
+            { key: '/operations/hosts', label: '主机管理' },
+            { key: '/operations/scripts', label: '脚本管理' },
+            { key: '/operations/executions', label: '执行历史' },
+          ],
+        };
+        setMenuItems([...items, operationsMenu]);
       })
       .catch(() => {
-        setMenuItems([{ key: '/', icon: <DashboardOutlined />, label: '仪表盘' }]);
+        setMenuItems([
+          { key: '/', icon: <DashboardOutlined />, label: '仪表盘' },
+          {
+            key: 'operations',
+            icon: <ToolOutlined />,
+            label: '运维',
+            children: [
+              { key: '/operations/credentials', label: '凭证管理' },
+              { key: '/operations/hosts', label: '主机管理' },
+              { key: '/operations/scripts', label: '脚本管理' },
+              { key: '/operations/executions', label: '执行历史' },
+            ],
+          },
+        ]);
       });
   }, []);
 
