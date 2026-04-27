@@ -1,0 +1,105 @@
+package services
+
+import (
+	"errors"
+	"sync"
+
+	"som-platform/models"
+	"som-platform/pkg/crypto"
+	"som-platform/pkg/kube"
+
+	"gorm.io/gorm"
+	"k8s.io/apimachinery/pkg/version"
+	"k8s.io/client-go/kubernetes"
+)
+
+// ClusterRegistry provides thread-safe management of per-cluster Clientsets
+type ClusterRegistry struct {
+	mu     sync.RWMutex
+	clients map[uint]*kubernetes.Clientset
+	db     *gorm.DB
+	aesKey string
+}
+
+// NewClusterRegistry creates a new ClusterRegistry
+func NewClusterRegistry(db *gorm.DB, aesKey string) *ClusterRegistry {
+	return &ClusterRegistry{
+		clients: make(map[uint]*kubernetes.Clientset),
+		db:      db,
+		aesKey:  aesKey,
+	}
+}
+
+// GetClientset returns a Clientset for the given cluster ID.
+// It caches clients after first creation.
+func (r *ClusterRegistry) GetClientset(clusterID uint) (*kubernetes.Clientset, error) {
+	// Check cache first (read lock)
+	r.mu.RLock()
+	client, exists := r.clients[clusterID]
+	r.mu.RUnlock()
+
+	if exists {
+		return client, nil
+	}
+
+	// Not in cache, need to load from DB
+	// This will be implemented when we add the cluster service layer
+	return nil, errors.New("cluster not found in registry")
+}
+
+// RemoveClientset removes a clientset from the cache
+func (r *ClusterRegistry) RemoveClientset(clusterID uint) {
+	r.mu.Lock()
+	delete(r.clients, clusterID)
+	r.mu.Unlock()
+}
+
+// HealthResult represents the health check result
+type HealthResult struct {
+	Status string
+	Error  string
+}
+
+// TestConnection tests the connection to a cluster by calling the API server
+func (r *ClusterRegistry) TestConnection(clusterID uint) (*HealthResult, error) {
+	client, err := r.GetClientset(clusterID)
+	if err != nil {
+		return &HealthResult{Status: "offline", Error: err.Error()}, nil
+	}
+
+	version, err := client.DiscoveryV1().ServerVersion()
+	if err != nil {
+		return &HealthResult{Status: "offline", Error: err.Error()}, nil
+	}
+
+	return &HealthResult{
+		Status: "online",
+		Error:  "",
+	}, versionInfo(version)
+}
+
+// versionInfo formats version info as a string
+func versionInfo(v *version.Info) string {
+	if v == nil {
+		return ""
+	}
+	return v.String()
+}
+
+// BuildClientsetFromCluster builds a Clientset from a K8sCluster model
+func BuildClientsetFromCluster(cluster *models.K8sCluster, aesKey string) (*kubernetes.Clientset, error) {
+	// Decrypt kubeconfig
+	decrypted, err := crypto.Decrypt([]byte(cluster.Kubeconfig), aesKey)
+	if err != nil {
+		return nil, errors.New("failed to decrypt kubeconfig")
+	}
+
+	// Build REST config
+	restConfig, err := kube.BuildRESTConfig(decrypted)
+	if err != nil {
+		return nil, errors.New("failed to build REST config")
+	}
+
+	// Create clientset
+	return kubernetes.NewForConfig(restConfig)
+}
