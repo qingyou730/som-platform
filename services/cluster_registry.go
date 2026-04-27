@@ -12,6 +12,12 @@ import (
 	"k8s.io/client-go/kubernetes"
 )
 
+// IClusterRegistry defines the interface for cluster registry operations.
+// Implemented by *ClusterRegistry - allows mocking in tests.
+type IClusterRegistry interface {
+	GetClientset(clusterID uint) (kubernetes.Interface, error)
+}
+
 // ClusterRegistry provides thread-safe management of per-cluster Clientsets
 type ClusterRegistry struct {
 	mu     sync.RWMutex
