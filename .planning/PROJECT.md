@@ -12,7 +12,7 @@
 
 ## Current State
 
-**Milestone:** v1.1 自动化运维触发 — IN PROGRESS
+**Milestone:** v1.1 自动化运维触发 — COMPLETE
 
 ### What Was Built
 
@@ -20,6 +20,7 @@
 - **监控告警**: Prometheus指标展示，Alertmanager告警管理，SSE实时推送
 - **资产管理**: 服务器/服务/标签完整CRUD操作
 - **K8s部署**: Helm Chart完整配置，健康检查，HPA自动扩缩
+- **自动化运维**: SSH凭证加密管理、主机管理、脚本托管、并行/串行执行、WebSocket实时日志
 
 ### Validated Requirements (v1.0)
 
@@ -32,9 +33,18 @@
 - [x] K8s部署：Helm Chart生产就绪 *(Phase 2)*
 - [x] 统一响应格式：{code, message, data} *(Phase 1)*
 
+### Validated Requirements (v1.1)
+
+- [x] SSH凭证管理：密码/私钥类型，AES-256-GCM加密存储 *(Phase 3)*
+- [x] SSH主机管理：关联凭证，连接测试 *(Phase 3-4)*
+- [x] 脚本托管：多解释器支持（bash/sh/python3），数据库存储 *(Phase 3-4)*
+- [x] 执行引擎：异步执行，串行/并行模式，信号量并发控制 *(Phase 5)*
+- [x] WebSocket实时日志：coder/websocket + Redis pub/sub桥接 *(Phase 5)*
+- [x] 前端集成：凭证/主机/脚本/执行管理完整UI *(Phase 6)*
+
 ### Active (Next Milestone)
 
-- [ ] 自动化运维触发：SSH 凭证/主机管理 + 脚本托管 + 远程执行
+- [ ] v1.2 功能规划中
 
 ### Out of Scope
 
@@ -113,6 +123,36 @@ This document evolves at phase transitions and milestone boundaries.
 
 ---
 
+### v1.1 自动化运维触发 Milestone Completed (2026-04-27)
+
+**Milestone:** v1.1 自动化运维触发 — SHIPPED
+**Duration:** 2026-04-23 ~ 2026-04-27
+**Phases:** 4 (Data Models, Service Layer, Execution Engine, Frontend Integration)
+**Plans:** 10 (all completed)
+**Requirements:** 21 total, 21 satisfied
+
+**Milestone Review:**
+1. ✅ All sections reviewed — What This Is, Core Value, Tech Stack all still valid
+2. ✅ Core Value confirmed — 自动化运维触发能力已完整交付
+3. ✅ Out of Scope reasons still valid — LDAP、多租户等继续排除
+4. ✅ Context updated — v1.1 验证了完整的前后端集成模式
+
+**v1.1 Achievement Summary:**
+- SSH凭证：AES-256-GCM加密，密码/私钥类型 *(Phase 3)*
+- SSH主机：关联凭证，连接测试 *(Phase 3-4)*
+- 脚本托管：bash/sh/python3解释器，数据库存储 *(Phase 3-4)*
+- 执行引擎：异步执行，串行/并行模式，信号量并发控制 *(Phase 5)*
+- WebSocket实时日志：coder/websocket + Redis pub/sub *(Phase 5)*
+- 前端UI：凭证/主机/脚本/执行管理完整页面 *(Phase 6)*
+
+**Deferred to v1.2:**
+- LDAP 认证实现
+- 多租户支持
+- Circuit breaker 集成到 API 路由
+- Grafana 动态 URL
+
+---
+
 ### v1.0 MVP Milestone Completed (2026-04-22)
 
 **Milestone:** v1.0 MVP — SHIPPED
@@ -139,4 +179,4 @@ This document evolves at phase transitions and milestone boundaries.
 - LDAP 认证实现（v2）
 
 ---
-*Last updated: 2026-04-22 — v1.1 started*
+*Last updated: 2026-04-27 — v1.1 milestone complete*
