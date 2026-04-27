@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: K8s 集群管理
-status: verifying
-last_updated: "2026-04-27T12:40:58.797Z"
+status: executing
+last_updated: "2026-04-27T13:07:55.670Z"
 progress:
   total_phases: 4
   completed_phases: 3
-  total_plans: 9
-  completed_plans: 9
+  total_plans: 10
+  completed_plans: 10
 ---
 
 # Project State: SOM-Platform
@@ -21,9 +21,9 @@ progress:
 ## Current Position
 
 Phase: 09 (hpa-management) — EXECUTING
-Plan: 2 of 2
+Plan: 2 of 3
 **Milestone:** v1.2 K8s 集群管理 — In progress
-**Status:** Phase complete — ready for verification
+**Status:** Ready to execute
 
 ## Accumulated Context
 
@@ -59,6 +59,7 @@ Plan: 2 of 2
 - [Phase 08]: Cursor pagination with continue token for ListPods
 - [Phase 09]: HPA autoscaling/v2 API: client.AutoscalingV2().HorizontalPodAutoscalers() for standard K8s HPA operations
 - [Phase 09]: StrategicMergePatchType: HPA partial updates for minReplicas/maxReplicas/metrics
+- [Phase 09]: IClusterRegistry interface: HPAService now accepts interface instead of concrete *ClusterRegistry for testability
 
 ### Previous Milestone Summary (v1.1)
 

@@ -103,7 +103,7 @@ Plans:
 
 - [x] **Phase 7: Data Models + Kubeconfig Foundation** - K8sCluster 模型 + ClusterRegistry + 加密存储 (completed 2026-04-27)
 - [x] **Phase 8: Workload Service Layer** - Pod/Deployment/Service/ConfigMap/HPA 操作 + 日志 (completed 2026-04-27)
-- [ ] **Phase 9: HPA Management** - HPA CRUD + 前端集成
+- [x] **Phase 9: HPA Management** - HPA CRUD + 前端集成 (completed 2026-04-27)
 - [ ] **Phase 10: Frontend Integration** - K8s 页面 + 集群选择器 + 工作流视图
 
 #### Phase 7: Data Models + Kubeconfig Foundation
@@ -193,7 +193,7 @@ Plans:
 | 6. Frontend & Integration | v1.1 | 5/5 | Complete | 2026-04-27 |
 | 7. Data Models + Kubeconfig | v1.2 | 5/5 | Complete   | 2026-04-27 |
 | 8. Workload Service Layer | v1.2 | 2/2 | Complete | 2026-04-27 |
-| 9. HPA Management | v1.2 | 1/2 | In Progress|  |
+| 9. HPA Management | v1.2 | 3/3 | Complete   | 2026-04-27 |
 | 10. Frontend Integration | v1.2 | 0/TBD | Not started | - |
 
 ---
