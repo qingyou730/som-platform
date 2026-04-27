@@ -88,6 +88,13 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 		RegisterHostRoutes(v1, db, jwtMiddleware, hostCtrl)
 		RegisterScriptRoutes(v1, db, jwtMiddleware, scriptCtrl)
 
+		// K8s cluster services and controllers
+		clusterRegistry := services.NewClusterRegistry(db, cfg.Security.AESKey)
+		clusterSvc := services.NewClusterService(db, cfg.Security.AESKey, clusterRegistry)
+		k8sCtrl := controllers.NewK8sController(clusterSvc)
+
+		RegisterK8sRoutes(v1, db, jwtMiddleware, k8sCtrl)
+
 		// Execution service and controller (requires Redis)
 		var execSvc *services.ExecutionService
 		var execCtrl *controllers.ExecutionController
