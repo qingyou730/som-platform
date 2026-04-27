@@ -88,7 +88,19 @@ None - plan executed exactly as written.
 
 ## Issues Encountered
 
-None
+1. **Compilation errors in cluster_registry.go** - orchestrator caught and fixed:
+   - `DiscoveryV1().ServerVersion()` → `Discovery().ServerVersion()` (API change)
+   - `versionInfo(version)` returned string but function expected error return
+   - `HealthResult` struct missing `Version` field
+   - Removed unused `k8s.io/apimachinery/pkg/version` import
+
+2. **Compilation errors in kubeconfig_parser.go** - orchestrator caught and fixed:
+   - `ctx.Name` undefined on `api.Context` struct - context name is the map key, not struct field
+
+3. **Compilation errors in k8s_controller.go** - orchestrator caught and fixed:
+   - `DiscoveryV1().ServerVersion()` → `Discovery().ServerVersion()` (same API issue)
+
+All issues fixed in commit `1857280`.
 
 ## Next Phase Readiness
 
