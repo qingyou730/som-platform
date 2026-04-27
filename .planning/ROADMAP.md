@@ -101,7 +101,7 @@ Plans:
 
 **Milestone Goal:** 多集群 K8s 纳管，提供统一的容器编排可视化管理入口
 
-- [ ] **Phase 7: Data Models + Kubeconfig Foundation** - K8sCluster 模型 + ClusterRegistry + 加密存储
+- [x] **Phase 7: Data Models + Kubeconfig Foundation** - K8sCluster 模型 + ClusterRegistry + 加密存储 (completed 2026-04-27)
 - [ ] **Phase 8: Workload Service Layer** - Pod/Deployment/Service/ConfigMap/HPA 操作 + 日志
 - [ ] **Phase 9: HPA Management** - HPA CRUD + 前端集成
 - [ ] **Phase 10: Frontend Integration** - K8s 页面 + 集群选择器 + 工作流视图
@@ -118,17 +118,18 @@ Plans:
   5. 用户可以删除已添加的集群
   6. Kubeconfig 内容在数据库中加密存储（AES-256-GCM）
   7. 用户只能看到自己有权限查看的集群资源（基于 Casbin RBAC）
-**Plans**: 3 plans (Wave 1: 07-01, Wave 2: 07-02, Wave 3: 07-03)
+**Plans**: 4 plans (Wave 1: 07-01, Wave 2: 07-02, Wave 3: 07-03, Wave 1: 07-04 (gap closure))
 
 Plans:
 - [x] 07-01-PLAN.md — Backend models, kubeconfig parser, ClusterRegistry
-- [ ] 07-02-PLAN.md — ClusterService, K8sController, frontend API/store
-- [ ] 07-03-PLAN.md — ClusterListPage, ClusterFormModal, routes registration
+- [x] 07-02-PLAN.md — ClusterService, K8sController, frontend API/store
+- [x] 07-03-PLAN.md — ClusterListPage, ClusterFormModal, routes registration
+- [x] 07-04-PLAN.md — Gap closure: GetClientset implementation, Test button (gap closure)
 
 #### Phase 8: Workload Service Layer
 **Goal**: 提供 Workload 操作服务层，支持 Pod/Deployment/Service/ConfigMap 列表和详情
 **Depends on**: Phase 7
-**Requirements**: OVERVIEW-01, OVERVIEW-02, OVERVIEW-03, WORKLOAD-01, WORKLOAD-02, WORKLOAD-03, WORKLOAD-04, WORKLOAD-05, WORKLOAD-06, WORKLOAD-07, LOGS-01, LOGS-02, LOGS-03
+**Requirements**: OVERVIEW-01, OVERVIEW-02, OVERVIEW-03, WORKLOAD-01, WORKLOAD-02, WORKLOAD-03, WORKLOAD-04, WORKLOAD-05, WORKWORK-06, WORKLOAD-07, LOGS-01, LOGS-02, LOGS-03
 **Success Criteria** (what must be TRUE):
   1. 用户可以查看集群基本信息（API Server 版本、节点数、Namespace 数）
   2. 用户可以查看集群节点概览（节点名称、状态、角色、CPU/内存）
@@ -181,7 +182,7 @@ Plans:
 | 4. Service Layer & SSH Client | v1.1 | 2/2 | Complete | 2026-04-23 |
 | 5. Execution Engine & WebSocket | v1.1 | 3/3 | Complete | 2026-04-23 |
 | 6. Frontend & Integration | v1.1 | 5/5 | Complete | 2026-04-27 |
-| 7. Data Models + Kubeconfig | v1.2 | 0/3 | Not started | - |
+| 7. Data Models + Kubeconfig | v1.2 | 4/4 | Complete   | 2026-04-27 |
 | 8. Workload Service Layer | v1.2 | 0/TBD | Not started | - |
 | 9. HPA Management | v1.2 | 0/TBD | Not started | - |
 | 10. Frontend Integration | v1.2 | 0/TBD | Not started | - |
@@ -189,4 +190,4 @@ Plans:
 ---
 
 *Created: 2026-04-22*
-*Last updated: 2026-04-27 - v1.2 K8s cluster management started, Phase 7 plans created*
+*Last updated: 2026-04-27 - Phase 7 gap closure plan 07-04 created*
