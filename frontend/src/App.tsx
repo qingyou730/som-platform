@@ -10,6 +10,7 @@ import DashboardPage from './pages/DashboardPage';
 import MonitoringDashboard from './pages/Monitoring';
 import AlertListPage from './pages/Monitoring/alerts';
 import AssetOverview from './pages/Assets';
+import HostsPage from './pages/Operations/HostsPage';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
@@ -33,7 +34,7 @@ export default function App() {
               <Route path="assets/services" element={<AssetOverview />} />
               {/* Operations routes - Phase 6 */}
               <Route path="operations/credentials" element={<div>Credentials Page</div>} />
-              <Route path="operations/hosts" element={<div>Hosts Page</div>} />
+              <Route path="operations/hosts" element={<HostsPage />} />
               <Route path="operations/scripts" element={<div>Scripts Page</div>} />
               <Route path="operations/executions" element={<div>Executions Page</div>} />
               <Route path="operations/executions/:executionId" element={<div>Execution Detail Page</div>} />
