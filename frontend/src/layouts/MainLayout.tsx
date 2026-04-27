@@ -122,7 +122,12 @@ export default function MainLayout() {
           mode="inline"
           selectedKeys={[location.pathname]}
           items={menuItems}
-          onClick={({ key }) => navigate(key)}
+          onClick={({ key }) => {
+            // Skip navigation for parent menu items (those with children, used as labels only)
+            if (key.startsWith('/') || key === '/') {
+              navigate(key);
+            }
+          }}
         />
       </Sider>
       <Layout>
