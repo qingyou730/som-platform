@@ -10,41 +10,21 @@
 
 ---
 
-## Current State
+## Current Milestone: v1.2 K8s 集群管理
 
-**Milestone:** v1.1 自动化运维触发 — COMPLETE
+**Goal:** 多集群 K8s 纳管，提供统一的容器编排可视化管理入口
 
-### What Was Built
-
-- **认证授权**: JWT + Casbin RBAC，用户注册/登录/登出，角色权限控制
-- **监控告警**: Prometheus指标展示，Alertmanager告警管理，SSE实时推送
-- **资产管理**: 服务器/服务/标签完整CRUD操作
-- **K8s部署**: Helm Chart完整配置，健康检查，HPA自动扩缩
-- **自动化运维**: SSH凭证加密管理、主机管理、脚本托管、并行/串行执行、WebSocket实时日志
-
-### Validated Requirements (v1.0)
-
-- [x] 统一监控看板：集成Prometheus监控数据展示 *(Phase 2)*
-- [x] 告警集成：展示和管理来自Alertmanager的告警信息 *(Phase 2)*
-- [x] 资产管理：基础的服务器和服务资产管理 *(Phase 2)*
-- [x] 用户认证授权：本地账号密码认证 *(Phase 1)*
-- [x] 权限管理：基于角色的权限控制(RBAC) *(Phase 1)*
-- [x] 审计日志：所有写操作记录 *(Phase 1)*
-- [x] K8s部署：Helm Chart生产就绪 *(Phase 2)*
-- [x] 统一响应格式：{code, message, data} *(Phase 1)*
-
-### Validated Requirements (v1.1)
-
-- [x] SSH凭证管理：密码/私钥类型，AES-256-GCM加密存储 *(Phase 3)*
-- [x] SSH主机管理：关联凭证，连接测试 *(Phase 3-4)*
-- [x] 脚本托管：多解释器支持（bash/sh/python3），数据库存储 *(Phase 3-4)*
-- [x] 执行引擎：异步执行，串行/并行模式，信号量并发控制 *(Phase 5)*
-- [x] WebSocket实时日志：coder/websocket + Redis pub/sub桥接 *(Phase 5)*
-- [x] 前端集成：凭证/主机/脚本/执行管理完整UI *(Phase 6)*
+**Target features:**
+- 多集群接入：Kubeconfig 文件上传，支持多个 K8s 集群
+- 集群总览：各集群健康状态、节点概览、Namespaces 视图
+- Workload 管理：Pod/Deployment/Service/ConfigMap 的查看、编辑、删除
+- 拓扑可视化：Workload 拓扑图展示 Pod 关系
+- HPA 集成：查看和调整 HPA 扩缩容规则
+- YAML 发布：直接编辑并 Apply YAML，支持 Helm Release 管理
 
 ### Active (Next Milestone)
 
-- [ ] v1.2 功能规划中
+- [ ] v1.2 K8s 集群管理
 
 ### Out of Scope
 
@@ -61,11 +41,12 @@
 
 ## Tech Stack
 
-- **Backend**: Go 1.24+ / Gin v1.10.x / GORM v2
+- **Backend**: Go 1.24+ / Gin v1.10.x / GORM v2 / client-go
 - **Frontend**: React 19 / TypeScript 5 / Vite 6 / TailwindCSS v4 / Ant Design v5
 - **Database**: MySQL 8.0
 - **Cache**: Redis (按需)
 - **Deployment**: Kubernetes (Helm)
+- **K8s SDK**: client-go (官方 Go K8s 客户端)
 
 ## Key Decisions
 
@@ -179,4 +160,4 @@ This document evolves at phase transitions and milestone boundaries.
 - LDAP 认证实现（v2）
 
 ---
-*Last updated: 2026-04-27 — v1.1 milestone complete*
+*Last updated: 2026-04-27 — v1.2 K8s 集群管理 started*
