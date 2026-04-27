@@ -118,13 +118,14 @@ Plans:
   5. 用户可以删除已添加的集群
   6. Kubeconfig 内容在数据库中加密存储（AES-256-GCM）
   7. 用户只能看到自己有权限查看的集群资源（基于 Casbin RBAC）
-**Plans**: 4 plans (Wave 1: 07-01, Wave 2: 07-02, Wave 3: 07-03, Wave 1: 07-04 (gap closure))
+**Plans**: 5 plans (Wave 1: 07-01, Wave 2: 07-02, Wave 3: 07-03, Wave 1: 07-04 (gap closure), Wave 1: 07-05 (gap closure))
 
 Plans:
 - [x] 07-01-PLAN.md — Backend models, kubeconfig parser, ClusterRegistry
 - [x] 07-02-PLAN.md — ClusterService, K8sController, frontend API/store
 - [x] 07-03-PLAN.md — ClusterListPage, ClusterFormModal, routes registration
 - [x] 07-04-PLAN.md — Gap closure: GetClientset implementation, Test button (gap closure)
+- [x] 07-05-PLAN.md — Gap closure: SEC-02 Casbin RBAC for cluster visibility
 
 #### Phase 8: Workload Service Layer
 **Goal**: 提供 Workload 操作服务层，支持 Pod/Deployment/Service/ConfigMap 列表和详情
@@ -182,7 +183,7 @@ Plans:
 | 4. Service Layer & SSH Client | v1.1 | 2/2 | Complete | 2026-04-23 |
 | 5. Execution Engine & WebSocket | v1.1 | 3/3 | Complete | 2026-04-23 |
 | 6. Frontend & Integration | v1.1 | 5/5 | Complete | 2026-04-27 |
-| 7. Data Models + Kubeconfig | v1.2 | 4/4 | Complete   | 2026-04-27 |
+| 7. Data Models + Kubeconfig | v1.2 | 5/5 | Complete   | 2026-04-27 |
 | 8. Workload Service Layer | v1.2 | 0/TBD | Not started | - |
 | 9. HPA Management | v1.2 | 0/TBD | Not started | - |
 | 10. Frontend Integration | v1.2 | 0/TBD | Not started | - |
@@ -190,4 +191,4 @@ Plans:
 ---
 
 *Created: 2026-04-22*
-*Last updated: 2026-04-27 - Phase 7 complete, gap closure 07-04 executed*
+*Last updated: 2026-04-27 - Phase 7 complete, gap closure 07-04 and 07-05 executed*
