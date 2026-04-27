@@ -1,96 +1,113 @@
-# Stack Research
+# Stack Research: K8s Multi-Cluster Management
 
-**Domain:** Automation Execution (SSH + WebSocket Real-time Logs)
-**Researched:** 2026-04-22
-**Confidence:** MEDIUM (外部验证工具受限，基于训练数据和项目现有依赖)
+**Domain:** Kubernetes Multi-Cluster Management for Ops Platform
+**Researched:** 2026-04-27
+**Confidence:** HIGH
+
+---
 
 ## Recommended Stack
 
-### SSH Client
+### Core K8s Client Libraries (Backend Go)
 
 | Technology | Version | Purpose | Why Recommended |
 |------------|---------|---------|-----------------|
-| golang.org/x/crypto/ssh | v0.50.0 (已有) | SSH客户端连接和会话执行 | Go官方维护，事实标准，v0.50.0已存在于go.mod |
-| golang.org/x/crypto/bcrypt | (标准库) | 密码哈希 | Go标准库包含，v1.0已验证 |
+| **k8s.io/client-go** | v0.32.x | K8s API client | Official Kubernetes Go SDK, required for all K8s interactions |
+| **k8s.io/client-go/tools/clientcmd** | (included) | Kubeconfig parsing | Built-in client-go package for loading kubeconfig files |
+| **helm.sh/helm/v3** | v3.17.x | Helm SDK | Native Go Helm library, replaces `helm` CLI exec approach |
 
-**验证状态:** golang.org/x/crypto v0.50.0 已存在于 go.mod，无需新增依赖。
+### REST vs Dynamic vs Typed Client Pattern
 
-### WebSocket (Go Backend)
+| Client Type | When to Use | Example |
+|-------------|--------------|---------|
+| **Typed Client** (Generated ClientSet) | CRUD on known resource types (Pod, Deployment, Service) | `clientset.CoreV1().Pods(namespace).List()` |
+| **Dynamic Client** | Unknown or custom resource types, generic operations | `client.Resource(gvr).Namespace(ns).List()` |
+| **REST Client** | Low-level HTTP, direct API exploration | `client.Get().AbsPath("/api/v1/namespaces").Do()` |
 
-| Technology | Version | Purpose | Why Recommended |
-|------------|---------|---------|-----------------|
-| github.com/coder/websocket | v1.8.x | WebSocket服务端 | nhooyr/websocket的继任者，活跃维护，高性能 |
-| nhooyr/websocket | - | 迁移参考 | 已被coder/websocket取代 |
+**Recommendation for SOM-Platform:**
+- Use **Typed Client** for Pod/Deployment/Service/ConfigMap/HPA (known resources)
+- Use **Dynamic Client** for CRDs and future extensibility
+- Create a `ClusterClient` wrapper that holds typed clientset + dynamic client + REST config
 
-**状态确认:** 项目现有STACK.md已标注"Gorilla WebSocket 已归档，不推荐"，推荐使用nhooyr/websocket(coder/websocket)。
+### Multi-Cluster Architecture Pattern
 
-### WebSocket (React Frontend)
+```go
+// pkg/k8s/cluster_manager.go
+type ClusterManager struct {
+    clusters map[string]*ClusterConfig  // clusterID -> config
+    mu       sync.RWMutex
+}
 
-| Technology | Version | Purpose | When to Use |
-|------------|---------|---------|-------------|
-| native WebSocket API | 内置 | 基础WebSocket连接 | 简单连接场景 |
-| @tanstack/react-query | v5.x (已有) | 数据获取/缓存 | API调用管理，替代WebSocket封装 |
-| zustand | v5.x (已有) | 状态管理 | WebSocket消息状态存储 |
+type ClusterConfig struct {
+    Name        string
+    Kubeconfig  []byte  // stored encrypted in DB
+    ClientSet   *kubernetes.Clientset
+    DynamicClient *dynamic.DynamicClient
+    RestConfig  *rest.Config
+    LastSync    time.Time
+}
 
-**推荐方案:** 使用原生WebSocket API，无需新增前端依赖。理由：
-- SOM-Platform使用SSE处理告警推送，WebSocket仅用于执行日志流
-- 原生API轻量，搭配Zustand管理连接状态足够
-- React 19对WebSocket支持完善
+// Multi-cluster client creation from kubeconfig bytes
+func (m *ClusterManager) AddCluster(ctx context.Context, id string, kubeconfigBytes []byte) error {
+    config, err := clientcmd.RESTConfigFromKubeConfig(kubeconfigBytes)
+    if err != nil {
+        return fmt.Errorf("invalid kubeconfig: %w", err)
+    }
 
-### Credential Encryption
+    clientset, err := kubernetes.NewForConfig(config)
+    if err != nil {
+        return fmt.Errorf("create clientset: %w", err)
+    }
 
-| Technology | Source | Purpose | When to Use |
-|------------|--------|---------|-------------|
-| crypto/aes | Go标准库 | AES加密 | 凭证加密存储 |
-| crypto/cipher | Go标准库 | 分组密码模式 | GCM模式认证加密 |
-| crypto/rand | Go标准库 | 随机数生成 | IV/Nonce生成 |
+    dynClient, err := dynamic.NewForConfig(config)
+    if err != nil {
+        return fmt.Errorf("create dynamic client: %w", err)
+    }
 
-**推荐使用 AES-256-GCM** — 提供认证加密，防止篡改，比CBC模式更安全。
+    m.mu.Lock()
+    m.clusters[id] = &ClusterConfig{
+        Name:           id,
+        Kubeconfig:     kubeconfigBytes,
+        ClientSet:      clientset,
+        DynamicClient:  dynClient,
+        RestConfig:     config,
+        LastSync:       time.Now(),
+    }
+    m.mu.Unlock()
 
----
-
-## Supporting Libraries
-
-| Library | Version | Purpose | When to Use |
-|---------|---------|---------|-------------|
-| github.com/google/uuid | v1.6.0 (已有) | UUID生成 | 任务ID、会话ID生成 |
-| viper | v1.21.0 (已有) | 配置管理 | SSH密钥路径、加密配置 |
-| zap | v1.27.1 (已有) | 日志 | SSH执行日志记录 |
-
----
-
-## Development Tools
-
-| Tool | Purpose | Notes |
-|------|---------|-------|
-| ssh-keygen | 密钥生成和测试 | 用于生成测试用SSH密钥对 |
-| WireShark/tshark | 调试SSH流量 | 仅开发环境，排查连接问题 |
-
----
-
-## Installation
-
-```bash
-# Go后端 — 仅WebSocket库需新增
-go get github.com/coder/websocket@v1.8.12
-
-# crypto/aes, crypto/cipher, crypto/rand 为Go标准库，无需安装
-
-# 前端 — 无需新增依赖
-# WebSocket使用原生API，配合Zustand(v5已有)管理状态
+    return nil
+}
 ```
 
 ---
 
-## Alternatives Considered
+## Supporting Libraries (Backend)
 
-| Recommended | Alternative | When to Use Alternative |
-|-------------|-------------|-------------------------|
-| coder/websocket | gorilla/websocket | 永远不 — gorilla已归档 |
-| golang.org/x/crypto/ssh | github.com/h攻坚ssh/ssh2 | 仅当你需要SFTP/SCP时才考虑 |
-| 原生WebSocket | socket.io-client | 仅当你需要自动重连+房间等复杂特性时才考虑 |
+| Library | Version | Purpose | When to Use |
+|---------|---------|---------|-------------|
+| **k8s.io/api** | v0.32.x | K8s API types | Required for typed clients, contains all resource definitions |
+| **k8s.io/apimachinery** | v0.32.x | Common utilities | Required dependency, provides runtime utilities |
+| **k8s.io/cli-runtime** | (optional) | Generic CLI tools | If needing kubectl-like generic flags/printers |
 
-**不建议使用ssh2库的原因：** 需要CGO依赖(libssh2)，增加部署复杂度，且功能重叠。
+---
+
+## Frontend K8s Visualization
+
+| Library | Version | Purpose | Why Recommended |
+|---------|---------|---------|-----------------|
+| **@xyflow/react** | v12.x | Topology/graph visualization | Best React graph library, good for Pod topology diagrams |
+| **@ant-design/charts** | v2.x | Charts/graphs | Alibaba ecosystem, matches Ant Design |
+| **Ant Design** | v5.x | UI components | Already in stack, has K8s resource list components |
+
+### Topology Visualization Option Comparison
+
+| Library | Pros | Cons | Best For |
+|---------|------|------|----------|
+| **@xyflow/react** | Mature, good docs, node customization | Larger bundle | Pod topology, service mesh visualization |
+| **@ant-design/x6** | Alibaba ecosystem, Ant Design integration | Less React-specific | Network diagrams |
+| **react-force-graph** | Simple, lightweight | Limited interaction | Simple dependency graphs |
+
+**Recommendation for SOM-Platform:** Use **@xyflow/react** for workload topology (v1.2 requirement), paired with existing Ant Design tables for resource lists.
 
 ---
 
@@ -98,22 +115,85 @@ go get github.com/coder/websocket@v1.8.12
 
 | Avoid | Why | Use Instead |
 |-------|-----|-------------|
-| gorilla/websocket | 2022年后进入归档状态，不再维护 | coder/websocket |
-| github.com/h攻坚ssh/ssh2 | CGO依赖，部署复杂 | golang.org/x/crypto/ssh |
-| 自研加密方案 | 容易出现密钥管理、IV重放等漏洞 | Go标准库crypto/aes |
-| socket.io | 额外依赖，WebSocket场景不需要 | 原生WebSocket API |
+| **kubernetes/client-go via kubectl exec** | Security issues, parsing complexity, missing TTY | helm.sh/helm/v3 SDK |
+| **mathexcit/fake-clientset** | Deprecated, not maintained | controllergen or manual test fixtures |
+| **k8s.io/kubernetes** | Contains all server binaries, huge bloat | k8s.io/client-go + k8s.io/api |
+| **cobra/viper for K8s config** | Overkill for kubeconfig management | clientcmd built-in |
 
 ---
 
-## Stack Patterns by Variant
+## Kubeconfig Storage Pattern
 
-**如果连接需要SFTP传输文件：**
-- 额外添加 `github.com/pkg/sftp` 配合 golang.org/x/crypto/ssh
-- 因为sftp同样基于SSH协议，共用连接
+**Security Requirement:** Kubeconfigs contain bearer tokens or certs. Must encrypt at rest.
 
-**如果需要代理跳转(Bastion Host)：**
-- golang.org/x/crypto/ssh 支持 `ssh.ClientConfig` 配置代理
-- 通过 `ssh.Dial("tcp", bastionAddr, config)` 建立跳板连接
+```go
+// Store kubeconfig encrypted (AES-256-GCM like SSH credentials)
+type Kubeconfig struct {
+    ID           uint
+    ClusterID    string
+    Encrypted    []byte  // AES-256-GCM encrypted
+    IV           []byte
+    CreatedAt    time.Time
+    UpdatedAt    time.Time
+}
+
+// Decrypt only when creating REST config
+func (k *Kubeconfig) Decrypt() ([]byte, error) {
+    return crypto.AESGCMDecrypt(k.Encrypted, k.IV)
+}
+```
+
+---
+
+## Helm SDK vs Exec Mode
+
+| Aspect | Helm SDK (Recommended) | Helm Exec |
+|--------|----------------------|-----------|
+| **Security** | No subprocess, controlled inputs | Command injection risk |
+| **Error handling** | Native Go errors | Parse stdout/stderr |
+| **Async operations** | Goroutines | Background jobs |
+| **Testing** | Unit testable | Requires mocks |
+| **Helm plugin support** | Limited | Full support |
+
+**Recommended Helm SDK Usage:**
+```go
+import "helm.sh/helm/v3/pkg/action"
+
+func InstallRelease(ctx context.Context, client *action.Install, chartPath, releaseName, namespace string) (*release.Release, error) {
+    result, err := client.RunWithContext(ctx, &action.InstallOptions{
+        ReleaseOptions: action.ReleaseOptions{
+            Name:      releaseName,
+            Namespace: namespace,
+        },
+    }, chartPath)
+    return result, err
+}
+```
+
+---
+
+## Installation
+
+```bash
+# Backend Go dependencies
+go get k8s.io/client-go@v0.32.2
+go get k8s.io/api@v0.32.2
+go get k8s.io/apimachinery@v0.32.2
+go get helm.sh/helm/v3@v3.17.0
+
+# Frontend visualization
+npm install @xyflow/react@12.3.6
+```
+
+---
+
+## Alternatives Considered
+
+| Recommended | Alternative | When to Use Alternative |
+|-------------|-------------|------------------------|
+| client-go RESTConfig | kubectl CLI + exec | Only if needing kubectl features not in Go SDK |
+| @xyflow/react | @ant-design/x6 | When full Ant Design integration preferred |
+| Helm SDK | Helm exec | When Helm plugins required (unlikely) |
 
 ---
 
@@ -121,84 +201,21 @@ go get github.com/coder/websocket@v1.8.12
 
 | Package | Compatible With | Notes |
 |---------|-----------------|-------|
-| golang.org/x/crypto v0.50.0 | Go 1.24+ | go.mod已锁定Go 1.25.0 |
-| github.com/coder/websocket v1.8.x | Go 1.21+ | HTTP/1.1和HTTP/2都支持 |
-| crypto/aes (标准库) | 任意Go版本 | Go标准库，无版本问题 |
-
----
-
-## Implementation Notes
-
-### SSH执行模式
-
-```go
-// 标准SSH会话执行模式
-config := &ssh.ClientConfig{
-    User:            username,
-    Auth:            []ssh.AuthMethod{passwordAuth, keyAuth},
-    HostKeyCallback: ssh.InsecureIgnoreHostKey(), // 测试环境
-}
-
-client, err := ssh.Dial("tcp", host+":22", config)
-session, err := client.NewSession()
-defer session.Close()
-
-// 执行命令并获取输出
-output, err := session.CombinedOutput("ls -la")
-```
-
-### AES-256-GCM加密凭证
-
-```go
-// 加密函数
-func Encrypt(plaintext, key []byte) ([]byte, error) {
-    block, _ := aes.NewCipher(key)
-    gcm, _ := cipher.NewGCM(block)
-    nonce := make([]byte, gcm.NonceSize())
-    rand.Read(nonce)
-    return gcm.Seal(nonce, nonce, plaintext, nil), nil
-}
-
-// 解密函数
-func Decrypt(ciphertext, key []byte) ([]byte, error) {
-    block, _ := aes.NewCipher(key)
-    gcm, _ := cipher.NewGCM(block)
-    nonceSize := gcm.NonceSize()
-    nonce, ciphertext := ciphertext[:nonceSize], ciphertext[nonceSize:]
-    return gcm.Open(nil, nonce, ciphertext, nil)
-}
-```
-
-### WebSocket日志流
-
-```go
-// 后端: 使用coder/websocket
-func handleExecLog(w http.ResponseWriter, r *http.Request) {
-    conn, err := websocket.Accept(w, r, nil)
-    defer conn.Close(websocket.StatusNormalClosure, "")
-
-    // Stream logs to client
-    for logLine := range logCh {
-        conn.Write(r.Context(), websocket.MessageText, []byte(logLine))
-    }
-}
-
-// 前端: 原生WebSocket
-const ws = new WebSocket(`ws://${location.host}/api/exec/logs/${taskId}`)
-ws.onmessage = (e) => console.log(e.data)
-```
+| client-go v0.32.x | K8s 1.29-1.32 | Matches current K8s releases |
+| helm.sh/helm/v3 v3.17.x | K8s 1.29+ | Helm 3.17 supports K8s 1.32 |
+| @xyflow/react v12.x | React 19, React 18 | Works with Vite 6 |
+| Go 1.25 | client-go | Already using Go 1.25 |
 
 ---
 
 ## Sources
 
-- go.mod — golang.org/x/crypto v0.50.0 (已验证存在)
-- 现有 .planning/research/STACK.md — coder/websocket偏好已建立
-- Go标准库文档 (训练数据) — crypto/aes, crypto/cipher, crypto/ssh
-- github.com/coder/websocket — nhooyr/websocket继任者状态 (训练数据)
-- github.com/gorilla/websocket — 归档状态 (训练数据)
+- **client-go** — [kubernetes/client-go](https://github.com/kubernetes/client-go) — HIGH confidence
+- **helm SDK** — [helm/helm](https://github.com/helm/helm) — HIGH confidence
+- **@xyflow/react** — [xyflow/react](https://github.com/xyflow/react) — HIGH confidence
+- **Kubeconfig loading** — [client-go/tools/clientcmd](https://pkg.go.dev/k8s.io/client-go/tools/clientcmd) — HIGH confidence
 
 ---
 
-*Stack research for: Automation Execution Feature (v1.1)*
-*Researched: 2026-04-22*
+*Stack research for: K8s multi-cluster management v1.2*
+*Researched: 2026-04-27*

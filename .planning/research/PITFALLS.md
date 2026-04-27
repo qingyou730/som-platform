@@ -1,7 +1,7 @@
 # Pitfalls Research: SOM-Platform
 
 **Domain:** 公司级运维自动化统一入口平台
-**Researched:** 2026-04-21 (general), 2026-04-22 (SSH/script execution)
+**Researched:** 2026-04-21 (general), 2026-04-22 (SSH/script execution), 2026-04-27 (K8s multi-cluster)
 **Confidence:** MEDIUM
 
 ## Critical Pitfalls
@@ -248,29 +248,236 @@ Phase 5 (Integration) - Audit log sanitization and credential redaction
 
 ---
 
+## Critical Pitfalls: K8s Multi-Cluster Management (v1.2)
+
+### Pitfall 11: Kubeconfig Credential Storage Without Proper Encryption
+
+**What goes wrong:**
+Kubeconfig files containing client certificates or bearer tokens are stored in the database in plain text or with weak encryption. If the database is compromised, attackers gain direct cluster access with the stored privileges.
+
+**Why it happens:**
+- Treating kubeconfig as "just a config file" rather than sensitive credential material
+- Default GORM serialization stores the entire kubeconfig struct as JSON without encryption
+- Using base64 encoding instead of proper encryption
+
+**How to avoid:**
+1. Store only the minimal necessary credential data (certificate-authority-data, token, etc.) separately
+2. Encrypt sensitive fields using AES-256-GCM (same pattern as SSH credentials in v1.1)
+3. Never log or expose kubeconfig contents in error messages
+4. Implement credential rotation support from the start
+5. Store encryption key in Kubernetes Secret, not ConfigMap or source code
+
+**Warning signs:**
+- Kubeconfig stored as TEXT/VARCHAR without encryption in models
+- Error messages that include kubeconfig content
+- No separate encryption key management for cluster credentials
+- Same encryption key for all clusters
+
+**Phase to address:**
+Phase 1 (K8s Foundation) — Security cannot be retrofitted
+
+---
+
+### Pitfall 12: No Cluster Context Isolation Leading to Cross-Cluster Operations
+
+**What goes wrong:**
+A single client-go RESTConfig is reused across requests without proper context isolation. User A's request to list pods in namespace "default" accidentally targets User B's cluster because the global client was not reset.
+
+**Why it happens:**
+- client-go's `rest.Config` contains cluster, auth, and context information
+- Without explicit per-request context creation, concurrent requests share state
+- The `ClientConfigLoadingRules` merges multiple kubeconfig paths but doesn't automatically isolate per-request contexts
+
+**How to avoid:**
+1. Create a new client for each cluster connection using `clientcmd.RESTConfigFromKubeConfig()`
+2. Store the RESTConfig per-cluster in a thread-safe map with proper locking
+3. Never use package-level global variables for cluster clients
+4. Implement cluster context validation on each request
+
+```go
+// CORRECT: Per-request cluster client creation
+func getClusterClient(clusterID string) (*kubernetes.Clientset, error) {
+    kubeconfig := getStoredKubeconfig(clusterID) // from DB, decrypted
+    config, err := clientcmd.RESTConfigFromKubeConfig(kubeconfig)
+    if err != nil {
+        return nil, err
+    }
+    return kubernetes.NewForConfig(config)
+}
+```
+
+**Warning signs:**
+- Global `var clientset *kubernetes.Clientset`
+- Client initialization in `init()` functions
+- No clusterID parameter in cluster client getters
+- Concurrent requests affecting each other
+
+**Phase to address:**
+Phase 1 (K8s Foundation) — Core client management pattern
+
+---
+
+### Pitfall 13: Inadequate Rate Limiting and Token Bucket Exhaustion
+
+**What goes wrong:**
+Platform makes uncontrolled API calls to K8s API servers. Each list/watch request consumes API server rate limit tokens. When multiple users query simultaneously, the API server rejects requests, causing platform-wide failures.
+
+**Why it happens:**
+- K8s API server uses a token bucket rate limiter (default: 400 QPS burst 200)
+- Without client-side rate limiting, a single platform can saturate the API server's rate limiter
+- Not using `client-go` built-in rate limiting configuration
+
+**How to avoid:**
+1. Implement client-side rate limiting using golang.org/x/time/rate or equivalent
+2. Set `client-go` rate limiter via `rest.Config.QPS` and `rest.Config.Burst`
+3. Use informer caches for watch-heavy operations instead of direct API calls
+4. Implement request coalescing for concurrent identical list requests
+
+```go
+config.QPS = 50  // Below default 400, safe for shared clusters
+config.Burst = 100
+```
+
+**Warning signs:**
+- "Too many requests" errors from K8s API
+- Random timeouts when querying clusters
+- Prometheus metrics showing request spikes
+- API server 429 errors in logs
+
+**Phase to address:**
+Phase 1 or 2 — Foundation before scaling
+
+---
+
+### Pitfall 14: Skipping API Group Version Validation
+
+**What goes wrong:**
+Platform assumes all K8s clusters have the same API versions (e.g., `apps/v1` for Deployments). When interacting with older clusters (1.16, 1.18), the API calls fail because `apps/v1` wasn't available until 1.16.
+
+**Why it happens:**
+- Developers test against modern K8s versions (1.27+) but production environments include older versions
+- client-go returns errors without automatic fallback
+- No API discovery logic implemented
+
+**How to avoid:**
+1. Use dynamic client for discovery-first API calls
+2. Check API availability before calling specific API groups
+3. Test against multiple K8s versions (1.22, 1.25, 1.28 minimum)
+4. Implement graceful degradation when APIs are unavailable
+
+```go
+// DISCOVERY: Check API availability before calling
+groups, err := discoveryClient.ServerGroups()
+if err != nil {
+    return err
+}
+// Check if "apps" group exists with "v1" version
+```
+
+**Warning signs:**
+- Only testing against latest K8s version
+- Hardcoded API versions in code
+- No API discovery logic
+- Failures on older cluster versions
+
+**Phase to address:**
+Phase 1 (K8s Foundation) — Compatibility layer in foundation
+
+---
+
+### Pitfall 15: Watch Connection Leaks from Informers
+
+**What goes wrong:**
+Informer watches are not properly stopped when cluster connections drop or are removed. File descriptors accumulate, eventually exhausting system limits and crashing the platform.
+
+**Why it happens:**
+- K8s informers maintain persistent watch connections
+- When a cluster is deleted or network partition occurs, the informer stop channel must be explicitly closed
+- If not, goroutines leak and connections remain open
+
+**How to avoid:**
+1. Track all informer stop channels per cluster
+2. Implement graceful shutdown that closes all informers
+3. Use `informerFactory.Stop <- struct{}{}` explicitly
+4. Add periodic health check that validates informer connectivity
+
+```go
+type ClusterController struct {
+    informers map[string]informerFactoryWrapper
+    mu        sync.RWMutex
+}
+
+func (c *ClusterController) RemoveCluster(clusterID string) error {
+    c.mu.Lock()
+    defer c.mu.Unlock()
+    if informer, ok := c.informers[clusterID]; ok {
+        close(informer.stopCh)
+        delete(c.informers, clusterID)
+    }
+    return nil
+}
+```
+
+**Warning signs:**
+- Goroutine count increasing over time
+- File descriptor count (`lsof | grep -c kube`) growing
+- Memory growth without corresponding workload
+- Informer watch connections not closing
+
+**Phase to address:**
+Phase 2 (K8s Service Layer) — Resource management layer
+
+---
+
+### Pitfall 16: YAML Apply Without Validation Leading to Production Disruption
+
+**What goes wrong:**
+Direct YAML apply without dry-run validation causes immediate cluster changes. Typos or incorrect resource specifications instantly affect production workloads.
+
+**Why it happens:**
+- Skipping server-side dry-run validation
+- No diff shown before apply
+- No namespace/resource type confirmation
+
+**How to avoid:**
+1. Always do server-side dry-run (`--dry-run=server`) before actual apply
+2. Show diff between current and new YAML before apply
+3. Implement explicit confirmation for destructive operations (delete, scale to 0)
+4. Track all apply operations in audit log
+
+**Warning signs:**
+- No dry-run in apply workflow
+- Immediate changes visible in cluster without preview
+- No confirmation dialog for production clusters
+
+**Phase to address:**
+Phase 1 (K8s Foundation) — Safety mechanisms
+
+---
+
 ## Moderate Pitfalls
 
-### Pitfall 11: 资产数据陈旧
+### Pitfall 17: 资产数据陈旧
 **Prevention:** 优先从K8s API自动同步，提供"数据新鲜度"指标
 **Phase:** Phase 3
 
-### Pitfall 12: 企微审批对接隐含复杂度
+### Pitfall 18: 企微审批对接隐含复杂度
 **Prevention:** 预留2-3周专门时间，设计审批状态机，处理回调幂等性
 **Phase:** Phase 2
 
-### Pitfall 13: 前端状态管理混乱
+### Pitfall 19: 前端状态管理混乱
 **Prevention:** React Query统一数据获取，WebSocket和REST数据统一管理
 **Phase:** Phase 1
 
-### Pitfall 14: API响应格式不一致
+### Pitfall 20: API响应格式不一致
 **Prevention:** 第一个API就强制 `{code, message, data}` 格式
 **Phase:** Phase 1
 
-### Pitfall 15: 没有审计日志
+### Pitfall 21: 没有审计日志
 **Prevention:** Phase 1 创建审计日志表，中间件自动记录所有写操作
 **Phase:** Phase 1
 
-### Pitfall 16: 配置管理与环境差异
+### Pitfall 22: 配置管理与环境差异
 **Prevention:** 外部服务地址通过配置文件/环境变量管理
 **Phase:** Phase 1
 
@@ -288,16 +495,43 @@ Phase 5 (Integration) - Audit log sanitization and credential redaction
 
 ---
 
+## Technical Debt Patterns (K8s Multi-Cluster)
+
+| Shortcut | Immediate Benefit | Long-term Cost | When Acceptable |
+|----------|-------------------|----------------|-----------------|
+| Store kubeconfig as base64 | Fast implementation | Full cluster compromise if DB leaked | Never |
+| Single global client per cluster | Simple code | Cross-request contamination | Never |
+| Skip API discovery, use latest API | Works on dev cluster | Fails on prod older clusters | Never |
+| No rate limiting on K8s API calls | Fast responses | Rate limit saturation | MVP only, must fix before production |
+| Reuse HTTP transport between clusters | Memory savings | Connection pooling issues, credential bleed | Never |
+| One service account token per cluster | Simple auth | No per-namespace granularity | MVP only |
+
+---
+
 ## Integration Gotchas (SSH/Script)
 
 | Integration | Common Mistake | Correct Approach |
-|-------------|----------------|------------------|
+|-------------|----------------|-----------------|
 | SSH | Reusing connections without checking if alive | Test connection health before reuse |
 | SSH | Not handling host key changes | Store known_hosts, warn on changes |
 | SSH | Parallel executions exhausting connection pool | Semaphore pattern for max parallelism |
 | WebSocket | Client reconnect creates duplicate subscriptions | Deduplicate by execution ID |
 | WebSocket | Sending large logs overwhelming client | Buffer and chunk, virtual scroll client-side |
 | Database | Storing large script output in TEXT column | Use MEDIUMTEXT/LONGTEXT |
+
+---
+
+## Integration Gotchas (K8s Multi-Cluster)
+
+| Integration | Common Mistake | Correct Approach |
+|-------------|----------------|------------------|
+| **Kubeconfig Upload** | Accepting full kubeconfig without validation | Parse and re-encode to prevent malicious embedded scripts |
+| **RBAC** | Mirroring platform RBAC to K8s RBAC 1:1 | K8s RBAC is additive; start with minimal view-only permissions |
+| **Namespace Listing** | Not handling cluster-scoped vs namespace-scoped resources differently | Use `metav1.APIResource` to determine scope |
+| **YAML Apply** | Using `kubectl apply` equivalent without dry-run | Implement server-side dry-run validation before apply |
+| **Helm Integration** | Not tracking Helm release ownership across clusters | Store release history per cluster in DB |
+| **Cluster Health** | Single health check ping = healthy | Check multiple components: API server, etcd, node count |
+| **Token Expiry** | Not monitoring certificate/token expiration | Implement 30-day warning before expiration |
 
 ---
 
@@ -309,6 +543,17 @@ Phase 5 (Integration) - Audit log sanitization and credential redaction
 | WebSocket log streaming without buffering | 1000 logs/sec overwhelms client | Batch send every 100ms | Fast-executing scripts |
 | No execution timeout | Hung scripts consuming resources | Max execution time per script type | Scripts >5 min |
 | Synchronous log write to DB | DB write blocks execution | Async write to buffer | High-frequency log output |
+
+---
+
+## Performance Traps (K8s Multi-Cluster)
+
+| Trap | Symptoms | Prevention | When It Breaks |
+|------|----------|------------|----------------|
+| **Informer without resource limits** | Memory grows with cluster size | Set `DefaultSharedInformerFactory`'s resync period, limit concurrent watches | 5+ clusters with 100+ namespaces each |
+| **No pagination on list calls** | API timeout on large namespaces | Always use `ListOptions.Limit` and continue tokens | Namespaces with 1000+ pods |
+| **Synchronous YAML validation** | API calls block HTTP handlers | Move validation to background queue | 10+ concurrent deploys |
+| **No caching for read operations** | Redundant API server calls | Use informer caches for reads, direct API for writes | 20+ concurrent users per cluster |
 
 ---
 
@@ -325,6 +570,19 @@ Phase 5 (Integration) - Audit log sanitization and credential redaction
 
 ---
 
+## Security Mistakes (K8s Multi-Cluster)
+
+| Mistake | Risk | Prevention |
+|---------|------|------------|
+| **Storing tokens in plain text** | Cluster compromise if DB leaked | AES-256-GCM encryption like SSH credentials |
+| **No namespace isolation** | User A sees User B's workloads in same cluster | Implement K8s RBAC binding per platform user |
+| **Kubeconfig with exec credentials** | Exec plugins may not work in platform context | Convert exec credentials to long-lived tokens during import |
+| **No audit logging for K8s operations** | No visibility into who did what | Log all K8s API calls with user attribution |
+| **Assuming cluster admin = platform admin** | Elevated privileges propagate incorrectly | Map platform roles to specific K8s RBAC roles, never cluster-admin |
+| **Insecure TLS configuration for in-cluster traffic** | MITM within cluster | Always verify TLS, never skip server verification |
+
+---
+
 ## "Looks Done But Isn't" Checklist
 
 - [ ] **SSH Credentials:** Store method verified as encryption (not hashing), master key in K8s Secret
@@ -335,6 +593,14 @@ Phase 5 (Integration) - Audit log sanitization and credential redaction
 - [ ] **Credential Redaction:** Audit logs reviewed for credential exposure
 - [ ] **Execution Timeout:** All script types have max duration, orphan process cleanup verified
 - [ ] **RBAC Enforcement:** Non-admin cannot call execution endpoints
+
+**K8s Multi-Cluster Checklist:**
+- [ ] **Cluster Import:** Often missing certificate validation — verify with `openssl x509 -in ca.crt -text` after upload
+- [ ] **YAML Apply:** Often missing dry-run validation — verify apply succeeds in dry-run before actual apply
+- [ ] **RBAC Mapping:** Often incomplete — verify every platform role maps to actual K8s ClusterRole/Role
+- [ ] **Helm Support:** Often missing release state tracking — verify release status matches `helm list -A`
+- [ ] **Multi-cluster Watch:** Often not properly stopped — verify goroutine cleanup with `runtime.NumGoroutine()` leak check
+- [ ] **Kubeconfig Encryption:** Verify encrypted fields stored, not base64 plain text
 
 ---
 
@@ -355,6 +621,12 @@ Phase 5 (Integration) - Audit log sanitization and credential redaction
 | Phase 3 | Script execution timeout | Max duration per script type |
 | Phase 5 | WebSocket cleanup | Ping/pong heartbeat, connection metrics |
 | Phase 5 | Credential redaction | Log sanitization before storage |
+| **K8s Phase 1** | Kubeconfig encryption | AES-256-GCM, key from K8s Secret |
+| **K8s Phase 1** | Context isolation | Per-request client creation, no globals |
+| **K8s Phase 1** | API version discovery | Dynamic client discovery before API calls |
+| **K8s Phase 1** | Rate limiting | Set QPS/Burst on REST config |
+| **K8s Phase 2** | Informer cleanup | Track and close stop channels per cluster |
+| **K8s Phase 2** | YAML apply safety | Dry-run server before apply, show diff |
 
 ---
 
@@ -373,6 +645,22 @@ Phase 5 (Integration) - Audit log sanitization and credential redaction
 
 ---
 
+## Pitfall-to-Phase Mapping (K8s Multi-Cluster)
+
+| Pitfall | Prevention Phase | Verification |
+|---------|------------------|--------------|
+| Kubeconfig encryption | Phase 1 (K8s Foundation) | Verify encrypted storage in DB, penetration test |
+| Context isolation | Phase 1 (K8s Foundation) | Concurrent request testing with cluster switching |
+| Rate limiting | Phase 1 or 2 | Load test with multiple concurrent users |
+| API version validation | Phase 1 (K8s Foundation) | Test against minimum supported K8s version |
+| Informer cleanup | Phase 2 (K8s Service Layer) | Long-running test with cluster add/remove cycles |
+| RBAC mapping | Phase 1 (K8s Foundation) | Manual testing with different platform roles |
+| YAML apply safety | Phase 1 (K8s Foundation) | Verify dry-run before apply workflow |
+| Helm release tracking | Phase 2 or 3 | Verify helm list output matches platform state |
+| Operation audit logging | Phase 2 | Query audit logs after K8s operations |
+
+---
+
 ## Recovery Strategies
 
 | Pitfall | Recovery Cost | Recovery Steps |
@@ -381,6 +669,10 @@ Phase 5 (Integration) - Audit log sanitization and credential redaction
 | Credential exposure in logs | HIGH | Rotate exposed credentials, audit log redaction |
 | WebSocket memory leak | MEDIUM | Deploy fix with connection metrics, restart affected pods |
 | Script injection exploit | CRITICAL | Disable execution API, security incident response |
+| K8s kubeconfig leak | CRITICAL | Rotate all cluster credentials, audit access logs |
+| Cross-cluster contamination | HIGH | Restart platform pods, implement request isolation |
+| Informer connection leak | MEDIUM | Restart platform, implement proper cleanup |
+| Rate limit saturation | LOW | Implement client-side throttling, wait for recovery |
 
 ---
 
@@ -391,8 +683,15 @@ Phase 5 (Integration) - Audit log sanitization and credential redaction
 - Kubernetes Secrets management best practices
 - Industry post-mortems: SSH credential exposure incidents
 - This project's existing patterns in `services/sse_service.go` and `middleware/audit.go`
+- [client-go ClientConfigLoadingRules](https://github.com/kubernetes/client-go/blob/master/tools/clientcmd/loader.go) — Kubeconfig loading internals
+- [client-go RESTConfigFromKubeConfig](https://github.com/kubernetes/client-go/blob/master/tools/clientcmd/client_config.go) — Per-request config creation pattern
+- [K8s API Group Versioning](https://kubernetes.io/docs/concepts/overview/kubernetes-api/) — API version availability
+- [K8s RBAC Documentation](https://kubernetes.io/docs/reference/access-authn-authz/rbac/) — RBAC patterns
+- [K8s Informers](https://github.com/kubernetes/client-go/blob/master/tools/cache/shared_informer.go) — Proper informer lifecycle management
+- [SIG Multicluster Charter](https://github.com/kubernetes/community/blob/master/sig-multicluster/README.md) — Multi-cluster best practices
 
 ---
 
 *Generated: 2026-04-21 (general platform pitfalls)*
 *Updated: 2026-04-22 (SSH/script execution pitfalls)*
+*Updated: 2026-04-27 (K8s multi-cluster management pitfalls)*

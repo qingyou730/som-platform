@@ -1,166 +1,156 @@
 # Project Research Summary
 
-**Project:** SOM-Platform (Smart Operations Management Platform)
-**Domain:** 运维自动化执行引擎 (Automation Execution Engine)
-**Researched:** 2026-04-22
+**Project:** SOM-Platform v1.2 K8s Multi-Cluster Management
+**Domain:** Kubernetes Multi-Cluster Management for Ops Platform
+**Researched:** 2026-04-27
 **Confidence:** MEDIUM
 
 ## Executive Summary
 
-SOM-Platform v1.1 adds automation execution capabilities, enabling SSH credential management, remote script execution, and real-time log streaming. The architecture follows existing MVC patterns while introducing async job execution, encrypted credential storage, and WebSocket-based log streaming.
+K8s multi-cluster management for SOM-Platform requires a dedicated cluster service layer that wraps `client-go` to handle multiple Kubernetes clusters via encrypted Kubeconfig storage. The platform differentiates itself as a lightweight web-based unified ops entry portal (not full platform like Rancher), integrating with existing SSH automation and monitoring capabilities. Expert implementation uses the **Cluster Registry pattern** with per-cluster `Clientset` instances, encrypted kubeconfig storage following SSH credential patterns, and client-side rate limiting to prevent API server saturation.
 
-**Key technical decisions:**
-- SSH: `golang.org/x/crypto/ssh` (v0.50.0 already in go.mod) + connection pooling
-- WebSocket: `github.com/coder/websocket` (nhooyr/websocket successor)
-- Encryption: AES-256-GCM (Go standard library) for SSH credential storage
-- Execution: Async with bounded goroutine worker pool + WebSocket log broadcasting
-
-**Critical risks to mitigate:**
-1. SSH credential exposure (must use AES-256-GCM, key in K8s Secret)
-2. Goroutine leaks from hung SSH sessions (must have timeout + context cancellation)
-3. WebSocket connection leaks (must handle disconnect + ping/pong heartbeat)
-4. Shell injection in script execution (must use interpreter allowlist, not `bash -c`)
+The recommended approach prioritizes table-stakes features (cluster connectivity, health overview, workload listing, container logs) before differentiators (topology visualization, YAML editor). Key risks include kubeconfig credential exposure (must encrypt from day one), cross-cluster context contamination (must use per-request client creation), and API version compatibility (must implement discovery-first pattern for older clusters).
 
 ## Key Findings
 
 ### Recommended Stack
 
-**Core technologies for SSH execution:**
+The K8s integration stack is well-established with official client-go libraries. Backend uses `k8s.io/client-go` v0.32.x for all Kubernetes API interactions, `helm.sh/helm/v3` v3.17.x for Helm release management, and `k8s.io/api` + `k8s.io/apimachinery` as required dependencies. Frontend visualization uses `@xyflow/react` v12.x for workload topology (best React graph library). Encryption follows existing SSH credential pattern with AES-256-GCM, storing encryption key in Kubernetes Secret.
 
-| Technology | Purpose | Why Recommended |
-|------------|---------|-----------------|
-| golang.org/x/crypto/ssh | SSH client | Go官方维护，v0.50.0已存在于go.mod，无需新增 |
-| github.com/coder/websocket | WebSocket服务端 | nhooyr/websocket继任者，活跃维护 |
-| crypto/aes (Go标准库) | AES-256-GCM加密 | 凭证加密，零依赖 |
-| crypto/rand (Go标准库) | 随机数生成 | IV/Nonce生成 |
-| github.com/google/uuid | UUID生成 | 任务ID，已存在v1.6.0 |
-
-**No new dependencies needed** for Go backend (WebSocket coder/websocket is the only addition). Frontend uses native WebSocket API with Zustand for state management.
+**Core technologies:**
+- **client-go v0.32.x**: Official Kubernetes Go SDK — required for all K8s interactions, supports typed/dynamic clients
+- **helm.sh/helm/v3 v3.17.x**: Native Go Helm library — preferred over helm exec for security and testability
+- **@xyflow/react v12.x**: Topology visualization — best React graph library for Pod topology diagrams
+- **AES-256-GCM encryption**: Kubeconfig storage — same pattern as SSH credentials, master key in K8s Secret
 
 ### Expected Features
 
 **Must have (table stakes):**
-- SSH credential CRUD (password + private key)
-- Credential encryption with AES-256-GCM
-- Host-credential association + connection test
-- Script CRUD with multi-interpreter support (bash/python)
-- Serial execution with status tracking
-- Execution history query
+- **Cluster Connectivity** — kubeconfig upload, secure storage, connection test per cluster
+- **Cluster Health Overview** — node count, pod status summary, namespace count per cluster
+- **Workload Listing** — list pods, deployments, services, configmaps per cluster/namespace
+- **Resource Detail View** — container status, events, labels, annotations for single resource
+- **Container Logs** — view logs for specific pod/container (streaming or refresh-based)
 
 **Should have (competitive):**
-- WebSocket real-time log streaming
-- Parallel execution with worker pool
-- Execution cancellation
-- Credential grouping and audit
-- Connection pool management
+- **Multi-Cluster Aggregated View** — unified dashboard showing resources across all clusters
+- **HPA Management** — view and adjust HorizontalPodAutoscaler configurations
+- **Resource Events Timeline** — chronological view of deployment events, errors, restarts
 
 **Defer (v2+):**
-- Script version control
-- Script parameters/templating
-- Execution approval workflow
-- LDAP credential sync
+- **Topology Visualization** — high complexity, valuable for ops teams managing complex microservices
+- **YAML Editor with Validation** — high complexity, valuable for GitOps workflows
+- **Helm Release Management** — valuable but requires Helm expertise; add when chart management is pain point
+- **YAML Apply with Diff Preview** — depends on YAML Editor, adds significant dry-run infrastructure
 
 ### Architecture Approach
 
-Four new data models: `SSHCredential`, `SSHHost`, `Script`, `Execution`. Follows existing MVC pattern with services in `services/`, models in `models/`, routes in `routes/`. Three new `pkg/` packages isolate complexity:
-- `pkg/ssh/`: SSH client wrapper + executor with connection pool
-- `pkg/crypto/`: AES-256-GCM encryption helpers
-- `pkg/ws/`: ExecutionHub for WebSocket log broadcasting
+The architecture follows existing MVC patterns with `models/` for cluster metadata, `services/` for client-go RESTConfig management and cluster operations, `controllers/` for HTTP handlers, and `routes/` for registration. A **ClusterRegistry** singleton manages thread-safe in-memory mapping of cluster IDs to `Clientset` instances. Kubeconfig storage uses AES-256-GCM encryption (same as SSH credentials). Frontend integrates as new `/kubernetes` section with global cluster context selector.
 
-**Execution flow:**
-1. POST /api/v1/executions -> returns 202 + execId
-2. Background goroutine picks up job from queue
-3. SSHExecutor decrypts credential, dials host, runs script
-4. Logs stream via Redis Pub/Sub -> ExecutionHub -> WebSocket -> browser
-5. ExecutionRecord updated on completion
+**Major components:**
+1. **ClusterRegistry** (`services/cluster_registry.go`) — Thread-safe per-cluster Clientset cache, lazy initialization
+2. **WorkloadService** (`services/workload_service.go`) — Stateless Pod/Deployment/Service/ConfigMap/HPA operations
+3. **K8sController** (`controllers/k8s_controller.go`) — HTTP handlers, follows existing handler signature pattern
+4. **Kubeconfig encryption** (`pkg/crypto/aes.go`) — Reused from SSH credential pattern
 
 ### Critical Pitfalls
 
-1. **SSH credential encryption using reversible scheme with static key** — Must use AES-256-GCM, key from K8s Secret, implement envelope encryption (encrypt credential with data key, encrypt data key with master key)
+1. **Kubeconfig Credential Storage Without Encryption** — Kubeconfigs contain bearer tokens/certs; storing plain text = full cluster compromise if DB leaked. Prevention: AES-256-GCM encryption, key from K8s Secret, never log kubeconfig content.
 
-2. **SSH goroutine leak from hung connections** — Always set `Timeout` on SSH client, use context with deadline, close client/session in defer immediately, implement connection pool with max limits
+2. **No Cluster Context Isolation** — Single global Clientset shared across requests causes cross-cluster contamination. Prevention: Per-request client creation via `clientcmd.RESTConfigFromKubeConfig()`, no package-level global variables.
 
-3. **WebSocket connection leak on disconnect** — Handle HTTP context cancellation, implement ping/pong heartbeat every 30s, track all active executions per connection for cleanup
+3. **Inadequate Rate Limiting** — Uncontrolled API calls saturate K8s API server token bucket (default 400 QPS). Prevention: Set `rest.Config.QPS=50` and `Burst=100`, implement client-side rate limiting.
 
-4. **Shell injection in script execution** — Never use `bash -c` with user script content, use interpreter allowlist (bash/sh/python3), validate content before storage
+4. **Skipping API Group Version Validation** — Hardcoded API versions fail on older clusters (e.g., `apps/v1` unavailable before K8s 1.16). Prevention: Dynamic client discovery before API calls, graceful degradation.
 
-5. **Credential exposure in audit logs** — Implement output sanitization before logging, truncate execution logs, separate audit log (metadata only) from execution log (sanitized output)
+5. **YAML Apply Without Dry-Run** — Direct apply causes immediate production disruption. Prevention: Always server-side dry-run (`--dry-run=server`) before actual apply, show diff, implement explicit confirmation for destructive operations.
 
 ## Implications for Roadmap
 
 Based on research, suggested phase structure:
 
-### Phase 1: Data Models & Encryption Foundation
-**Rationale:** All other components depend on credential encryption. Must establish secure storage pattern before any execution functionality.
-**Delivers:** 4 new GORM models + AES-256-GCM encryption in pkg/crypto/
-**Addresses:** Credential encryption, script storage, host model
-**Avoids:** Pitfall #1 (credential encryption)
+### Phase 1: Data Models and Kubeconfig Foundation
+**Rationale:** Security cannot be retrofitted. Cluster connectivity is foundational to all other features.
+**Delivers:** K8sCluster model with encrypted kubeconfig, ClusterRegistry, ClusterService CRUD, health check endpoint
+**Addresses:** Cluster Connectivity, Cluster Health Overview, Pitfall 11 (kubeconfig encryption), Pitfall 12 (context isolation), Pitfall 16 (YAML apply safety)
+**Avoids:** Encoding kubeconfig as base64, global Clientset, no dry-run validation
 
-### Phase 2: Service Layer & SSH Client
-**Rationale:** CRUD operations and SSH connectivity testing are prerequisites for execution engine.
-**Delivers:** CredentialService, SSHHostService, ScriptService + pkg/ssh/client.go
-**Avoids:** Pitfall #2 (goroutine leak via timeout configuration)
+### Phase 2: Workload Service Layer
+**Rationale:** Core daily operations depend on Pod/Deployment/Service listing. Must implement informer cleanup from start.
+**Delivers:** WorkloadService with Pod/Deployment/Service/ConfigMap/HPA operations, namespace filtering, container logs
+**Addresses:** Workload Listing, Resource Detail View, Container Logs, Pitfall 13 (rate limiting), Pitfall 14 (API version validation), Pitfall 15 (informer cleanup)
+**Implements:** Per-cluster Clientset via ClusterRegistry, typed clients for known resources
 
-### Phase 3: Execution Engine & WebSocket
-**Rationale:** Core value delivery - async execution with real-time logs. Must have solid foundation first.
-**Delivers:** ExecutionService (worker pool), ExecutionHub (WebSocket), execution controller
-**Avoids:** Pitfall #3 (WebSocket cleanup), Pitfall #4 (shell injection via interpreter allowlist)
+### Phase 3: YAML Operations and Frontend Foundation
+**Rationale:** YAML editing is high-complexity differentiator; frontend integration requires API contracts first.
+**Delivers:** YAML apply with dry-run, YAML validation endpoint, frontend cluster selector component, workload list pages
+**Addresses:** Namespace Filtering, Search/Filter Resources (partial)
+**Uses:** Dynamic client for unstructured YAML apply, @xyflow/react for future topology
 
-### Phase 4: Frontend & Integration
-**Rationale:** UI integration and end-to-end testing.
-**Delivers:** React pages, TanStack Query hooks, WebSocket client, Zustand store
-**Avoids:** Pitfall #5 (credential exposure via frontend logs)
+### Phase 4: Helm Integration
+**Rationale:** Helm management valuable but not table-stakes; depends on core cluster operations working.
+**Delivers:** HelmService, release list/upgrade/rollback, Helm release tracking per cluster
+**Addresses:** Helm Release Management (P3 defer)
+**Uses:** helm.sh/helm/v3 SDK
+
+### Phase 5: Advanced Features and Frontend Polish
+**Rationale:** Topology visualization and advanced features depend on solid workload foundation.
+**Delivers:** WorkloadTopology component, multi-cluster aggregated view, HPA management, events timeline
+**Addresses:** Topology Visualization, Multi-Cluster Aggregated View, HPA Management, Resource Events Timeline
 
 ### Phase Ordering Rationale
 
-- **Models before services**: Encryption logic needed by credential service
-- **Services before execution**: Can't execute without hosts and scripts
-- **Execution before frontend**: Backend API must exist first
-- **Each phase builds on previous**: No shortcuts possible
+- **Cluster foundation before workload operations** — Cluster connectivity is dependency for all K8s operations; security patterns must be established first
+- **Workload service before YAML/Helm** — Core CRUD operations must work before advanced management features
+- **Backend before frontend** — API contracts defined in backend phases guide frontend implementation
+- **Pitfall prevention in Phase 1** — Encryption, context isolation, rate limiting, API discovery all addressed in foundation
 
 ### Research Flags
 
 Phases likely needing deeper research during planning:
-- **Phase 3 (Execution Engine):** Complex async patterns, may need research-phase for WebSocket scaling (Redis Pub/Sub vs direct broadcast)
-- **Phase 4 (Frontend):** TanStack Query + WebSocket integration patterns need verification
+- **Phase 1 (Kubeconfig Foundation):** Kubeconfig parsing edge cases (exec credentials, multiple contexts), key rotation strategy
+- **Phase 2 (Workload Service):** Pagination strategy for large namespaces, informer resync period tuning
+- **Phase 4 (Helm Integration):** Embedded Helm SDK vs CLI proxy decision, Helm release ownership tracking
 
 Phases with standard patterns (skip research-phase):
-- **Phase 1:** GORM AutoMigrate patterns already established in project
-- **Phase 2:** CRUD service patterns from existing services/auth_service.go
+- **Phase 2 (Workload Service):** client-go typed client patterns are well-documented
+- **Phase 3 (YAML Operations):** Kubernetes dry-run is standard kubectl pattern
 
 ## Confidence Assessment
 
 | Area | Confidence | Notes |
 |------|------------|-------|
-| Stack | HIGH | golang.org/x/crypto v0.50.0 verified in go.mod, coder/websocket clear successor |
-| Features | MEDIUM | Based on industry standards (Ansible/Rundeck), not library-specific docs |
-| Architecture | MEDIUM | Follows existing project patterns, verified via codebase conventions |
-| Pitfalls | MEDIUM | Based on training data and Go standard library docs, needs implementation verification |
+| Stack | HIGH | client-go, Helm SDK, @xyflow/react all official/maintained libraries with clear documentation |
+| Features | MEDIUM | Based on competitor analysis and K8s best practices; web verification blocked |
+| Architecture | MEDIUM | client-go patterns well-understood; multi-cluster registry pattern requires validation |
+| Pitfalls | MEDIUM-HIGH | Based on SSH credential patterns already implemented in project; K8s-specific pitfalls from training |
 
 **Overall confidence:** MEDIUM
 
 ### Gaps to Address
 
-- **Redis Pub/Sub vs direct broadcast for WebSocket scaling**: Need to decide during Phase 3 based on concurrent user requirements
-- **K8s Secret vs config for encryption key**: Needs coordination with deployment team
-- **具体的超时阈值和并发限制**: 需要根据实际负载测试确定 (建议 Phase 3 负载测试)
+- **Helm embedded vs CLI proxy**: Need to decide between embedding `helm.sh/helm/v3` SDK or proxying to `helm` binary. Embedded is cleaner but adds complexity.
+- **Cross-cluster search fan-out**: When user searches "pod X across all clusters," need timeout and aggregation strategy.
+- **Cluster credential rotation**: Kubeconfigs expire; mechanism to update without delete/re-add needed.
+- **Pod exec/terminal**: Real terminal inside pods (like `kubectl exec`) requires WebSocket proxy — out of scope for v1.2 but architecture should consider.
 
 ## Sources
 
 ### Primary (HIGH confidence)
-- go.mod — golang.org/x/crypto v0.50.0 验证存在
-- 项目现有 CLAUDE.md — coder/websocket 偏好已建立
-- Go 标准库文档 — crypto/aes, crypto/cipher, crypto/ssh
+- [kubernetes/client-go](https://github.com/kubernetes/client-go) — client-go library, Cluster Registry patterns
+- [helm/helm](https://github.com/helm/helm) — Helm Go SDK v3.17.x
+- [xyflow/react](https://github.com/xyflow/react) — @xyflow/react v12.x
 
 ### Secondary (MEDIUM confidence)
-- SSH 执行模式基于行业标准 (Ansible, Rundeck 模式)
-- WebSocket 实时日志基于常见 WebSocket 最佳实践
-- OWASP Command Injection Prevention guidelines
+- [STACK.md](./STACK.md) — Technology recommendations with version compatibility
+- [FEATURES.md](./FEATURES.md) — Feature landscape, MVP definition, competitor analysis
+- [ARCHITECTURE.md](./ARCHITECTURE.md) — Component responsibilities, data flow, API design
+- [PITFALLS.md](./PITFALLS.md) — K8s-specific pitfalls with phase mapping
 
 ### Tertiary (LOW confidence)
-- 具体库版本和API需在实现时验证
-- 性能参数 (超时阈值、并发限制) 需根据实际负载确定
+- Kubesphere/Rancher/Lens feature comparison — web verification blocked, based on training knowledge
+- API version availability across K8s 1.22-1.32 — needs testing against actual cluster versions
 
 ---
-*Research completed: 2026-04-22*
+*Research completed: 2026-04-27*
 *Ready for roadmap: yes*

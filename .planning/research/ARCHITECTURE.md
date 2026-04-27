@@ -1,475 +1,634 @@
-# Architecture Research: Automation Execution Engine
+# Architecture Research: K8s Multi-Cluster Management
 
-**Domain:** SSH Remote Execution + WebSocket Log Streaming
-**Researched:** 2026-04-22
-**Confidence:** MEDIUM (based on Go standard library patterns, verified via codebase conventions)
+**Domain:** Kubernetes Multi-Cluster Management Integration
+**Project:** SOM-Platform (Smart Operations Management Platform)
+**Researched:** 2026-04-27
+**Confidence:** MEDIUM (based on client-go patterns and K8s architecture principles; web search unavailable for verification)
+
+---
 
 ## Executive Summary
 
-v1.1 adds automation execution capabilities to SOM-Platform, enabling SSH credential management, remote script execution, and real-time log streaming via WebSocket. The architecture follows existing patterns (MVC, service layer, GORM models) while introducing new components for async job execution and encrypted credential storage.
+K8s multi-cluster management for SOM-Platform requires a **dedicated cluster service layer** that wraps `client-go` to handle multiple Kubernetes clusters via encrypted Kubeconfig storage. The architecture follows the existing MVC pattern: `models/` for cluster metadata, `services/` for client-go RESTConfig management and cluster operations, `controllers/` for HTTP handlers, and `routes/` for registration. Frontend integrates as a new sidebar section (`/kubernetes`) with cluster context selector and per-cluster workload management pages.
+
+**Key architectural decision:** Use a **cluster registry pattern** where each registered cluster has its own `client-go.Clientset` instance, instantiated on-demand from decrypted Kubeconfig. This avoids modifying the platform's own K8s deployment context and keeps cluster isolation clean.
+
+---
 
 ## System Overview
 
 ```
-┌─────────────────────────────────────────────────────────────────────────┐
-│                           Frontend (React)                                │
-├─────────────────────────────────────────────────────────────────────────┤
-│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐     │
-│  │ Credentials │  │  SSH Hosts  │  │   Scripts   │  │ Executions  │     │
-│  │    Page     │  │    Page     │  │    Page     │  │    Page     │     │
-│  └──────┬──────┘  └──────┬──────┘  └──────┬──────┘  └──────┬──────┘     │
-│         │                │                │                │             │
-│  ┌──────┴────────────────┴────────────────┴────────────────┴──────┐     │
-│  │                    TanStack Query / Zustand                     │     │
-│  └──────────────────────────────────────────────────────────────────┘     │
-│                                    │                                      │
-├────────────────────────────────────┼────────────────────────────────────┤
-│                           API Gateway (Gin)                              │
-│  ┌──────────────────────────────┐  │  ┌──────────────────────────────┐  │
-│  │  JWT Auth + Casbin RBAC      │  │  │  /api/v1/credentials         │  │
-│  │  Audit Log Middleware        │◄─┼──┤  /api/v1/ssh-hosts           │  │
-│  └──────────────────────────────┘  │  │  /api/v1/scripts             │  │
-│                                    │  │  /api/v1/executions          │  │
-│                                    │  │  /ws/execution/{id}          │  │
-├────────────────────────────────────┼────────────────────────────────────┤
-│                           Service Layer                                  │
-│  ┌──────────────┐  ┌──────────────┐  │  ┌────────────────────────────┐  │
-│  │ SSHCredential│  │   SSHHost   │  │  │    ExecutionService       │  │
-│  │   Service    │  │   Service   │  │  │  - async job management   │  │
-│  └──────┬───────┘  └──────┬───────┘  │  │  - WebSocket hub          │  │
-│         │                  │          │  └─────────────┬────────────┘  │
-│  ┌──────┴───────┐  ┌──────┴───────┐  │                │                │
-│  │  Credential  │  │   Host       │  │  ┌──────────────┴──────────────┐  │
-│  │   Model     │  │   Model      │  │  │      SSHExecutor            │  │
-│  └─────────────┘  └───────────────┘  │  │  - golang.org/x/crypto/ssh │  │
-│                                    │  └──────────────┬──────────────┘  │
-│  ┌──────────────┐  ┌──────────────┐  │                │                │
-│  │   Script     │  │  Execution    │  │                ▼                │
-│  │   Model      │  │   Record      │  │         ┌────────────┐          │
-│  └──────────────┘  └───────────────┘  │         │   Remote   │          │
-│                                        │         │   Hosts    │          │
-├────────────────────────────────────────┴──────────┴────────────┴─────────┤
-│                           Data Layer (MySQL 8.0)                          │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌─────────────┐ │
-│  │ credentials  │  │  ssh_hosts   │  │   scripts    │  │ executions  │ │
-│  └──────────────┘  └──────────────┘  └──────────────┘  └─────────────┘ │
-└─────────────────────────────────────────────────────────────────────────┘
-                                    │
-                                    ▼
-┌─────────────────────────────────────────────────────────────────────────┐
-│                     WebSocket Layer (coder/websocket)                    │
-│  ┌──────────────────────────────────────────────────────────────────┐   │
-│  │                     ExecutionHub                                 │   │
-│  │  - manages concurrent WebSocket connections                     │   │
-│  │  - routes execution logs to correct subscriber                 │   │
-│  └──────────────────────────────────────────────────────────────────┘   │
-│                                    ▲                                      │
-│                    ┌──────────────┴──────────────┐                      │
-│                    │   /ws/execution/{execID}    │                      │
-│                    └─────────────────────────────┘                      │
-└─────────────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────┐
+│                           Frontend (React)                            │
+├─────────────────────────────────────────────────────────────────────┤
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐              │
+│  │ClusterSelect │  │WorkloadPages │  │YAMLEditor   │              │
+│  │ContextSwitch│  │Pod/Deploy/Svc│  │ HelmRelease │              │
+│  └──────┬───────┘  └──────┬───────┘  └──────┬───────┘              │
+├─────────┴─────────────────┴─────────────────┴────────────────────────┤
+│                         API Layer (Gin)                               │
+├─────────────────────────────────────────────────────────────────────┤
+│  ┌──────────────────────────────────────────────────────────────┐   │
+│  │              K8sController (HTTP Handlers)                    │   │
+│  └──────────────────────────────────────────────────────────────┘   │
+├─────────────────────────────────────────────────────────────────────┤
+│                       Service Layer                                  │
+├──────────────┬──────────────────────┬───────────────────────────────┤
+│ ClusterSvc   │  WorkloadSvc         │  HelmSvc                      │
+│ - Registry   │  - Pod/Deploy/Svc    │  - List/Release               │
+│ - RESTConfig │  - ConfigMap/Secret  │  - Install/Upgrade            │
+│ - Health     │  - HPA               │  - Rollback                   │
+└──────┬───────┴──────────┬───────────┴───────────────┬──────────────┘
+       │                  │                          │
+├──────┴──────────────────┴──────────────────────────┴────────────────┤
+│                        Model Layer                                   │
+├─────────────────────────────────────────────────────────────────────┤
+│  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐      │
+│  │ K8sCluster      │  │ EncryptedSecret │  │ AuditLog        │      │
+│  │ (MySQL)         │  │ (Kubeconfig)   │  │ (K8s Ops)      │      │
+│  └─────────────────┘  └─────────────────┘  └─────────────────┘      │
+└─────────────────────────────────────────────────────────────────────┘
+       │
+       ▼
+┌─────────────────────────────────────────────────────────────────────┐
+│                    Kubernetes Clusters (External)                     │
+├─────────────────────────────────────────────────────────────────────┤
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐              │
+│  │ Cluster-A   │  │ Cluster-B   │  │ Cluster-C   │              │
+│  │ (Prod)      │  │ (Staging)   │  │ (Dev)       │              │
+│  └──────────────┘  └──────────────┘  └──────────────┘              │
+└─────────────────────────────────────────────────────────────────────┘
 ```
 
-## Component Responsibilities
+### Component Responsibilities
 
 | Component | Responsibility | Implementation |
 |-----------|----------------|----------------|
-| SSHCredentialService | CRUD for credentials, AES-256-GCM encryption/decryption | Service layer, key from config |
-| SSHHostService | CRUD for hosts, connection testing on save | Service layer, `ssh.Dial` to test |
-| ScriptService | CRUD for scripts, interpreter validation | Service layer, validates `#!/` interpreter |
-| ExecutionService | Job queue, goroutine pool management, orchestration | Service layer, bounded worker pool |
-| SSHExecutor | SSH connection, session creation, command execution | `golang.org/x/crypto/ssh` wrapper |
-| ExecutionHub | WebSocket connection lifecycle, log routing | `pkg/ws/hub.go`, channel-based |
-| WebSocketHandler | HTTP upgrade, JWT validation via query param | Gin route handler |
+| `models.K8sCluster` | Cluster metadata, encrypted Kubeconfig, status | MySQL model |
+| `services.ClusterRegistry` | In-memory map of clusterName -> `client-go.Clientset`, thread-safe | Singleton or scoped service |
+| `services.ClusterService` | CRUD for clusters, encryption/decryption, health checks | Wraps CredentialService pattern |
+| `services.WorkloadService` | Pod/Deployment/Service/ConfigMap/Secret/HPA operations | Per-cluster client-go calls |
+| `services.HelmService` | Helm release management (list, install, upgrade, rollback) | go-helm client |
+| `controllers.K8sController` | HTTP handlers for cluster and workload APIs | Standard Gin handlers |
+| `routes.RegisterK8sRoutes` | Route registration with JWT/Casbin middleware | Follows existing pattern |
+
+---
 
 ## Recommended Project Structure
 
 ```
-services/
-├── credential_service.go    # SSH credential CRUD + AES encryption
-├── ssh_host_service.go     # SSH host CRUD + connection test
-├── script_service.go       # Script CRUD + validation
-└── execution_service.go    # Job queue + orchestration
+som-platform/
+├── models/
+│   ├── k8s_cluster.go          # Cluster model (name, kubeconfig encrypted, annotations)
+│   └── init.go                 # AutoMigrate K8sCluster
+├── services/
+│   ├── cluster_registry.go     # Thread-safe cluster client registry
+│   ├── cluster_service.go      # Cluster CRUD + health checks
+│   ├── workload_service.go     # Pod/Deployment/Service/ConfigMap/HPA operations
+│   ├── helm_service.go         # Helm release management
+│   └── crypto/
+│       └── aes.go              # Already exists, reuse for kubeconfig
+├── controllers/
+│   └── k8s_controller.go       # HTTP handlers
+├── routes/
+│   ├── k8s.go                  # Route registration
+│   └── router.go               # Add k8s routes in Setup()
+└── pkg/
+    └── kube/                   # Kubernetes client utilities
+        ├── client.go           # RESTConfig builder from kubeconfig
+        └── types.go            # K8s resource types for API responses
 
-controllers/
-├── credential_controller.go   # HTTP handlers for credentials
-├── ssh_host_controller.go      # HTTP handlers for hosts
-├── script_controller.go       # HTTP handlers for scripts
-├── execution_controller.go    # HTTP handlers for executions
-└── ws_execution_controller.go # WebSocket handler for logs
-
-models/
-├── credential.go    # SSHCredential model (encrypted fields)
-├── ssh_host.go      # SSHHost model
-├── script.go        # Script model
-└── execution.go     # ExecutionRecord model
-
-routes/
-├── execution_routes.go  # All execution-related routes
-└── router.go           # Existing, add execution routes here
-
-pkg/
-├── ssh/               # SSH utilities (new)
-│   ├── client.go      # SSH client wrapper with connection pool
-│   └── executor.go    # Command executor with log streaming
-├── crypto/            # Encryption utilities (new)
-│   └── encrypt.go     # AES-256-GCM helpers
-└── ws/                # WebSocket utilities (new)
-    └── hub.go         # ExecutionHub for log streaming
+frontend/src/
+├── pages/
+│   └── Kubernetes/
+│       ├── index.tsx           # Cluster overview dashboard
+│       ├── clusters/
+│       │   ├── ClusterListPage.tsx
+│       │   ├── ClusterDetailPage.tsx
+│       │   ├── ClusterForm.tsx          # Add/edit cluster modal
+│       │   └── components/
+│       │       └── KubeconfigUploader.tsx
+│       ├── workloads/
+│       │   ├── PodListPage.tsx
+│       │   ├── DeploymentListPage.tsx
+│       │   ├── ServiceListPage.tsx
+│       │   ├── ConfigMapListPage.tsx
+│       │   └── HPAForm.tsx
+│       ├── topology/
+│       │   └── WorkloadTopology.tsx      # Pod relationship visualization
+│       └── releases/
+│           ├── HelmReleasesPage.tsx
+│           └── HelmReleaseDetail.tsx
+├── components/
+│   └── kubernetes/
+│       ├── ClusterSelector.tsx  # Context switcher (like kubectl ctx)
+│       ├── YamlEditor.tsx      # Monaco-based YAML editor
+│       └── ResourceTable.tsx   # Generic K8s resource table
+├── api/
+│   └── kubernetes.ts           # K8s API client methods
+├── hooks/
+│   ├── useKubernetes.ts         # Cluster list + context
+│   ├── useWorkloads.ts         # Pod/Deployment data hooks
+│   └── useHelm.ts              # Helm releases hook
+└── stores/
+    └── kubernetesStore.ts       # Zustand store for current cluster context
 ```
 
 ### Structure Rationale
 
-- **services/**: Follows existing pattern (`services/auth_service.go`)
-- **pkg/ssh/**: Isolates `golang.org/x/crypto/ssh` complexity from business logic
-- **pkg/crypto/**: Centralized encryption, follows DRY
-- **pkg/ws/**: WebSocket hub mirrors `services/sse_service.go` patterns
-- **models/**: GORM patterns from `models/server.go`
+- **`services/cluster_registry.go`:** Central registry for `Clientset` instances. Thread-safe with `sync.RWMutex`. Enables lazy initialization and caching of cluster clients.
+- **`services/workload_service.go`:** Stateless service that accepts cluster context. Follows existing service pattern (like `credential_svc.go`) but operates on remote K8s APIs.
+- **`models/k8s_cluster.go`:** Stores cluster metadata + encrypted Kubeconfig. Kubeconfig encryption follows the same AES-256-GCM pattern as SSH credentials.
+- **`frontend/pages/Kubernetes/`:** Isolated section under `/kubernetes` prefix, separate from `/operations` (SSH automation). Clear separation of concerns.
+- **`frontend/components/kubernetes/ClusterSelector.tsx`:** Global context switcher (like kubectl context). Zustand store persists selected cluster across page navigations.
 
-## New Models
+---
 
-### Credential Model
+## New Components vs Modified Components
 
-```go
-// models/credential.go
-type SSHCredential struct {
-    ID           uint           `gorm:"primaryKey" json:"id"`
-    Name         string         `gorm:"type:varchar(100);not null" json:"name"`
-    Type         string         `gorm:"type:enum('password','private_key');not null" json:"type"`
-    EncryptedData []byte        `gorm:"type:blob;not null" json:"-"` // AES-256-GCM encrypted
-    PublicData   string         `gorm:"type:varchar(255)" json:"publicData,omitempty"` // username or public key fingerprint
-    UserID       uint           `gorm:"not null;index" json:"userId"`
-    CreatedAt    time.Time      `json:"createdAt"`
-    UpdatedAt    time.Time      `json:"updatedAt"`
-    DeletedAt    gorm.DeletedAt `gorm:"index" json:"-"`
-}
-```
+### New Components (v1.2)
 
-### SSH Host Model
+| Component | File | Purpose |
+|-----------|------|---------|
+| K8sCluster model | `models/k8s_cluster.go` | Cluster metadata + encrypted kubeconfig |
+| ClusterRegistry | `services/cluster_registry.go` | Thread-safe Clientset cache |
+| ClusterService | `services/cluster_service.go` | Cluster CRUD + health checks |
+| WorkloadService | `services/workload_service.go` | Pod/Deployment/Service/ConfigMap/HPA |
+| HelmService | `services/helm_service.go` | Helm release management |
+| KubeClient utility | `pkg/kube/client.go` | RESTConfig from kubeconfig |
+| K8sController | `controllers/k8s_controller.go` | HTTP handlers |
+| K8s routes | `routes/k8s.go` | Route registration |
+| Frontend pages | `pages/Kubernetes/*` | K8s management UI |
+| Frontend API | `api/kubernetes.ts` | K8s API client |
+| Kubernetes store | `stores/kubernetesStore.ts` | Cluster context state |
 
-```go
-// models/ssh_host.go
-type SSHHost struct {
-    ID            uint           `gorm:"primaryKey" json:"id"`
-    Name          string         `gorm:"type:varchar(100);not null" json:"name"`
-    Host          string         `gorm:"type:varchar(255);not null" json:"host"`
-    Port          int            `gorm:"default:22" json:"port"`
-    CredentialID  uint           `gorm:"not null" json:"credentialId"`
-    Credential    SSHCredential  `gorm:"foreignKey:CredentialID" json:"-"`
-    Tags          StringArray    `gorm:"type:json" json:"tags"`
-    LastTestedAt  *time.Time     `json:"lastTestedAt"`
-    LastTestResult string        `gorm:"type:enum('success','failed','untested');default:'untested'" json:"lastTestResult"`
-    CreatedAt     time.Time      `json:"createdAt"`
-    UpdatedAt     time.Time      `json:"updatedAt"`
-    DeletedAt     gorm.DeletedAt `gorm:"index" json:"-"`
-}
-```
+### Modified Components (v1.2)
 
-### Script Model
+| Component | Change |
+|-----------|--------|
+| `models/init.go` | Add `AutoMigrate(&K8sCluster{})` |
+| `routes/router.go` | Add `RegisterK8sRoutes(v1, k8sCtrl, jwtMiddleware)` |
+| `middleware/casbin.go` | Add K8s cluster management RBAC policies |
+| `config/config.go` | Add `Kubernetes` config section (if needed) |
+| `frontend/App.tsx` | Add `/kubernetes` routes |
+| `layouts/MainLayout.tsx` | Add K8s sidebar section |
 
-```go
-// models/script.go
-type Script struct {
-    ID          uint           `gorm:"primaryKey" json:"id"`
-    Name        string         `gorm:"type:varchar(100);not null" json:"name"`
-    Description string         `gorm:"type:text" json:"description"`
-    Interpreter string         `gorm:"type:varchar(50);not null;default:'bash'" json:"interpreter"` // bash, python, powershell
-    Content     string         `gorm:"type:longtext;not null" json:"content"`
-    Parameters  StringArray    `gorm:"type:json" json:"parameters,omitempty"` // ["server_id", "action"]
-    UserID      uint           `gorm:"not null;index" json:"userId"`
-    CreatedAt   time.Time      `json:"createdAt"`
-    UpdatedAt   time.Time      `json:"updatedAt"`
-    DeletedAt   gorm.DeletedAt `gorm:"index" json:"-"`
-}
-```
-
-### Execution Record Model
-
-```go
-// models/execution.go
-type Execution struct {
-    ID          uint           `gorm:"primaryKey" json:"id"`
-    ScriptID    uint           `gorm:"not null" json:"scriptId"`
-    Script      Script         `gorm:"foreignKey:ScriptID" json:"-"`
-    HostIDs     StringArray    `gorm:"type:json;not null" json:"hostIds"` // []uint
-    Status      string         `gorm:"type:enum('pending','running','completed','failed','cancelled');default:'pending'" json:"status"`
-    Parameters  StringArray    `gorm:"type:json" json:"parameters,omitempty"` // runtime values
-    Results     StringArray    `gorm:"type:json" json:"results,omitempty"` // per-host results
-    StartedAt   *time.Time     `json:"startedAt"`
-    FinishedAt  *time.Time     `json:"finishedAt"`
-    TotalHosts  int            `gorm:"not null" json:"totalHosts"`
-    SuccessCount int           `gorm:"default:0" json:"successCount"`
-    FailedCount  int           `gorm:"default:0" json:"failedCount"`
-    UserID      uint           `gorm:"not null;index" json:"userId"`
-    CreatedAt   time.Time      `json:"createdAt"`
-    UpdatedAt   time.Time      `json:"updatedAt"`
-    DeletedAt   gorm.DeletedAt `gorm:"index" json:"-"`
-}
-```
-
-## Data Flow
-
-### Request Flow: Create and Execute Script
-
-```
-[User clicks "Execute"]
-    │
-    ▼
-[ExecutionPage] ─── POST /api/v1/executions
-    │
-    ▼
-[JWT Auth Middleware] ─── Validates token
-    │
-    ▼
-[Casbin RBAC Middleware] ─── Checks "admin" role for execution
-    │
-    ▼
-[ExecutionController.Create] ─── Validates request
-    │
-    ▼
-[ExecutionService.Create] ─── Creates ExecutionRecord (status: pending)
-    │
-    ▼
-[Response: 202 Accepted] ◄── Returns {execId: "xxx"}
-    │
-    ▼
-[Background: ExecutionService.Run] ─── Picks up job from queue
-    │
-    ├──> [SSHExecutor.Connect] ─── Uses credential + host from DB
-    │       │
-    │       ▼
-    │   [Decrypt credential] ─── AES-256-GCM decryption
-    │       │
-    │       ▼
-    │   [ssh.Dial] ─── TCP to host:port
-    │
-    ├──> [SSHExecutor.Execute] ─── Runs script with parameters
-    │       │
-    │       ▼
-    │   [LogWriter] ─── Writes to ExecutionHub
-    │       │
-    │       ▼
-    │   [WebSocket] ─── Pushes to /ws/execution/{execID}
-    │
-    ├──> [Update ExecutionRecord] ─── status: completed/failed
-    │
-    └──> [ExecutionHub.Unsubscribe] ─── Cleanup WebSocket
-```
-
-### WebSocket Log Streaming Flow
-
-```
-[Frontend connects] ─── GET /ws/execution/{execID}?token={jwt}
-    │
-    ▼
-[WebSocket Upgrade Handler] ─── Validates JWT from query param
-    │
-    ▼
-[ExecutionHub.Subscribe] ─── Registers connection for execID
-    │
-    ▼
-[Background: SSHExecutor.Execute] ─── Running script on remote host
-    │
-    │   stdout/stderr ──► LogWriter ──► ExecutionHub.Broadcast
-    │
-    ▼
-[Frontend WebSocket.onmessage] ─── Receives log chunks
-    │
-    ▼
-[LogTerminal Component] ─── Appends to terminal display
-    │
-    ▼
-[On completion/failure] ─── ExecutionHub.Unsubscribe ─── Connection closed
-```
+---
 
 ## Architectural Patterns
 
-### Pattern 1: Async Job Execution with Worker Pool
+### Pattern 1: Cluster Registry (Lazy-Initialized Client Map)
 
-**What:** Execute SSH commands asynchronously using bounded goroutine pool
-**When:** When executions may take time and blocking HTTP is unacceptable
-**Trade-offs:** + Responsive API, + Backpressure, - Complexity
+**What:** Thread-safe in-memory registry mapping cluster IDs to `client-go.Clientset` instances.
+
+**When to use:** When managing multiple K8s clusters with varying connectivity.
+
+**Trade-offs:**
+- Pros: Lazy initialization saves resources; central access point; easy to add health checks
+- Cons: Clientset instances hold connections; need graceful shutdown
 
 ```go
-// pkg/ssh/executor.go
-type Executor struct {
-    pool   chan struct{}  // semaphore for concurrency control
-    client *ssh.Client
+// services/cluster_registry.go
+type ClusterRegistry struct {
+    mu       sync.RWMutex
+    clients  map[uint]*clientgo.Clientset
+    aesKey   string
 }
 
-func (e *Executor) Execute(ctx context.Context, cmd string, logChan chan<- string) error {
-    select {
-    case e.pool <- struct{}{}:
-    case <-ctx.Done():
-        return ctx.Err()
+func (r *ClusterRegistry) GetClientset(clusterID uint) (*clientgo.Clientset, error) {
+    r.mu.RLock()
+    if cs, ok := r.clients[clusterID]; ok {
+        r.mu.RUnlock()
+        return cs, nil
     }
-    defer func() { <-e.pool }()
+    r.mu.RUnlock()
 
-    session, err := e.client.NewSession()
+    // Load cluster from DB and decrypt kubeconfig
+    cluster, err := r.loadCluster(clusterID)
+    if err != nil {
+        return nil, err
+    }
+
+    restConfig, err := kubeconfigToRestConfig(cluster.Kubeconfig, r.aesKey)
+    if err != nil {
+        return nil, err
+    }
+
+    cs, err := clientgo.NewForConfig(restConfig)
+    if err != nil {
+        return nil, err
+    }
+
+    r.mu.Lock()
+    r.clients[clusterID] = cs
+    r.mu.Unlock()
+
+    return cs, nil
+}
+
+func (r *ClusterRegistry) RemoveClientset(clusterID uint) {
+    r.mu.Lock()
+    delete(r.clients, clusterID)
+    r.mu.Unlock()
+}
+```
+
+### Pattern 2: Per-Cluster Service Layer
+
+**What:** Stateless services that accept cluster context as parameter.
+
+**When to use:** For workload operations (Pod/Deployment/Service CRUD).
+
+**Trade-offs:**
+- Pros: Stateless = easier testing; no shared state between clusters; follows existing service pattern
+- Cons: Each call must pass clusterID; slightly more verbose
+
+```go
+// services/workload_service.go
+type WorkloadService struct {
+    registry *ClusterRegistry
+}
+
+func (s *WorkloadService) ListPods(clusterID uint, namespace string) ([]corev1.Pod, error) {
+    cs, err := s.registry.GetClientset(clusterID)
+    if err != nil {
+        return nil, err
+    }
+    return cs.CoreV1().Pods(namespace).List(context.Background(), metav1.ListOptions{})
+}
+
+func (s *WorkloadService) GetDeployment(clusterID uint, namespace, name string) (*appsv1.Deployment, error) {
+    cs, err := s.registry.GetClientset(clusterID)
+    if err != nil {
+        return nil, err
+    }
+    return cs.AppsV1().Deployments(namespace).Get(context.Background(), name, metav1.GetOptions{})
+}
+
+func (s *WorkloadService) UpdateDeployment(clusterID uint, namespace, name string, deployment *appsv1.Deployment) error {
+    cs, err := s.registry.GetClientset(clusterID)
     if err != nil {
         return err
     }
-    defer session.Close()
-
-    session.Stdout = &logWriter{logChan}
-    session.Stderr = &logWriter{logChan}
-    return session.Run(cmd)
+    _, err = cs.AppsV1().Deployments(namespace).Update(context.Background(), deployment, metav1.UpdateOptions{})
+    return err
 }
 ```
 
-### Pattern 2: WebSocket Hub for Log Streaming
+### Pattern 3: Encrypted Kubeconfig Storage
 
-**What:** Central hub manages WebSocket connections per execution
-**When:** Multiple concurrent executions needing real-time logs
-**Trade-offs:** + Clean lifecycle, + Easy broadcast, - Single point
+**What:** Kubeconfig stored in MySQL as encrypted blob, decrypted at runtime to build RESTConfig.
 
-```go
-// pkg/ws/hub.go
-type ExecutionHub struct {
-    subscribers map[string]map[*websocket.Conn]bool
-    register    chan *Subscription
-    unregister  chan string
-    broadcast   chan *LogMessage
-    mu          sync.RWMutex
-}
+**When to use:** When clusters are registered via UI (not fixed kubeconfig files).
 
-func (h *ExecutionHub) Broadcast(execID string, message string) {
-    h.broadcast <- &LogMessage{ExecID: execID, Content: message}
-}
-```
-
-### Pattern 3: Encrypted Credential Storage
-
-**What:** AES-256-GCM encryption for sensitive data at rest
-**When:** Storing SSH passwords or private keys
-**Trade-offs:** + Data protected, - Key management, - CPU overhead
+**Trade-offs:**
+- Pros: Reuses existing AES-256-GCM encryption; secrets never stored plaintext; follows credential pattern
+- Cons: Decryption on every client initialization; need secure key management
 
 ```go
-// pkg/crypto/encrypt.go
-func Encrypt(plaintext, key []byte) ([]byte, error) {
-    block, err := aes.NewCipher(key)
+// services/cluster_service.go
+func (s *ClusterService) CreateCluster(name string, kubeconfigContent string, userID uint) (*models.K8sCluster, error) {
+    // Validate kubeconfig by trying to build RESTConfig
+    _, err := kubeconfigToRestConfigFromBytes([]byte(kubeconfigContent))
+    if err != nil {
+        return nil, fmt.Errorf("invalid kubeconfig: %w", err)
+    }
+
+    // Encrypt kubeconfig content (same as SSH credential encryption)
+    encrypted, err := crypto.Encrypt([]byte(kubeconfigContent), s.aesKey)
+    if err != nil {
+        return nil, fmt.Errorf("failed to encrypt kubeconfig: %w", err)
+    }
+
+    cluster := &models.K8sCluster{
+        Name:      name,
+        Kubeconfig: string(encrypted), // Stored encrypted
+        UserID:    userID,
+        Status:    models.ClusterStatusPending,
+    }
+
+    if err := s.db.Create(cluster).Error; err != nil {
+        return nil, err
+    }
+    return cluster, nil
+}
+
+// kubeconfigToRestConfigFromBytes builds RESTConfig from kubeconfig bytes
+func kubeconfigToRestConfigFromBytes(kubeconfigBytes []byte) (*rest.Config, error) {
+    // Write to temp file (clientcmd requires file path)
+    tmpFile, err := os.CreateTemp("", "kubeconfig-*.yaml")
     if err != nil {
         return nil, err
     }
-    gcm, err := cipher.NewGCM(block)
-    if err != nil {
+    defer os.Remove(tmpFile.Name())
+
+    if _, err := tmpFile.Write(kubeconfigBytes); err != nil {
         return nil, err
     }
-    nonce := make([]byte, gcm.NonceSize())
-    io.ReadFull(rand.Reader, nonce)
-    return gcm.Seal(nonce, nonce, plaintext, nil), nil
+    tmpFile.Close()
+
+    return clientcmd.BuildConfigFromFlags("", tmpFile.Name())
 }
 ```
+
+### Pattern 4: Cluster Context Selector (Frontend)
+
+**What:** Global cluster selector component that sets current cluster context in Zustand store.
+
+**When to use:** When users need to switch between clusters frequently.
+
+**Trade-offs:**
+- Pros: User always knows which cluster they're operating on; URL can embed clusterID
+- Cons: Must pass clusterID in every API call; context loss on refresh (persist to localStorage)
+
+```typescript
+// stores/kubernetesStore.ts
+interface KubernetesState {
+  currentClusterId: number | null;
+  clusters: Cluster[];
+  setCurrentCluster: (id: number) => void;
+  setClusters: (clusters: Cluster[]) => void;
+}
+
+export const useKubernetesStore = create<KubernetesState>((set) => ({
+  currentClusterId: null,
+  clusters: [],
+  setCurrentCluster: (id) => set({ currentClusterId: id }),
+  setClusters: (clusters) => set({ clusters }),
+}));
+
+// Persist to localStorage
+useKubernetesStore.subscribe(
+  (state) => state.currentClusterId,
+  (clusterId) => {
+    if (clusterId !== null) {
+      localStorage.setItem('k8s_current_cluster', String(clusterId));
+    }
+  }
+);
+```
+
+---
+
+## Data Flow
+
+### Cluster Registration Flow
+
+```
+[User uploads kubeconfig file]
+         ↓
+[K8sController.CreateCluster] ─── POST /api/v1/kubernetes/clusters
+         ↓
+[ClusterService.CreateCluster]
+         ↓
+[Parse kubeconfig] → [Validate cluster connectivity with client-go]
+         ↓
+[crypto.Encrypt(kubeconfig_content)] ─── AES-256-GCM
+         ↓
+[models.K8sCluster{ Name, KubeconfigEncrypted, ... }] → [MySQL]
+         ↓
+[ClusterRegistry.GetClientset(id)] ─── Instantiation on first use
+         ↓
+[client-go.Clientset] → [Cache in registry map]
+```
+
+### Workload Operation Flow
+
+```
+[User selects cluster + namespace in frontend]
+         ↓
+[Frontend: GET /api/v1/kubernetes/clusters/:id/namespaces/:ns/pods]
+         ↓
+[K8sController.ListPods] ─── clusterID from URL param
+         ↓
+[WorkloadService.ListPods(clusterID, namespace)]
+         ↓
+[ClusterRegistry.GetClientset(clusterID)] ─── Get or create Clientset
+         ↓
+[cs.CoreV1().Pods(namespace).List(context.Background(), metav1.ListOptions{})]
+         ↓
+[Transform to response DTO] → [JSON response]
+```
+
+### YAML Apply Flow
+
+```
+[User edits YAML in Monaco editor]
+         ↓
+[POST /api/v1/kubernetes/clusters/:id/apply] ─── Body: { yaml: "...", namespace }
+         ↓
+[K8sController.ApplyYAML]
+         ↓
+[decode YAML] → [Unstructured object]
+         ↓
+[Get RESTConfig for cluster via ClusterRegistry]
+         ↓
+[Dynamic client] → [Create/Update/Delete based on object existence check]
+         ↓
+[Return operation result {success: bool, message: string}]
+```
+
+---
 
 ## Scaling Considerations
 
 | Scale | Architecture Adjustments |
 |-------|-------------------------|
-| 0-50 concurrent | Single executor pool (10-20 workers) |
-| 50-200 concurrent | Per-user execution limits, Redis for hub state |
-| 200+ concurrent | Sharded hubs, job queue (Kafka/Redis) |
+| 1-5 clusters | Single ClusterRegistry instance, in-memory Clientset cache |
+| 5-20 clusters | Add TTL-based Clientset eviction; monitor connection pool |
+| 20+ clusters | Consider per-cluster connection pooling; read-only watchers for list views |
 
 ### Scaling Priorities
 
-1. **First bottleneck:** SSH connection pool exhaustion
-   - Fix: Connection pooling with max limits per host
-2. **Second bottleneck:** WebSocket hub memory
-   - Fix: Limit subscriptions per user, TTL for stale connections
+1. **First bottleneck: Clientset memory** — Each Clientset holds cached discovery info. With many clusters, memory grows. **Fix:** Add LRU cache with max entries or TTL-based eviction.
+2. **Second bottleneck: API latency** — Cross-cluster queries (e.g., "show pods from all clusters") fan out. **Fix:** Implement async aggregation with timeout.
+3. **Third bottleneck: Kubeconfig decryption** — Every client creation decrypts. **Fix:** Cache decrypted RESTConfig with shorter TTL.
+
+---
 
 ## Anti-Patterns
 
-### Anti-Pattern 1: Plain Text Credential Storage
+### Anti-Pattern 1: Embedding Kubeconfig in JWT or URL
 
-**What:** Base64 or plain text SSH keys/passwords
-**Why wrong:** DB breach exposes all credentials
-**Instead:** AES-256-GCM with env-derived key
+**What people do:** Passing kubeconfig or tokens as JWT claims or URL parameters.
 
-### Anti-Pattern 2: Synchronous SSH in HTTP Handler
+**Why it's wrong:** Tokens in URLs get logged; JWT storage in localStorage is XSS target; kubeconfig contains credentials that should not be exposed to client-side JavaScript.
 
-**What:** Block request until SSH completes
-**Why wrong:** HTTP timeout, connection exhaustion
-**Instead:** Async with job ID, WebSocket for logs
+**Do this instead:** Kubeconfig stored server-side in MySQL (encrypted). Client only receives cluster metadata, not credentials. All K8s API calls proxy through backend.
 
-### Anti-Pattern 3: No Execution Timeout
+### Anti-Pattern 2: Single Global Clientset
 
-**What:** SSH without context timeout
-**Why wrong:** Orphaned executions, resource exhaustion
-**Instead:** Context with timeout, cleanup goroutines
+**What people do:** One `Clientset` shared across all clusters, switching contexts.
 
-### Anti-Pattern 4: Global Log Broadcast
+**Why it's wrong:** Kubernetes Go client is not thread-safe for config changes; mixing clusters risks cross-cluster data leakage.
 
-**What:** Single channel for all execution logs
-**Why wrong:** Security risk, bandwidth waste
-**Instead:** Execution ID keyed subscriptions, user validation
+**Do this instead:** Per-cluster `Clientset` instances in a registry, isolated by cluster ID.
+
+### Anti-Pattern 3: Storing Plaintext Kubeconfig
+
+**What people do:** Saving kubeconfig as plaintext in database.
+
+**Why it's wrong:** Kubeconfig contains credentials (tokens or client certificates). Database breaches expose all cluster credentials.
+
+**Do this instead:** AES-256-GCM encryption (same as SSH credentials). Master key from environment variable or Vault.
+
+### Anti-Pattern 4: Blocking API on Cluster Health Checks
+
+**What people do:** Pinging every cluster on every page load to check health.
+
+**Why it's wrong:** Clusters may be slow or unreachable; blocks UI rendering.
+
+**Do this instead:** Async health checks with cached status; show "last known" status; refresh in background.
+
+---
 
 ## Integration Points
 
 ### External Services
 
-| Service | Pattern | Notes |
-|---------|---------|-------|
-| SSH Hosts | Direct TCP/22 | `golang.org/x/crypto/ssh` |
-| WebSocket | Native upgrade | JWT via query param |
+| Service | Integration Pattern | Notes |
+|---------|---------------------|-------|
+| K8s Clusters (External) | client-go via RESTConfig | Each cluster needs kubeconfig with valid credentials |
+| Helm (if embedded) | go-helm client | Alternative: proxy to `helm` CLI binary |
+| Prometheus (per cluster) | prometheus/client_golang per cluster | Query cluster-specific Prometheus APIs |
 
 ### Internal Boundaries
 
 | Boundary | Communication | Notes |
 |----------|---------------|-------|
-| Controller -> Service | Direct call | Same as `controllers/` -> `services/` |
-| Service -> SSH Executor | Interface | Enables mocking |
-| Execution -> WebSocket Hub | Channel | Pub/sub pattern |
+| `services` → `models` | Direct function calls | Cluster registry accesses K8sCluster model |
+| `controllers` → `services` | Dependency injection | `NewK8sController(clusterSvc, workloadSvc)` |
+| `routes` → `controllers` | Gin router registration | `RegisterK8sRoutes(v1, k8sCtrl, jwtMiddleware)` |
+| `frontend` → `backend` | REST API + WebSocket | WebSocket for log streaming during pod exec |
 
-### Integration with Existing Codebase
+### Shared Components to Reuse
 
-**Follow existing patterns:**
-- Routes: `RegisterExecutionRoutes(v1, jwtMiddleware)` in `routes/router.go`
-- Response: `response.Success(c, data)` / `response.Error(c, code, msg)`
-- Models: GORM tags, `TableName()` method
-- Services: `NewXxxService(db *gorm.DB) *XxxService`
-- Middleware: `c.Get("userId")` for JWT claims
+| Existing Component | How to Reuse |
+|-------------------|--------------|
+| `pkg/crypto/aes.go` | `Encrypt`/`Decrypt` for Kubeconfig (same as SSH credentials) |
+| `middleware/jwt.go` | Protect K8s routes; user identity propagates to audit logs |
+| `middleware/casbin.go` | RBAC for cluster management (admin-only cluster add) |
+| `services/*` pattern | Follow same service interface pattern |
+| `controllers/*` pattern | Follow same handler signature pattern |
 
-**Modified components:**
-- `routes/router.go`: Add execution routes
-- `middleware/casbin.go`: Add execution permissions
-- `services/sse_service.go`: Unchanged (SSE for alerts, WS for logs)
+---
 
-## Suggested Build Order
+## API Design
+
+### Cluster Management
+
+| Method | Endpoint | Purpose |
+|--------|----------|---------|
+| `GET` | `/api/v1/kubernetes/clusters` | List all registered clusters |
+| `POST` | `/api/v1/kubernetes/clusters` | Register new cluster (admin only) |
+| `GET` | `/api/v1/kubernetes/clusters/:id` | Get cluster details |
+| `PUT` | `/api/v1/kubernetes/clusters/:id` | Update cluster metadata |
+| `DELETE` | `/api/v1/kubernetes/clusters/:id` | Remove cluster (admin only) |
+| `POST` | `/api/v1/kubernetes/clusters/:id/health` | Trigger health check |
+| `GET` | `/api/v1/kubernetes/clusters/:id/health` | Get cached health status |
+
+### Workload Operations
+
+| Method | Endpoint | Purpose |
+|--------|----------|---------|
+| `GET` | `/api/v1/kubernetes/clusters/:id/namespaces` | List namespaces |
+| `GET` | `/api/v1/kubernetes/clusters/:id/namespaces/:ns/pods` | List pods |
+| `GET` | `/api/v1/kubernetes/clusters/:id/namespaces/:ns/pods/:pod` | Pod details |
+| `DELETE` | `/api/v1/kubernetes/clusters/:id/namespaces/:ns/pods/:pod` | Delete pod |
+| `GET` | `/api/v1/kubernetes/clusters/:id/namespaces/:ns/deployments` | List deployments |
+| `PUT` | `/api/v1/kubernetes/clusters/:id/namespaces/:ns/deployments/:name` | Update deployment |
+| `GET` | `/api/v1/kubernetes/clusters/:id/namespaces/:ns/services` | List services |
+| `GET` | `/api/v1/kubernetes/clusters/:id/namespaces/:ns/configmaps` | List configmaps |
+| `GET` | `/api/v1/kubernetes/clusters/:id/namespaces/:ns/hpas` | List HPA |
+| `PUT` | `/api/v1/kubernetes/clusters/:id/namespaces/:ns/hpas/:name` | Update HPA |
+
+### YAML Operations
+
+| Method | Endpoint | Purpose |
+|--------|----------|---------|
+| `POST` | `/api/v1/kubernetes/clusters/:id/apply` | Apply YAML manifest |
+| `POST` | `/api/v1/kubernetes/clusters/:id/validate` | Validate YAML (dry-run) |
+| `GET` | `/api/v1/kubernetes/clusters/:id/namespaces/:ns/:resource/:name/yaml` | Get resource YAML |
+
+### Helm Operations
+
+| Method | Endpoint | Purpose |
+|--------|----------|---------|
+| `GET` | `/api/v1/kubernetes/clusters/:id/namespaces/:ns/releases` | List Helm releases |
+| `GET` | `/api/v1/kubernetes/clusters/:id/namespaces/:ns/releases/:name` | Release details |
+| `POST` | `/api/v1/kubernetes/clusters/:id/namespaces/:ns/releases` | Install release |
+| `PUT` | `/api/v1/kubernetes/clusters/:id/namespaces/:ns/releases/:name` | Upgrade release |
+| `DELETE` | `/api/v1/kubernetes/clusters/:id/namespaces/:ns/releases/:name` | Uninstall release |
+| `POST` | `/api/v1/kubernetes/clusters/:id/namespaces/:ns/releases/:name/rollback` | Rollback release |
+
+---
+
+## Build Order
 
 ```
-Phase 1: Data Models & Encryption
-  ├── models/credential.go, ssh_host.go, script.go, execution.go
-  ├── pkg/crypto/encrypt.go
+Phase 1: Data Models & Kubeconfig Storage
+  ├── models/k8s_cluster.go
+  ├── services/cluster_service.go (Create/List/Get/Update/Delete)
+  ├── pkg/kube/client.go (RESTConfig builder)
+  ├── services/cluster_registry.go
   └── AutoMigrate in models/init.go
 
-Phase 2: Service Layer (CRUD + SSH Client)
-  ├── services/credential_service.go
-  ├── services/ssh_host_service.go (+ connection test)
-  ├── services/script_service.go
-  ├── pkg/ssh/client.go, executor.go
-  └── Unit tests with mocked SSH
+Phase 2: Workload Service Layer
+  ├── services/workload_service.go
+  │   ├── Namespaces
+  │   ├── Pods (List/Get/Delete)
+  │   ├── Deployments (List/Get/Update)
+  │   ├── Services (List/Get)
+  │   ├── ConfigMaps (List/Get)
+  │   └── HPA (List/Get/Update)
+  └── Unit tests with mocked Clientset
 
-Phase 3: Execution Engine
-  ├── services/execution_service.go (job queue, worker pool)
-  ├── pkg/ws/hub.go
-  ├── controllers/execution_controller.go
-  └── controllers/ws_execution_controller.go
+Phase 3: YAML Operations
+  ├── services/yaml_service.go (Apply/Dry-run/Validate)
+  ├── controllers/k8s_controller.go
+  └── routes/k8s.go
 
-Phase 4: Frontend + Integration
-  ├── React pages for credentials, hosts, scripts, executions
-  ├── TanStack Query hooks
-  ├── Zustand execution store
-  ├── WebSocket client for log streaming
-  └── End-to-end tests
+Phase 4: Helm Integration (if needed)
+  ├── services/helm_service.go
+  └── Helm release endpoints
+
+Phase 5: Frontend Integration
+  ├── api/kubernetes.ts
+  ├── stores/kubernetesStore.ts
+  ├── hooks/useKubernetes.ts, useWorkloads.ts
+  ├── pages/Kubernetes/clusters/*
+  ├── pages/Kubernetes/workloads/*
+  ├── components/kubernetes/ClusterSelector.tsx
+  ├── components/kubernetes/YamlEditor.tsx
+  └── App.tsx + MainLayout.tsx updates
 ```
+
+---
 
 ## Sources
 
-- `golang.org/x/crypto/ssh` - SSH client implementation
-- `github.com/coder/websocket` - Recommended WebSocket (per CLAUDE.md)
-- Project conventions from `.planning/PROJECT.md`
-- `services/sse_service.go` - Real-time pattern reference
-- `models/server.go` - Model structure reference
+**Confidence Level:** MEDIUM (Web search unavailable due to API errors; architecture based on client-go library patterns and Kubernetes official documentation)
+
+- [client-go Library](https://github.com/kubernetes/client-go) - Official Kubernetes Go client library
+- [Kubeconfig Documentation](https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/) - Kubernetes official kubeconfig guide
+- [REST Config Creation](https://pkg.go.dev/k8s.io/client-go/tools/clientcmd#NewNonInteractiveDeferredLoadingClientConfig) - client-go config patterns
+- [kubectl Context Switching](https://kubernetes.io/docs/reference/kubectl/kubectl/) - Standard kubectl multi-cluster patterns
+- [Helm Go Client (helm.sh/helm/v3)](https://helm.sh/docs/) - Helm Go SDK
 
 ---
-*Architecture research for: Automation Execution Engine*
-*Researched: 2026-04-22*
+
+## Gaps to Address
+
+1. **Embedded Helm vs CLI Proxy:** Need to decide between embedding Helm Go client (`helm.sh/helm/v3`) or proxying to a `helm` binary. Embedded is cleaner but adds complexity; CLI proxy is simpler but requires sidecar or binary access.
+
+2. **Watch/Lazy-Load Strategy:** For large clusters with many namespaces/pods, need pagination or server-side filtering. client-go supports `ListOptions` with `Limit` and `Continue` tokens.
+
+3. **Cross-Cluster Search:** When user wants to "find pod X across all clusters," need fan-out pattern with timeout and aggregation.
+
+4. **Cluster Credential Rotation:** Kubeconfigs expire. Need mechanism to update without deleting/re-adding cluster.
+
+5. **Pod Exec/Terminal:** For real terminal inside pods (like `kubectl exec`), need WebSocket proxy similar to SSH execution flow.
+
+---
+*Architecture research for: K8s Multi-Cluster Management*
+*Researched: 2026-04-27*
