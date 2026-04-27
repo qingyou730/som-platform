@@ -110,8 +110,8 @@ Plans:
 
 Plans:
 - [x] 06-01-PLAN.md — Foundation: API client + WebSocket hook + Sidebar navigation + Routes
-- [ ] 06-02-PLAN.md — Credentials page + CredentialModal (password/private_key)
-- [ ] 06-03-PLAN.md — Hosts page + HostModal (with credential association, connection test)
+- [x] 06-02-PLAN.md — Credentials page + CredentialModal (password/private_key)
+- [x] 06-03-PLAN.md — Hosts page + HostModal (with credential association, connection test)
 - [x] 06-04-PLAN.md — Scripts page + ScriptModal (with interpreter selection)
 - [ ] 06-05-PLAN.md — Executions page + ExecutionDetailPage (with WebSocket streaming, OutputViewer)
 

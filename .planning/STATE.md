@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: 自动化运维触发
 status: executing
-last_updated: "2026-04-27T07:40:17.541Z"
+last_updated: "2026-04-27T07:43:16.730Z"
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 15
-  completed_plans: 10
-  percent: 67
+  completed_plans: 14
+  percent: 80
 ---
 
 # Project State: SOM-Platform
@@ -22,7 +22,7 @@ progress:
 ## Current Position
 
 Phase: 06 (frontend-integration) — EXECUTING
-Plan: 3 of 5 (06-04 complete)
+Plan: 3 of 5 (06-02 complete)
 **Milestone:** v1.1 自动化运维触发 — IN PROGRESS
 **Status:** Ready to execute
 **Progress:**
@@ -53,6 +53,7 @@ Overall:                   [██████░░░░░] 33% (2/6 phases)
 | Phase 05 P03 | 5 | 3 tasks | 3 files |
 | Phase 06 P01 | 5 | 4 tasks | 4 files |
 | Phase 06 P04 | 5 | 3 tasks | 3 files |
+| Phase 06 P03 | 85 | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -81,6 +82,8 @@ Overall:                   [██████░░░░░] 33% (2/6 phases)
 - [Phase 05]: WebSocket real-time streaming: coder/websocket + Redis pub/sub bridge
 - [Phase 06-01]: WebSocket token via query param (token={accessToken}) - matches existing SSE auth pattern
 - [Phase 06-01]: Operations page routes use placeholder divs - actual components in Plans 02-05
+- [Phase 06]: Created useCredentials.ts hook as part of 06-03 (Rule 2: missing critical dependency for HostModal)
+- [Phase 06]: Wired HostsPage into App.tsx route (Rule 2: route was pointing to placeholder div)
 
 ### Bugs Fixed
 
