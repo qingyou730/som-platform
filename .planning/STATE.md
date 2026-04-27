@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: K8s 集群管理
-status: planning
-last_updated: "2026-04-27T12:14:40.629Z"
+status: executing
+last_updated: "2026-04-27T12:38:43.597Z"
 progress:
   total_phases: 4
   completed_phases: 2
-  total_plans: 7
-  completed_plans: 7
+  total_plans: 9
+  completed_plans: 8
 ---
 
 # Project State: SOM-Platform
@@ -16,14 +16,14 @@ progress:
 ## Project Reference
 
 **Core Value:** 作为运维工具的统一入口和展示中心，解决运维工具分散、缺乏统一视角、运维效率低下的问题
-**Current Focus:** Phase 08 — workload-service-layer
+**Current Focus:** Phase 09 — hpa-management
 
 ## Current Position
 
-Phase: 9
-Plan: Not started
+Phase: 09 (hpa-management) — EXECUTING
+Plan: 2 of 2
 **Milestone:** v1.2 K8s 集群管理 — In progress
-**Status:** Ready to plan
+**Status:** Ready to execute
 
 ## Accumulated Context
 
@@ -57,6 +57,8 @@ Plan: Not started
 - [Phase 08]: Unified WorkloadService: All K8s resources in one service
 - [Phase 08]: SSE log streaming via c.Stream() pattern
 - [Phase 08]: Cursor pagination with continue token for ListPods
+- [Phase 09]: HPA autoscaling/v2 API: client.AutoscalingV2().HorizontalPodAutoscalers() for standard K8s HPA operations
+- [Phase 09]: StrategicMergePatchType: HPA partial updates for minReplicas/maxReplicas/metrics
 
 ### Previous Milestone Summary (v1.1)
 

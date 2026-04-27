@@ -17,32 +17,32 @@
 
 ## OVERVIEW — 集群总览
 
-- [ ] **OVERVIEW-01**: 用户可以查看集群基本信息（API Server 版本、节点数、Namespace 数）
-- [ ] **OVERVIEW-02**: 用户可以查看集群节点概览（节点名称、状态、角色、CPU/内存）
-- [ ] **OVERVIEW-03**: 用户可以查看集群级资源统计（Total Pods、Running/Failed/Pending）
+- [x] **OVERVIEW-01**: 用户可以查看集群基本信息（API Server 版本、节点数、Namespace 数）
+- [x] **OVERVIEW-02**: 用户可以查看集群节点概览（节点名称、状态、角色、CPU/内存）
+- [x] **OVERVIEW-03**: 用户可以查看集群级资源统计（Total Pods、Running/Failed/Pending）
 
 ## WORKLOAD — Workload 管理
 
-- [ ] **WORKLOAD-01**: 用户可以按 Namespace 筛选查看 Pod 列表（名称、状态、重启次数、年龄）
-- [ ] **WORKLOAD-02**: 用户可以查看 Pod 详情（容器列表、资源使用、事件、标签注解）
-- [ ] **WORKLOAD-03**: 用户可以查看 Deployment 列表（名称、命名空间、副本数、可用副本数、状态）
-- [ ] **WORKLOAD-04**: 用户可以查看 Deployment 详情（Pod 模板、副本数策略、更新策略）
-- [ ] **WORKLOAD-05**: 用户可以查看 Service 列表（名称、类型、ClusterIP、端口、关联 Pod）
-- [ ] **WORKLOAD-06**: 用户可以查看 ConfigMap/Secret 列表（名称、命名空间、类型、Keys 数量）
-- [ ] **WORKLOAD-07**: 用户可以筛选/搜索 Workload 资源（按名称、标签、Namespace）
+- [x] **WORKLOAD-01**: 用户可以按 Namespace 筛选查看 Pod 列表（名称、状态、重启次数、年龄）
+- [x] **WORKLOAD-02**: 用户可以查看 Pod 详情（容器列表、资源使用、事件、标签注解）
+- [x] **WORKLOAD-03**: 用户可以查看 Deployment 列表（名称、命名空间、副本数、可用副本数、状态）
+- [x] **WORKLOAD-04**: 用户可以查看 Deployment 详情（Pod 模板、副本数策略、更新策略）
+- [x] **WORKLOAD-05**: 用户可以查看 Service 列表（名称、类型、ClusterIP、端口、关联 Pod）
+- [x] **WORKLOAD-06**: 用户可以查看 ConfigMap/Secret 列表（名称、命名空间、类型、Keys 数量）
+- [x] **WORKLOAD-07**: 用户可以筛选/搜索 Workload 资源（按名称、标签、Namespace）
 
 ## LOGS — 容器日志
 
-- [ ] **LOGS-01**: 用户可以查看指定 Pod 的容器日志（支持多容器选择）
-- [ ] **LOGS-02**: 用户可以指定时间范围查看历史日志（since seconds 或 since time）
-- [ ] **LOGS-03**: 用户可以实时刷新容器日志（持续 Streaming 或手动刷新）
+- [x] **LOGS-01**: 用户可以查看指定 Pod 的容器日志（支持多容器选择）
+- [x] **LOGS-02**: 用户可以指定时间范围查看历史日志（since seconds 或 since time）
+- [x] **LOGS-03**: 用户可以实时刷新容器日志（持续 Streaming 或手动刷新）
 
 ## HPA — HPA 管理
 
-- [ ] **HPA-01**: 用户可以查看集群中所有 HPA 资源列表（名称、命名空间、最小/最大副本数、当前副本数、目标 CPU/内存）
-- [ ] **HPA-02**: 用户可以查看单个 HPA 的详细信息（关联的 Deployment、扩缩容条件、历史事件）
-- [ ] **HPA-03**: 用户可以调整 HPA 的最小/最大副本数
-- [ ] **HPA-04**: 用户可以调整 HPA 的目标 CPU/内存阈值
+- [x] **HPA-01**: 用户可以查看集群中所有 HPA 资源列表（名称、命名空间、最小/最大副本数、当前副本数、目标 CPU/内存）
+- [x] **HPA-02**: 用户可以查看单个 HPA 的详细信息（关联的 Deployment、扩缩容条件、历史事件）
+- [x] **HPA-03**: 用户可以调整 HPA 的最小/最大副本数
+- [x] **HPA-04**: 用户可以调整 HPA 的目标 CPU/内存阈值
 
 ## SEC — 安全
 

@@ -163,7 +163,7 @@ Plans:
 **Plans**: 2 plans (Wave 1: 09-01, Wave 2: 09-02)
 
 Plans:
-- [ ] 09-01-PLAN.md — HPAService + types (services/hpa_service.go, services/hpa_types.go)
+- [x] 09-01-PLAN.md — HPAService + types (services/hpa_service.go, services/hpa_types.go)
 - [ ] 09-02-PLAN.md — HPAController + routes + router integration (controllers/hpa_controller.go, routes/hpa_routes.go, routes/router.go)
 
 #### Phase 10: Frontend Integration
@@ -193,7 +193,7 @@ Plans:
 | 6. Frontend & Integration | v1.1 | 5/5 | Complete | 2026-04-27 |
 | 7. Data Models + Kubeconfig | v1.2 | 5/5 | Complete   | 2026-04-27 |
 | 8. Workload Service Layer | v1.2 | 2/2 | Complete | 2026-04-27 |
-| 9. HPA Management | v1.2 | 0/2 | In progress | - |
+| 9. HPA Management | v1.2 | 1/2 | In Progress|  |
 | 10. Frontend Integration | v1.2 | 0/TBD | Not started | - |
 
 ---
