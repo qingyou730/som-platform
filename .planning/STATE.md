@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: 自动化运维触发
 status: executing
-last_updated: "2026-04-27T07:45:00Z"
+last_updated: "2026-04-27T07:46:00Z"
 progress:
   total_phases: 4
   completed_phases: 2
   total_plans: 15
-  completed_plans: 14
-  percent: 80
+  completed_plans: 15
+  percent: 100
 ---
 
 # Project State: SOM-Platform
@@ -21,13 +21,13 @@ progress:
 
 ## Current Position
 
-Phase: 06 (frontend-integration) — EXECUTING
-Plan: 3 of 5 (06-02 complete)
+Phase: 06 (frontend-integration) — COMPLETE
+Plan: 5 of 5 (all complete)
 **Milestone:** v1.1 自动化运维触发 — IN PROGRESS
-**Status:** Ready to execute
+**Status:** Phase complete
 **Progress:**
 
-[████████░░] 80%
+[██████████] 100%
 v1.1: [██░░░░░░░░] 17% (1/6 phases)
 Overall:                   [██████░░░░░] 33% (2/6 phases)
 
@@ -55,6 +55,7 @@ Overall:                   [██████░░░░░] 33% (2/6 phases)
 | Phase 06 P02 | 5 | 3 tasks | 3 files |
 | Phase 06 P04 | 5 | 3 tasks | 3 files |
 | Phase 06 P03 | 85 | 3 tasks | 5 files |
+| Phase 06 P05 | 5 | 6 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -86,6 +87,7 @@ Overall:                   [██████░░░░░] 33% (2/6 phases)
 - [Phase 06]: Created useCredentials.ts hook as part of 06-03 (Rule 2: missing critical dependency for HostModal)
 - [Phase 06]: Wired HostsPage into App.tsx route (Rule 2: route was pointing to placeholder div)
 - [Phase 06-02]: Created CredentialsPage with table and CredentialModal supporting password/private_key types
+- [Phase 06-05]: WebSocket output accumulates in local state per hostId; polling fallback 5s when running; cancel button only when status=running
 
 ### Bugs Fixed
 
@@ -109,9 +111,9 @@ Overall:                   [██████░░░░░] 33% (2/6 phases)
 
 ## Session Continuity
 
-**Last action:** Completed Phase 06-02 (Credentials UI) - CredentialsPage with table and CredentialModal
-**Next action:** Execute Phase 06-05 (Executions UI) - final plan in Phase 6 frontend integration
-**Context for next session:** Phase 6 frontend integration - 4 of 5 plans complete, only executions UI remaining
+**Last action:** Completed Phase 06-05 (Executions UI) - ExecutionsPage, ExecutionDetailPage, ExecutionSubmitModal, OutputViewer
+**Next action:** Phase 6 frontend integration complete - all 5 plans done
+**Context for next session:** Phase 6 frontend integration - all plans complete. Ready for v1.1 validation or next milestone.
 
 ## v1.1 Plan Summary
 
