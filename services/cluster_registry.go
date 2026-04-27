@@ -42,9 +42,24 @@ func (r *ClusterRegistry) GetClientset(clusterID uint) (*kubernetes.Clientset, e
 		return client, nil
 	}
 
-	// Not in cache, need to load from DB
-	// This will be implemented when we add the cluster service layer
-	return nil, errors.New("cluster not found in registry")
+	// Not in cache, load from DB and build clientset
+	var cluster models.K8sCluster
+	if err := r.db.First(&cluster, clusterID).Error; err != nil {
+		return nil, err
+	}
+
+	// Build clientset from cluster (decrypts kubeconfig internally)
+	client, err := BuildClientsetFromCluster(&cluster, r.aesKey)
+	if err != nil {
+		return nil, err
+	}
+
+	// Cache the result
+	r.mu.Lock()
+	r.clients[clusterID] = client
+	r.mu.Unlock()
+
+	return client, nil
 }
 
 // RemoveClientset removes a clientset from the cache
