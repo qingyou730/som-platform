@@ -48,7 +48,14 @@ func (c *K8sController) ListClusters(ctx *gin.Context) {
 		pageSize = 20
 	}
 
-	clusters, total, err := c.svc.ListClusters(page, pageSize)
+	// Get userID from JWT context for permission filtering
+	userID, exists := ctx.Get("userID")
+	if !exists {
+		response.Error(ctx, http.StatusUnauthorized, "User not authenticated")
+		return
+	}
+
+	clusters, total, err := c.svc.ListClustersWithAuth(userID.(uint), page, pageSize)
 	if err != nil {
 		response.Error(ctx, http.StatusInternalServerError, "Failed to list clusters")
 		return
