@@ -49,6 +49,23 @@ export default function MainLayout() {
         setMenuItems([
           { key: '/', icon: <DashboardOutlined />, label: '仪表盘' },
           {
+            key: 'monitoring',
+            icon: <LineChartOutlined />,
+            label: '监控中心',
+            children: [
+              { key: '/monitoring', label: '监控看板' },
+              { key: '/monitoring/alerts', label: '告警管理' },
+            ],
+          },
+          {
+            key: 'assets',
+            icon: <AppstoreOutlined />,
+            label: '资产管理',
+            children: [
+              { key: '/assets', label: '资产概览' },
+            ],
+          },
+          {
             key: 'operations',
             icon: <ToolOutlined />,
             label: '运维',
