@@ -109,7 +109,7 @@ Plans:
 **Plans**: 5 plans
 
 Plans:
-- [ ] 06-01-PLAN.md — Foundation: API client + WebSocket hook + Sidebar navigation + Routes
+- [x] 06-01-PLAN.md — Foundation: API client + WebSocket hook + Sidebar navigation + Routes
 - [ ] 06-02-PLAN.md — Credentials page + CredentialModal (password/private_key)
 - [ ] 06-03-PLAN.md — Hosts page + HostModal (with credential association, connection test)
 - [ ] 06-04-PLAN.md — Scripts page + ScriptModal (with interpreter selection)
@@ -124,7 +124,7 @@ Plans:
 | 3. Data Models & Encryption | v1.1 | 4/5 | Complete | 2026-04-23 |
 | 4. Service Layer & SSH Client | v1.1 | 2/2 | Complete   | 2026-04-23 |
 | 5. Execution Engine & WebSocket | v1.1 | 3/3 | Complete   | 2026-04-23 |
-| 6. Frontend & Integration | v1.1 | 0/5 | Not started | - |
+| 6. Frontend & Integration | v1.1 | 1/5 | In Progress|  |
 
 ---
 

@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: 自动化运维触发
-status: planning
-last_updated: "2026-04-23T07:07:06.995Z"
+status: executing
+last_updated: "2026-04-27T07:40:17.541Z"
 progress:
   total_phases: 4
   completed_phases: 2
-  total_plans: 10
-  completed_plans: 9
-  percent: 90
+  total_plans: 15
+  completed_plans: 10
+  percent: 67
 ---
 
 # Project State: SOM-Platform
@@ -17,17 +17,17 @@ progress:
 ## Project Reference
 
 **Core Value:** 作为运维工具的统一入口和展示中心，解决运维工具分散、缺乏统一视角、运维效率低下的问题
-**Current Focus:** Phase 05 — execution-engine-websocket
+**Current Focus:** Phase 06 — frontend-integration
 
 ## Current Position
 
-Phase: 6
-Plan: Not started
+Phase: 06 (frontend-integration) — EXECUTING
+Plan: 2 of 5
 **Milestone:** v1.1 自动化运维触发 — IN PROGRESS
-**Status:** Ready to plan
+**Status:** Ready to execute
 **Progress:**
 
-[█████████░] 90%
+[███████░░░] 67%
 v1.1: [██░░░░░░░░] 17% (1/6 phases)
 Overall:                   [██████░░░░░] 33% (2/6 phases)
 
@@ -51,6 +51,7 @@ Overall:                   [██████░░░░░] 33% (2/6 phases)
 | Phase 05 P01 | 5 | 2 tasks | 2 files |
 | Phase 05 P02 | 300 | 5 tasks | 5 files |
 | Phase 05 P03 | 5 | 3 tasks | 3 files |
+| Phase 06 P01 | 5 | 4 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -77,6 +78,8 @@ Overall:                   [██████░░░░░] 33% (2/6 phases)
 - [Phase 03 WAVE3]: Single host SSH test: synchronous, 30s timeout, ssh.InsecureIgnoreHostKey() — D-05
 - [Phase 03 WAVE3]: Batch host test: async with semaphore concurrency control, default 5 concurrent — D-06
 - [Phase 05]: WebSocket real-time streaming: coder/websocket + Redis pub/sub bridge
+- [Phase 06-01]: WebSocket token via query param (token={accessToken}) - matches existing SSE auth pattern
+- [Phase 06-01]: Operations page routes use placeholder divs - actual components in Plans 02-05
 
 ### Bugs Fixed
 
