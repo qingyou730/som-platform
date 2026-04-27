@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Table, Button, Tag, Space, Modal, message } from 'antd';
-import type { Columns } from 'antd/es/table';
+import type { TableColumnsType } from 'antd';
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import { CredentialModal } from '../../components/operations/CredentialModal';
 import { useCredentials, useDeleteCredential } from '../../hooks/useCredentials';
@@ -44,7 +44,7 @@ export default function CredentialsPage() {
     setEditingCredential(undefined);
   };
 
-  const columns: Columns<Credential> = [
+  const columns: TableColumnsType<Credential> = [
     {
       title: '名称',
       dataIndex: 'name',
@@ -74,7 +74,7 @@ export default function CredentialsPage() {
     {
       title: '操作',
       key: 'actions',
-      render: (_, record) => (
+      render: (_: unknown, record: Credential) => (
         <Space>
           <Button
             type="text"

@@ -24,3 +24,9 @@ prometheus:
     url: "http://prometheus-staging:9090"
   prod:
     url: "http://prometheus-prod:9090"
+
+redis:
+  host: "127.0.0.1"
+  port: 6379
+  password: ""
+  db: 0

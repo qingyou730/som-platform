@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Table, Button, Tag, Space, Modal, message } from 'antd';
-import type { Columns } from 'antd/es/table';
+import type { TableColumnsType } from 'antd';
 import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
 import { ScriptModal } from '../../components/operations/ScriptModal';
 import { useScripts, useDeleteScript } from '../../hooks/useScripts';
@@ -56,7 +56,7 @@ export default function ScriptsPage() {
     setEditingScript(undefined);
   };
 
-  const columns: Columns<Script> = [
+  const columns: TableColumnsType<Script> = [
     {
       title: '名称',
       dataIndex: 'name',
@@ -81,7 +81,7 @@ export default function ScriptsPage() {
     {
       title: '操作',
       key: 'actions',
-      render: (_, record) => (
+      render: (_: unknown, record: Script) => (
         <Space>
           <Button
             type="text"

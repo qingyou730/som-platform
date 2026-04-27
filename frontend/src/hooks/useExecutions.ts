@@ -1,9 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { executionApi, type Execution, type ExecutionDetail, type SubmitExecutionRequest } from '../api/operations';
+import { executionApi, type SubmitExecutionRequest } from '../api/operations';
 
 export function useExecutions(page = 1, pageSize = 20) {
-  const queryClient = useQueryClient();
-
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['executions', page, pageSize],
     queryFn: () => executionApi.list(page, pageSize),

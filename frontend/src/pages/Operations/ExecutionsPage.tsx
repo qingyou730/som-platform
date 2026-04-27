@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Table, Button, Tag, Space } from 'antd';
-import type { Columns } from 'antd/es/table';
+import { Table, Button, Tag } from 'antd';
+import type { TableColumnsType } from 'antd';
 import { PlusOutlined, EyeOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { ExecutionSubmitModal } from '../../components/operations/ExecutionSubmitModal';
@@ -22,7 +22,7 @@ export default function ExecutionsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const navigate = useNavigate();
 
-  const { executions, total, isLoading, refetch } = useExecutions(page, pageSize);
+  const { executions, total, isLoading } = useExecutions(page, pageSize);
 
   const handleViewDetail = (executionId: string) => {
     navigate(`/operations/executions/${executionId}`);
@@ -32,7 +32,7 @@ export default function ExecutionsPage() {
     navigate(`/operations/executions/${executionId}`);
   };
 
-  const columns: Columns<Execution> = [
+  const columns: TableColumnsType<Execution> = [
     {
       title: '执行时间',
       dataIndex: 'createdAt',
@@ -73,7 +73,7 @@ export default function ExecutionsPage() {
     {
       title: '操作',
       key: 'actions',
-      render: (_, record) => (
+      render: (_: unknown, record: Execution) => (
         <Button
           type="text"
           icon={<EyeOutlined />}

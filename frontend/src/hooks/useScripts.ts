@@ -1,12 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { scriptApi, type Script, type CreateScriptRequest } from '../api/operations';
+import { scriptApi, type CreateScriptRequest } from '../api/operations';
 
-export function useScripts(page = 1, pageSize = 20, interpreter?: string) {
-  const queryClient = useQueryClient();
-
+export function useScripts(page = 1, pageSize = 20, _interpreter?: string) {
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['scripts', page, pageSize, interpreter],
-    queryFn: () => scriptApi.list(page, pageSize, interpreter),
+    queryKey: ['scripts', page, pageSize, _interpreter],
+    queryFn: () => scriptApi.list(page, pageSize, _interpreter),
   });
 
   return {

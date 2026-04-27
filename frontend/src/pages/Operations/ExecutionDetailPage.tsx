@@ -74,7 +74,7 @@ export default function ExecutionDetailPage() {
   }, []);
 
   // WebSocket connection
-  const { isConnected } = useWebSocket(
+  useWebSocket(
     executionId || null,
     {
       onMessage: handleWebSocketMessage,

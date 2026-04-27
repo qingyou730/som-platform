@@ -1,0 +1,53 @@
+import axios from 'axios';
+import { useAuthStore } from '../stores/authStore';
+
+const api = axios.create({
+  baseURL: '/api/v1',
+  timeout: 10000,
+  headers: { 'Content-Type': 'application/json' },
+});
+
+// Request interceptor: attach access token
+api.interceptors.request.use((config) => {
+  const token = useAuthStore.getState().accessToken;
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// Response interceptor: handle 401 with token refresh (once only)
+let isRefreshing = false;
+
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+
+    // Don't retry if: already retried, no token exists, or it's the refresh/login endpoint itself
+    const skipRetry =
+      originalRequest._retry ||
+      !useAuthStore.getState().accessToken ||
+      originalRequest.url?.includes('/auth/refresh') ||
+      originalRequest.url?.includes('/auth/login');
+
+    if (error.response?.status === 401 && !skipRetry && !isRefreshing) {
+      originalRequest._retry = true;
+      isRefreshing = true;
+      try {
+        await useAuthStore.getState().refreshAccessToken();
+        const newToken = useAuthStore.getState().accessToken;
+        originalRequest.headers.Authorization = `Bearer ${newToken}`;
+        return api.request(originalRequest);
+      } catch {
+        useAuthStore.getState().logout();
+        window.location.href = '/login';
+      } finally {
+        isRefreshing = false;
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
+export default api;

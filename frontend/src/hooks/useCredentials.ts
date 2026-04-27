@@ -1,9 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { credentialApi, type Credential, type CreateCredentialRequest } from '../api/operations';
+import { credentialApi, type CreateCredentialRequest } from '../api/operations';
 
 export function useCredentials(page = 1, pageSize = 20) {
-  const queryClient = useQueryClient();
-
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['credentials', page, pageSize],
     queryFn: () => credentialApi.list(page, pageSize),

@@ -18,7 +18,7 @@ const statusLabels = {
 };
 
 export function ServerTable() {
-  const { servers, isLoading, create, update, delete: deleteServer, isCreating, isUpdating, isDeleting } = useServers();
+  const { servers, isLoading, create, update, delete: deleteServer, isCreating, isUpdating, isDeleting: _isDeleting } = useServers();
   const [formVisible, setFormVisible] = useState(false);
   const [editingServer, setEditingServer] = useState<Server | null>(null);
   const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false);

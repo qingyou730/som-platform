@@ -38,7 +38,7 @@ const statusLabels = {
 };
 
 export function ServiceTable() {
-  const { services, isLoading, create, update, delete: deleteService, isCreating, isUpdating, isDeleting } = useServices();
+  const { services, isLoading, create, update, delete: deleteService, isCreating, isUpdating, isDeleting: _isDeleting } = useServices();
   const { servers } = useServers();
   const [formVisible, setFormVisible] = useState(false);
   const [editingService, setEditingService] = useState<Service | null>(null);

@@ -22,6 +22,7 @@ func InitDB(cfg config.DatabaseConfig) (*gorm.DB, error) {
 		&User{}, &Role{}, &Menu{}, &AuditLog{}, &PasswordReset{},
 		&Server{}, &Service{}, &AssetTag{}, &Alert{},
 		&Credential{}, &Host{}, &Script{}, &HostCredential{},
+		&Execution{}, &HostExecution{},
 	); err != nil {
 		log.Printf("warning: AutoMigrate failed: %v", err)
 	}

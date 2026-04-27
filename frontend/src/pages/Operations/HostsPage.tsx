@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Table, Button, Tag, Space, Modal, message } from 'antd';
-import type { Columns } from 'antd/es/table';
+import type { TableColumnsType } from 'antd';
 import { PlusOutlined, EditOutlined, DeleteOutlined, AimOutlined, CheckCircleOutlined, CloseCircleOutlined } from '@ant-design/icons';
 import { HostModal } from '../../components/operations/HostModal';
 import { useHosts, useDeleteHost, useTestHostConnection } from '../../hooks/useHosts';
@@ -73,7 +73,7 @@ export default function HostsPage() {
     setEditingHost(undefined);
   };
 
-  const columns: Columns<Host> = [
+  const columns: TableColumnsType<Host> = [
     {
       title: '名称',
       dataIndex: 'name',
@@ -119,11 +119,11 @@ export default function HostsPage() {
     {
       title: '操作',
       key: 'actions',
-      render: (_, record) => (
+      render: (_: unknown, record: Host) => (
         <Space>
           <Button
             type="text"
-            icon={testResult?.id === record.id ? (
+            icon={testResult && testResult.id === record.id ? (
               testResult.success ? <CheckCircleOutlined style={{ color: 'green' }} /> : <CloseCircleOutlined style={{ color: 'red' }} />
             ) : (
               <AimOutlined />
