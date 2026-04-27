@@ -160,7 +160,11 @@ Plans:
   2. 用户可以查看单个 HPA 的详细信息（关联的 Deployment、扩缩容条件、历史事件）
   3. 用户可以调整 HPA 的最小/最大副本数
   4. 用户可以调整 HPA 的目标 CPU/内存阈值
-**Plans**: TBD
+**Plans**: 2 plans (Wave 1: 09-01, Wave 2: 09-02)
+
+Plans:
+- [ ] 09-01-PLAN.md — HPAService + types (services/hpa_service.go, services/hpa_types.go)
+- [ ] 09-02-PLAN.md — HPAController + routes + router integration (controllers/hpa_controller.go, routes/hpa_routes.go, routes/router.go)
 
 #### Phase 10: Frontend Integration
 **Goal**: 前端 UI 集成，提供完整的 K8s 集群管理操作界面
@@ -189,10 +193,10 @@ Plans:
 | 6. Frontend & Integration | v1.1 | 5/5 | Complete | 2026-04-27 |
 | 7. Data Models + Kubeconfig | v1.2 | 5/5 | Complete   | 2026-04-27 |
 | 8. Workload Service Layer | v1.2 | 2/2 | Complete | 2026-04-27 |
-| 9. HPA Management | v1.2 | 0/TBD | Not started | - |
+| 9. HPA Management | v1.2 | 0/2 | In progress | - |
 | 10. Frontend Integration | v1.2 | 0/TBD | Not started | - |
 
 ---
 
 *Created: 2026-04-22*
-*Last updated: 2026-04-27 - Phase 8 complete (workload-service-layer)*
+*Last updated: 2026-04-27 - Phase 9 plans created (HPA Management)*
