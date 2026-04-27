@@ -5,10 +5,12 @@ import (
 	"strconv"
 
 	"som-platform/models"
+	"som-platform/pkg/kube"
 	"som-platform/pkg/response"
 	"som-platform/services"
 
 	"github.com/gin-gonic/gin"
+	"k8s.io/client-go/kubernetes"
 )
 
 // K8sController handles K8s cluster HTTP requests
@@ -169,4 +171,59 @@ func (c *K8sController) TestConnectivity(ctx *gin.Context) {
 	}
 
 	response.Success(ctx, health)
+}
+
+// TestKubeconfigRequest is the request body for testing a kubeconfig before saving
+type TestKubeconfigRequest struct {
+	Kubeconfig string `json:"kubeconfig" binding:"required"`
+}
+
+// TestKubeconfig handles POST /api/v1/clusters/test-kubeconfig
+// Tests connectivity for a new kubeconfig before saving (no auth required)
+func (c *K8sController) TestKubeconfig(ctx *gin.Context) {
+	var req TestKubeconfigRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.Error(ctx, http.StatusBadRequest, "Invalid request: "+err.Error())
+		return
+	}
+
+	// Build REST config from kubeconfig bytes
+	restConfig, err := kube.BuildRESTConfig([]byte(req.Kubeconfig))
+	if err != nil {
+		response.Success(ctx, gin.H{
+			"status":  "offline",
+			"error":   "Invalid kubeconfig format: " + err.Error(),
+			"server":  "",
+		})
+		return
+	}
+
+	// Create clientset and test connection
+	clientset, err := kubernetes.NewForConfig(restConfig)
+	if err != nil {
+		response.Success(ctx, gin.H{
+			"status":  "offline",
+			"error":   "Failed to create client: " + err.Error(),
+			"server":  restConfig.Host,
+		})
+		return
+	}
+
+	// Try to get server version
+	serverVersion, err := clientset.DiscoveryV1().ServerVersion()
+	if err != nil {
+		response.Success(ctx, gin.H{
+			"status":  "offline",
+			"error":   "Failed to connect: " + err.Error(),
+			"server":  restConfig.Host,
+		})
+		return
+	}
+
+	response.Success(ctx, gin.H{
+		"status":  "online",
+		"error":   "",
+		"server":  restConfig.Host,
+		"version": serverVersion.String(),
+	})
 }

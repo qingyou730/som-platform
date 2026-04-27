@@ -19,4 +19,7 @@ func RegisterK8sRoutes(rg *gin.RouterGroup, db *gorm.DB, jwtMW *jwt.GinJWTMiddle
 		clusters.DELETE("/:id", k8sCtrl.DeleteCluster)
 		clusters.POST("/:id/test", k8sCtrl.TestConnectivity)
 	}
+
+	// Test kubeconfig endpoint - no auth required (tests before saving)
+	rg.POST("/clusters/test-kubeconfig", k8sCtrl.TestKubeconfig)
 }
