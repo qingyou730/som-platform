@@ -15,14 +15,16 @@ type ClusterService struct {
 	db       *gorm.DB
 	aesKey   string
 	registry *ClusterRegistry
+	casbinSvc *CasbinService  // for checking admin role
 }
 
 // NewClusterService creates a new ClusterService
-func NewClusterService(db *gorm.DB, aesKey string, registry *ClusterRegistry) *ClusterService {
+func NewClusterService(db *gorm.DB, aesKey string, registry *ClusterRegistry, casbinSvc *CasbinService) *ClusterService {
 	return &ClusterService{
 		db:       db,
 		aesKey:   aesKey,
 		registry: registry,
+		casbinSvc: casbinSvc,
 	}
 }
 
@@ -86,6 +88,43 @@ func (s *ClusterService) ListClusters(page, pageSize int) ([]models.K8sCluster, 
 		return nil, 0, err
 	}
 
+	return clusters, total, nil
+}
+
+// ListClustersWithAuth returns clusters filtered by user permissions
+// admin users see all clusters; others see only granted clusters
+func (s *ClusterService) ListClustersWithAuth(userID uint, page, pageSize int) ([]models.K8sCluster, int64, error) {
+	var clusters []models.K8sCluster
+	var total int64
+
+	// Get user's role from database to check admin status
+	var user models.User
+	if err := s.db.First(&user, userID).Error; err != nil {
+		return nil, 0, err
+	}
+
+	// Admin sees all clusters (check via Casbin policy)
+	isAdmin, _ := s.casbinSvc.Enforce(user.Role.Name, "/api/v1/clusters", "GET")
+	if isAdmin {
+		s.db.Model(&models.K8sCluster{}).Count(&total)
+		offset := (page - 1) * pageSize
+		if err := s.db.Offset(offset).Limit(pageSize).Order("created_at DESC").Find(&clusters).Error; err != nil {
+			return nil, 0, err
+		}
+		return clusters, total, nil
+	}
+
+	// Non-admin: filter by ClusterUser entries
+	s.db.Model(&models.K8sCluster{}).
+		Joins("JOIN cluster_users ON cluster_users.cluster_id = k8s_clusters.id").
+		Where("cluster_users.user_id = ?", userID).
+		Count(&total)
+
+	offset := (page - 1) * pageSize
+	if err := s.db.Offset(offset).Limit(pageSize).Order("k8s_clusters.created_at DESC").
+		Find(&clusters).Error; err != nil {
+		return nil, 0, err
+	}
 	return clusters, total, nil
 }
 
