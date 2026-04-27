@@ -95,6 +95,11 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 
 		RegisterK8sRoutes(v1, db, jwtMiddleware, k8sCtrl)
 
+		// Workload service and controller (Phase 8)
+		workloadSvc := services.NewWorkloadService(clusterRegistry)
+		workloadCtrl := controllers.NewWorkloadController(workloadSvc)
+		RegisterWorkloadRoutes(v1, workloadCtrl, jwtMiddleware)
+
 		// Execution service and controller (requires Redis)
 		var execSvc *services.ExecutionService
 		var execCtrl *controllers.ExecutionController
