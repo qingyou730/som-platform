@@ -15,6 +15,7 @@ import HostsPage from './pages/Operations/HostsPage';
 import ScriptsPage from './pages/Operations/ScriptsPage';
 import ExecutionsPage from './pages/Operations/ExecutionsPage';
 import ExecutionDetailPage from './pages/Operations/ExecutionDetailPage';
+import KubernetesPage from './pages/Kubernetes';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
@@ -42,6 +43,8 @@ export default function App() {
               <Route path="operations/scripts" element={<ScriptsPage />} />
               <Route path="operations/executions" element={<ExecutionsPage />} />
               <Route path="operations/executions/:executionId" element={<ExecutionDetailPage />} />
+              {/* Kubernetes routes - Phase 7 */}
+              <Route path="kubernetes" element={<KubernetesPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
