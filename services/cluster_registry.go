@@ -9,7 +9,6 @@ import (
 	"som-platform/pkg/kube"
 
 	"gorm.io/gorm"
-	"k8s.io/apimachinery/pkg/version"
 	"k8s.io/client-go/kubernetes"
 )
 
@@ -71,8 +70,9 @@ func (r *ClusterRegistry) RemoveClientset(clusterID uint) {
 
 // HealthResult represents the health check result
 type HealthResult struct {
-	Status string
-	Error  string
+	Status  string
+	Error   string
+	Version string
 }
 
 // TestConnection tests the connection to a cluster by calling the API server
@@ -82,23 +82,16 @@ func (r *ClusterRegistry) TestConnection(clusterID uint) (*HealthResult, error) 
 		return &HealthResult{Status: "offline", Error: err.Error()}, nil
 	}
 
-	version, err := client.DiscoveryV1().ServerVersion()
+	version, err := client.Discovery().ServerVersion()
 	if err != nil {
 		return &HealthResult{Status: "offline", Error: err.Error()}, nil
 	}
 
 	return &HealthResult{
-		Status: "online",
-		Error:  "",
-	}, versionInfo(version)
-}
-
-// versionInfo formats version info as a string
-func versionInfo(v *version.Info) string {
-	if v == nil {
-		return ""
-	}
-	return v.String()
+		Status:  "online",
+		Error:   "",
+		Version: version.String(),
+	}, nil
 }
 
 // BuildClientsetFromCluster builds a Clientset from a K8sCluster model

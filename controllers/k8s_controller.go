@@ -210,7 +210,7 @@ func (c *K8sController) TestKubeconfig(ctx *gin.Context) {
 	}
 
 	// Try to get server version
-	serverVersion, err := clientset.DiscoveryV1().ServerVersion()
+	serverVersion, err := clientset.Discovery().ServerVersion()
 	if err != nil {
 		response.Success(ctx, gin.H{
 			"status":  "offline",

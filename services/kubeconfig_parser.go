@@ -27,12 +27,12 @@ func ParseKubeconfig(kubeconfigContent string) ([]*ClusterRecord, error) {
 	}
 
 	var records []*ClusterRecord
-	for _, ctx := range config.Contexts {
+	for contextName, ctx := range config.Contexts {
 		authInfo := config.AuthInfos[ctx.AuthInfo]
 		cluster := config.Clusters[ctx.Cluster]
 
 		record := &ClusterRecord{
-			ContextName: ctx.Name,
+			ContextName: contextName,
 			ClusterName: ctx.Cluster,
 			Server:      cluster.Server,
 		}
@@ -72,6 +72,8 @@ func ValidateKubeconfig(kubeconfigContent string) error {
 		ctx = c
 		break
 	}
+
+	_ = ctx // ctx may be nil if no contexts, ValidateKubeconfig checks len above
 
 	authInfo := config.AuthInfos[ctx.AuthInfo]
 	cluster := config.Clusters[ctx.Cluster]
