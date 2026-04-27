@@ -10,7 +10,9 @@ import DashboardPage from './pages/DashboardPage';
 import MonitoringDashboard from './pages/Monitoring';
 import AlertListPage from './pages/Monitoring/alerts';
 import AssetOverview from './pages/Assets';
+import CredentialsPage from './pages/Operations/CredentialsPage';
 import HostsPage from './pages/Operations/HostsPage';
+import ScriptsPage from './pages/Operations/ScriptsPage';
 import ExecutionsPage from './pages/Operations/ExecutionsPage';
 import ExecutionDetailPage from './pages/Operations/ExecutionDetailPage';
 
@@ -35,9 +37,9 @@ export default function App() {
               <Route path="assets/servers" element={<AssetOverview />} />
               <Route path="assets/services" element={<AssetOverview />} />
               {/* Operations routes - Phase 6 */}
-              <Route path="operations/credentials" element={<div>Credentials Page</div>} />
+              <Route path="operations/credentials" element={<CredentialsPage />} />
               <Route path="operations/hosts" element={<HostsPage />} />
-              <Route path="operations/scripts" element={<div>Scripts Page</div>} />
+              <Route path="operations/scripts" element={<ScriptsPage />} />
               <Route path="operations/executions" element={<ExecutionsPage />} />
               <Route path="operations/executions/:executionId" element={<ExecutionDetailPage />} />
             </Route>
