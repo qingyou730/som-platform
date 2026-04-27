@@ -31,6 +31,12 @@ export default function App() {
               <Route path="assets" element={<AssetOverview />} />
               <Route path="assets/servers" element={<AssetOverview />} />
               <Route path="assets/services" element={<AssetOverview />} />
+              {/* Operations routes - Phase 6 */}
+              <Route path="operations/credentials" element={<div>Credentials Page</div>} />
+              <Route path="operations/hosts" element={<div>Hosts Page</div>} />
+              <Route path="operations/scripts" element={<div>Scripts Page</div>} />
+              <Route path="operations/executions" element={<div>Executions Page</div>} />
+              <Route path="operations/executions/:executionId" element={<div>Execution Detail Page</div>} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
