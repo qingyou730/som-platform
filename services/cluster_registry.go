@@ -37,7 +37,7 @@ func NewClusterRegistry(db *gorm.DB, aesKey string) *ClusterRegistry {
 
 // GetClientset returns a Clientset for the given cluster ID.
 // It caches clients after first creation.
-func (r *ClusterRegistry) GetClientset(clusterID uint) (*kubernetes.Clientset, error) {
+func (r *ClusterRegistry) GetClientset(clusterID uint) (kubernetes.Interface, error) {
 	// Check cache first (read lock)
 	r.mu.RLock()
 	client, exists := r.clients[clusterID]
