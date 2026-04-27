@@ -6,7 +6,7 @@
 ## Milestones
 
 - ✅ **v1.0 MVP** — Phases 1-2 (shipped 2026-04-22)
-- 🚧 **v1.1** — Phases 3-6 (in progress)
+- ✅ **v1.1** — Phases 3-6 (shipped 2026-04-27)
 - 📋 **v2.0** — Future milestone
 
 ## Phases
@@ -40,21 +40,22 @@ Plans:
 
 </details>
 
-### ✅ v1.1 自动化运维触发 (Complete)
+<details>
+<summary>✅ v1.1 自动化运维触发 (Phases 3-6) - SHIPPED 2026-04-27</summary>
 
 **Milestone Goal:** 提供脚本托管和远程执行能力，支持 SSH 主机管理和实时日志回显
 
-- [x] **Phase 3: Data Models & Encryption Foundation** - 数据模型 + AES-256-GCM 加密 (WAVE1, WAVE2, WAVE3 complete)
-- [x] **Phase 4: Service Layer & SSH Client** - CRUD服务 + SSH连接测试 (completed 2026-04-23)
-- [x] **Phase 5: Execution Engine & WebSocket** - 异步执行 + WebSocket实时日志 (completed 2026-04-23)
-- [x] **Phase 6: Frontend & Integration** - React页面 + WebSocket客户端 (completed 2026-04-27)
+- [x] **Phase 3: Data Models & Encryption Foundation** - 数据模型 + AES-256-GCM 加密
+- [x] **Phase 4: Service Layer & SSH Client** - CRUD服务 + SSH连接测试
+- [x] **Phase 5: Execution Engine & WebSocket** - 异步执行 + WebSocket实时日志
+- [x] **Phase 6: Frontend & Integration** - React页面 + WebSocket客户端
 
-## Phase Details
+**Phase Details:**
 
 ### Phase 3: Data Models & Encryption Foundation
 **Goal**: 建立加密存储的数据模型层，支持 SSH 凭证、主机和脚本的持久化
 **Depends on**: Phase 2
-**Requirements**: CRED-01, CRED-02, CRED-03, CRED-04, HOST-01, HOST-02, HOST-03, HOST-04, SCRIPT-01, SCRIPT-02, SCRIPT-03
+**Requirements**: CRED-01~04, HOST-01~04, SCRIPT-01~03
 **Success Criteria** (what must be TRUE):
   1. 用户可以添加 SSH 密码凭证（名称+用户名+密码），密码使用 AES-256-GCM 加密存储
   2. 用户可以添加 SSH 私钥凭证（名称+用户名+私钥内容），私钥使用 AES-256-GCM 加密存储
@@ -116,6 +117,8 @@ Plans:
 - [x] 06-04-PLAN.md — Scripts page + ScriptModal (with interpreter selection)
 - [x] 06-05-PLAN.md — Executions page + ExecutionDetailPage (with WebSocket streaming, OutputViewer)
 
+</details>
+
 ## Progress
 
 | Phase | Milestone | Plans Complete | Status | Completed |
@@ -123,11 +126,11 @@ Plans:
 | 1. Foundation & Auth | v1.0 | 6/6 | Complete | 2026-04-22 |
 | 2. Core Platform & Production | v1.0 | 6/6 | Complete | 2026-04-22 |
 | 3. Data Models & Encryption | v1.1 | 4/4 | Complete | 2026-04-23 |
-| 4. Service Layer & SSH Client | v1.1 | 2/2 | Complete   | 2026-04-23 |
-| 5. Execution Engine & WebSocket | v1.1 | 3/3 | Complete   | 2026-04-23 |
-| 6. Frontend & Integration | v1.1 | 5/5 | Complete   | 2026-04-27 |
+| 4. Service Layer & SSH Client | v1.1 | 2/2 | Complete | 2026-04-23 |
+| 5. Execution Engine & WebSocket | v1.1 | 3/3 | Complete | 2026-04-23 |
+| 6. Frontend & Integration | v1.1 | 5/5 | Complete | 2026-04-27 |
 
 ---
 
 *Created: 2026-04-22*
-*Last updated: 2026-04-27 - v1.1 milestone complete (all phases finished)*
+*Last updated: 2026-04-27 - v1.1 milestone shipped*
