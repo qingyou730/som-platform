@@ -130,7 +130,7 @@ Plans:
 #### Phase 8: Workload Service Layer
 **Goal**: 提供 Workload 操作服务层，支持 Pod/Deployment/Service/ConfigMap 列表和详情
 **Depends on**: Phase 7
-**Requirements**: OVERVIEW-01, OVERVIEW-02, OVERVIEW-03, WORKLOAD-01, WORKLOAD-02, WORKLOAD-03, WORKLOAD-04, WORKLOAD-05, WORKWORK-06, WORKLOAD-07, LOGS-01, LOGS-02, LOGS-03
+**Requirements**: OVERVIEW-01, OVERVIEW-02, OVERVIEW-03, WORKLOAD-01, WORKLOAD-02, WORKLOAD-03, WORKLOAD-04, WORKLOAD-05, WORKLOAD-06, WORKLOAD-07, LOGS-01, LOGS-02, LOGS-03
 **Success Criteria** (what must be TRUE):
   1. 用户可以查看集群基本信息（API Server 版本、节点数、Namespace 数）
   2. 用户可以查看集群节点概览（节点名称、状态、角色、CPU/内存）
@@ -145,7 +145,11 @@ Plans:
   11. 用户可以查看指定 Pod 的容器日志（支持多容器选择）
   12. 用户可以指定时间范围查看历史日志（since seconds 或 since time）
   13. 用户可以实时刷新容器日志（持续 Streaming 或手动刷新）
-**Plans**: TBD
+**Plans**: 2 plans (Wave 1: 08-01, 08-02)
+
+Plans:
+- [ ] 08-01-PLAN.md — WorkloadService + types (services/workload_service.go, services/workload_types.go)
+- [ ] 08-02-PLAN.md — WorkloadController + routes + SSE integration (controllers/workload_controller.go, routes/workload_routes.go, routes/router.go)
 
 #### Phase 9: HPA Management
 **Goal**: 提供 HPA 管理功能，支持查看和调整扩缩容配置
@@ -184,11 +188,11 @@ Plans:
 | 5. Execution Engine & WebSocket | v1.1 | 3/3 | Complete | 2026-04-23 |
 | 6. Frontend & Integration | v1.1 | 5/5 | Complete | 2026-04-27 |
 | 7. Data Models + Kubeconfig | v1.2 | 5/5 | Complete   | 2026-04-27 |
-| 8. Workload Service Layer | v1.2 | 0/TBD | Not started | - |
+| 8. Workload Service Layer | v1.2 | 0/2 | Planning | - |
 | 9. HPA Management | v1.2 | 0/TBD | Not started | - |
 | 10. Frontend Integration | v1.2 | 0/TBD | Not started | - |
 
 ---
 
 *Created: 2026-04-22*
-*Last updated: 2026-04-27 - Phase 7 complete, gap closure 07-04 and 07-05 executed*
+*Last updated: 2026-04-27 - Phase 8 planning complete (08-01, 08-02 created)*
