@@ -16,14 +16,14 @@ progress:
 ## Project Reference
 
 **Core Value:** 作为运维工具的统一入口和展示中心，解决运维工具分散、缺乏统一视角、运维效率低下的问题
-**Current Focus:** Phase 07 — data-models-kubeconfig-foundation
+**Current Focus:** Phase 08 — workload-service-layer
 
 ## Current Position
 
 Phase: 8
 Plan: Not started
-**Milestone:** v1.2 K8s 集群管理 — Roadmap created
-**Status:** Ready to plan
+**Milestone:** v1.2 K8s 集群管理 — In progress
+**Status:** Context ready
 
 ## Accumulated Context
 
@@ -46,8 +46,14 @@ Plan: Not started
 | client-go Typed Client | 标准资源操作 | v1.2 Phase 8 |
 | HPA autoscaling/v2 API | 标准扩缩容API | v1.2 Phase 9 |
 | @xyflow/react deferred | 拓扑图v2考虑 | v1.2 Phase 10 |
+| 统一 WorkloadService | 所有K8s资源在一个Service中 | v1.2 Phase 8 |
+| Path参数API路由 | /clusters/:id/namespaces/:ns/pods | v1.2 Phase 8 |
+| SSE日志流 | Server-Sent Events单向推送 | v1.2 Phase 8 |
+| Cursor分页 | limit/continue token | v1.2 Phase 8 |
+| Field+Label Selector | 同时支持两种过滤方式 | v1.2 Phase 8 |
 
 - [Phase 07-data-models-kubeconfig-foundation]: TestKubeconfig endpoint does not require JWT auth (tests before cluster is saved)
+- [Phase 08-workload-service-layer]: Context gathered — unified WorkloadService, SSE logs, cursor pagination
 
 ### Previous Milestone Summary (v1.1)
 
@@ -70,4 +76,4 @@ Plan: Not started
 ---
 
 *Created: 2026-04-21*
-*Updated: 2026-04-27 - v1.2 roadmap created, Phase 7 ready to plan*
+*Updated: 2026-04-27 - Phase 8 context gathered, ready for planning*
