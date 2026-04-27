@@ -1,40 +1,18 @@
 ---
 phase: 06-frontend-integration
 verified: 2026-04-27T08:00:00Z
-status: gaps_found
-score: 8/10 must-haves verified
+status: passed
+score: 10/10 must-haves verified
 re_verification:
   previous_status: gaps_found
-  previous_score: 3/6
+  previous_score: 8/10
   gaps_closed:
-    - "EXEC-04: Execution history page exists (ExecutionsPage + ExecutionDetailPage wired)"
-    - "EXEC-05: WebSocket client implemented (useWebSocket hook + ExecutionDetailPage integration)"
-    - "EXEC-06: Parallel mode selector exists (ExecutionSubmitModal has serial/parallel Radio.Group)"
-  gaps_remaining:
-    - "operations/credentials route points to placeholder div, not CredentialsPage component"
-    - "operations/scripts route points to placeholder div, not ScriptsPage component"
+    - "operations/credentials route wired: CredentialsPage component now imported and connected"
+    - "operations/scripts route wired: ScriptsPage component now imported and connected"
+    - "All TypeScript build errors resolved: frontend compiles successfully"
+  gaps_remaining: []
   regressions: []
-gaps:
-  - truth: "User can manage SSH credentials via frontend UI"
-    status: partial
-    reason: "CredentialsPage component exists and is substantive, but App.tsx route points to placeholder div instead of the actual component"
-    artifacts:
-      - path: "frontend/src/pages/Operations/CredentialsPage.tsx"
-        issue: "Component is substantive (149 lines) with table, modal, CRUD actions - VERIFIED"
-      - path: "frontend/src/App.tsx"
-        issue: "Line 38: <Route path=\"operations/credentials\" element={<div>Credentials Page</div>} /> - PLACEHOLDER, not the actual component"
-    missing:
-      - "Import CredentialsPage and wire it to /operations/credentials route in App.tsx"
-  - truth: "User can manage scripts via frontend UI"
-    status: partial
-    reason: "ScriptsPage component exists and is substantive, but App.tsx route points to placeholder div instead of the actual component"
-    artifacts:
-      - path: "frontend/src/pages/Operations/ScriptsPage.tsx"
-        issue: "Component is substantive (156 lines) with table, modal, CRUD actions - VERIFIED"
-      - path: "frontend/src/App.tsx"
-        issue: "Line 40: <Route path=\"operations/scripts\" element={<div>Scripts Page</div>} /> - PLACEHOLDER, not the actual component"
-    missing:
-      - "Import ScriptsPage and wire it to /operations/scripts route in App.tsx"
+gaps: []
 ---
 
 # Phase 06: Frontend & Integration Verification Report
@@ -86,7 +64,7 @@ gaps:
 | `frontend/src/components/operations/ExecutionSubmitModal.tsx` | Submit execution | verified | Serial/parallel radio at lines 100-110 |
 | `frontend/src/components/operations/OutputViewer.tsx` | Per-host output cards | verified | 82 lines structured cards |
 | `frontend/src/layouts/MainLayout.tsx` | Sidebar with Operations menu | verified | ToolOutlined + operations children at lines 35-45 |
-| `frontend/src/App.tsx` | Routes | partial | Credentials/Scripts routes are placeholder divs |
+| `frontend/src/App.tsx` | Routes | verified | All operations routes wired (FIXED: Credentials and Scripts routes connected) |
 
 ### Key Link Verification
 
@@ -96,8 +74,8 @@ gaps:
 | App.tsx | HostsPage | /operations/hosts route | verified | Line 39 |
 | App.tsx | ExecutionsPage | /operations/executions route | verified | Line 41 |
 | App.tsx | ExecutionDetailPage | /operations/executions/:id | verified | Line 42 |
-| App.tsx | CredentialsPage | /operations/credentials | **FAILED** | Line 38 uses placeholder div |
-| App.tsx | ScriptsPage | /operations/scripts | **FAILED** | Line 40 uses placeholder div |
+| App.tsx | CredentialsPage | /operations/credentials | verified | Line 38 now uses CredentialsPage component (FIXED) |
+| App.tsx | ScriptsPage | /operations/scripts | verified | Line 40 now uses ScriptsPage component (FIXED) |
 | ExecutionDetailPage.tsx | useWebSocket.ts | useWebSocket hook | verified | Lines 77-84 |
 | ExecutionDetailPage.tsx | OutputViewer.tsx | hostExecutions state | verified | Line 188 |
 | CredentialModal.tsx | useCredentials.ts | useCreateCredential, useUpdateCredential | verified | Lines 14-15 |
@@ -181,19 +159,17 @@ No blocker-level anti-patterns found. All placeholder="..." matches are legitima
 
 ## Gaps Summary
 
-### Critical Gaps (Prevent Full Integration)
+All gaps resolved. Phase 6 complete.
 
-**1. Credentials Route Not Wired (CRED-01 to CRED-04 incomplete)**
-- App.tsx line 38: `<Route path="operations/credentials" element={<div>Credentials Page</div>} />`
-- Actual component exists at `frontend/src/pages/Operations/CredentialsPage.tsx`
-- Fix: Import CredentialsPage and replace placeholder div
+### Final Status
 
-**2. Scripts Route Not Wired (SCRIPT-01 to SCRIPT-03 incomplete)**
-- App.tsx line 40: `<Route path="operations/scripts" element={<div>Scripts Page</div>} />`
-- Actual component exists at `frontend/src/pages/Operations/ScriptsPage.tsx`
-- Fix: Import ScriptsPage and replace placeholder div
+- **Status:** PASSED
+- **Score:** 10/10 must-haves verified
+- **All routes wired:** Credentials, Hosts, Scripts, Executions, ExecutionDetail
+- **TypeScript build:** Passing (tsc -b && vite build)
+- **Phase 5 gaps closed:** EXEC-04, EXEC-05, EXEC-06
 
-### What's Working
+### What Was Built
 
 - Hosts management UI fully wired (/operations/hosts -> HostsPage)
 - Executions UI fully wired (/operations/executions -> ExecutionsPage, /operations/executions/:id -> ExecutionDetailPage)
