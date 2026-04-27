@@ -60,6 +60,9 @@
 | K8s部署 | 必须支持Kubernetes部署 | ✅ v1.0 Helm Chart |
 | JWT + Casbin | Gin生态标准方案 | ✅ v1.0 验证 |
 | 有前端工具仅做跳转 | 避免重复实现已有优秀前端 | ✅ v1.0 采用 |
+| client-go Typed Client | 标准资源操作 | ✅ v1.2 Phase 7-8 |
+| SSE日志流 | Server-Sent Events单向推送 | ✅ v1.2 Phase 8 |
+| 统一 WorkloadService | 所有K8s资源在一个Service中 | ✅ v1.2 Phase 8 |
 
 ## Tech Debt (v1.1)
 
@@ -132,6 +135,26 @@ This document evolves at phase transitions and milestone boundaries.
 - Circuit breaker 集成到 API 路由
 - Grafana 动态 URL
 
+### v1.2 K8s 集群管理 Phase 08 — Workload Service Layer Completed (2026-04-27)
+
+**Phase:** 08 — Workload Service Layer
+**Duration:** ~3 min
+**Plans:** 2/2 (08-01 WorkloadService, 08-02 WorkloadController)
+**Requirements:** 13 (OVERVIEW-01~03, WORKLOAD-01~07, LOGS-01~03) — All verified
+
+**Phase 08 Achievement Summary:**
+- WorkloadService: 统一 K8s 资源读写操作 (Pods/Deployments/Services/ConfigMaps/Secrets/Nodes/Namespaces)
+- WorkloadController: HTTP handlers for all workload endpoints
+- SSE log streaming: Pod container logs with sinceSeconds/sinceTime/tailLines
+- Cursor pagination: limit + continue token for large result sets
+- Field + Label selectors: both filtering mechanisms supported
+
+**v1.2 Progress:**
+- [x] Phase 07: Data Models + Kubeconfig Foundation
+- [x] Phase 08: Workload Service Layer
+- [ ] Phase 09: HPA Management
+- [ ] Phase 10: Frontend Integration
+
 ---
 
 ### v1.0 MVP Milestone Completed (2026-04-22)
@@ -160,4 +183,4 @@ This document evolves at phase transitions and milestone boundaries.
 - LDAP 认证实现（v2）
 
 ---
-*Last updated: 2026-04-27 — v1.2 K8s 集群管理 Phase 07 complete (SEC-02 gap closure)*
+*Last updated: 2026-04-27 — v1.2 K8s 集群管理 Phase 08 complete (workload-service-layer)*
