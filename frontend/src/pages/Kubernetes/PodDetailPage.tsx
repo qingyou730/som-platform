@@ -40,11 +40,6 @@ export default function PodDetailPage() {
     enabled: !!selectedClusterId && !!namespace && !!pod,
   });
 
-  if (error) {
-    console.error(error);
-    message.error('加载失败，请重试');
-  }
-
   const handleCopyYaml = async () => {
     if (!podDetail?.pod) return;
     try {

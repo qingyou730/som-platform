@@ -35,11 +35,6 @@ export default function DeploymentDetailPage() {
     enabled: !!selectedClusterId && !!namespace && !!deployment,
   });
 
-  if (error) {
-    console.error(error);
-    message.error('加载失败，请重试');
-  }
-
   const handleCopyYaml = async () => {
     if (!deploymentDetail?.deployment) return;
     try {

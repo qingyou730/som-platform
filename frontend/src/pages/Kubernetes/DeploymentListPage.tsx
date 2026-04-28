@@ -38,14 +38,7 @@ export default function DeploymentListPage() {
     enabled: !!selectedClusterId,
   });
 
-  const handleApiError = (err: unknown) => {
-    console.error(err);
-    message.error('加载失败，请重试');
-  };
 
-  if (error) {
-    handleApiError(error);
-  }
 
   const columns: TableColumnsType<DeploymentResponse> = [
     {

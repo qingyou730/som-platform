@@ -19,10 +19,7 @@ export default function HPAListPage() {
     enabled: !!selectedClusterId,
   });
 
-  if (error) {
-    console.error(error);
-    message.error('加载失败，请重试');
-  }
+
 
   const getStatusColor = (hpa: HPAResponse) => {
     // If current equals desired and within bounds, it's healthy

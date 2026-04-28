@@ -49,11 +49,6 @@ export default function HPADetailPage() {
     },
   });
 
-  if (error) {
-    console.error(error);
-    message.error('加载失败，请重试');
-  }
-
   const handleEdit = () => {
     if (!hpaDetail) return;
     form.setFieldsValue({

@@ -27,15 +27,6 @@ export default function ClusterOverviewPage() {
     enabled: !!selectedClusterId,
   });
 
-  const handleApiError = (err: unknown) => {
-    console.error(err);
-    message.error('加载失败，请重试');
-  };
-
-  if (overviewError || nodesError) {
-    handleApiError(overviewError || nodesError);
-  }
-
   const nodeColumns: TableColumnsType<NodeResponse> = [
     {
       title: '名称',
