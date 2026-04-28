@@ -1,7 +1,11 @@
 @import "tailwindcss";
 
 /* Ensure Ant Design styles are not overridden by Tailwind preflight */
-body {
+html, body, #root {
+  height: 100%;
   margin: 0;
+}
+
+body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
