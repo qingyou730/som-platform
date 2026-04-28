@@ -26,6 +26,33 @@ func seedDefaultRoles(db *gorm.DB) {
 	}
 }
 
+func seedAdminUser(db *gorm.DB) {
+	var user models.User
+	if err := db.Where("email = ?", "admin@som.com").First(&user).Error; err != nil {
+		log.Printf("seedAdminUser: admin user not found, skipping")
+		return
+	}
+
+	var adminRole models.Role
+	if err := db.Where("name = ?", "admin").First(&adminRole).Error; err != nil {
+		log.Printf("seedAdminUser: admin role not found, skipping")
+		return
+	}
+
+	if user.RoleID == adminRole.ID {
+		log.Printf("seedAdminUser: admin user already has correct role (id=%d)", adminRole.ID)
+		return
+	}
+
+	oldRoleID := user.RoleID
+	user.RoleID = adminRole.ID
+	if err := db.Save(&user).Error; err != nil {
+		log.Printf("seedAdminUser: failed to update role: %v", err)
+		return
+	}
+	log.Printf("seedAdminUser: updated admin user role from %d to %d", oldRoleID, adminRole.ID)
+}
+
 func seedDefaultMenus(db *gorm.DB) {
 	menus := []models.Menu{
 		{Name: "仪表盘", Path: "/", Icon: "dashboard", SortOrder: 1},
@@ -90,6 +117,7 @@ func main() {
 	// Seed default roles
 	if db != nil {
 		seedDefaultRoles(db)
+		seedAdminUser(db)
 		seedDefaultMenus(db)
 	}
 
