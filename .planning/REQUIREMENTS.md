@@ -17,11 +17,11 @@
 
 ## USER — 用户管理
 
-- [ ] **USER-01**: 用户可以提交注册申请（用户名、密码、邮箱）
-- [ ] **USER-02**: 管理员可以查看待审批用户列表（pending 状态，支持分页）
-- [ ] **USER-03**: 管理员可以审批（通过/拒绝）注册申请，拒绝时可填写原因
-- [ ] **USER-04**: 管理员可以查看所有已注册用户列表（含状态筛选：pending/approved/rejected）
-- [ ] **USER-05**: 管理员可以为用户分配/变更角色（admin/operator/viewer）
+- [x] **USER-01**: 用户可以提交注册申请（用户名、密码、邮箱）
+- [x] **USER-02**: 管理员可以查看待审批用户列表（pending 状态，支持分页）
+- [x] **USER-03**: 管理员可以审批（通过/拒绝）注册申请，拒绝时可填写原因
+- [x] **USER-04**: 管理员可以查看所有已注册用户列表（含状态筛选：pending/approved/rejected）
+- [x] **USER-05**: 管理员可以为用户分配/变更角色（admin/operator/viewer）
 
 ---
 
@@ -70,11 +70,11 @@
 | AUTH-01 | Phase 11 | Complete |
 | AUTH-02 | Phase 11 | Complete |
 | AUTH-03 | Phase 11 | Complete |
-| USER-01 | Phase 12 | Pending |
-| USER-02 | Phase 12 | Pending |
-| USER-03 | Phase 12 | Pending |
-| USER-04 | Phase 12 | Pending |
-| USER-05 | Phase 12 | Pending |
+| USER-01 | Phase 12 | Complete |
+| USER-02 | Phase 12 | Complete |
+| USER-03 | Phase 12 | Complete |
+| USER-04 | Phase 12 | Complete |
+| USER-05 | Phase 12 | Complete |
 | ANNOUNCEMENT-01 | Phase 13 | Pending |
 | ANNOUNCEMENT-02 | Phase 13 | Pending |
 | ANNOUNCEMENT-03 | Phase 13 | Pending |

@@ -241,7 +241,7 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 12-01-PLAN.md — User management service layer (AuthService.Register bug fix, UserService extensions, ListPendingUsers/ApproveUser/RejectUser)
+- [x] 12-01-PLAN.md — User management service layer (AuthService.Register bug fix, UserService extensions, ListPendingUsers/ApproveUser/RejectUser)
 - [ ] 12-02-PLAN.md — User management controller + routes (List with status filter, pending-users endpoints, AssignRole bug fix, Casbin policies)
 
 **UI hint**: no
@@ -274,7 +274,7 @@ Plans:
 | 9. HPA Management | v1.2 | 3/3 | Complete | 2026-04-27 |
 | 10. Frontend Integration | v1.2 | 4/4 | Complete | 2026-04-28 |
 | 11. Auth Foundation | v1.3 | 2/2 | Complete | 2026-04-28 |
-| 12. User Management Backend | v1.3 | 0/2 | Planning | - |
+| 12. User Management Backend | v1.3 | 1/2 | In Progress|  |
 | 13. Announcement & Frontend | v1.3 | 0/N | Not started | - |
 
 ---
