@@ -145,7 +145,7 @@ export default function MainLayout() {
   };
 
   return (
-    <Layout className="min-h-screen">
+    <Layout className="min-h-screen flex flex-row">
       <Sider
         collapsible
         collapsed={collapsed}
@@ -170,8 +170,8 @@ export default function MainLayout() {
           onOpenChange={(keys) => setOpenKeys(keys as string[])}
         />
       </Sider>
-      <Layout>
-        <Header style={{ background: '#fff', padding: '0 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #f0f0f0' }}>
+      <Layout className="flex-1 flex flex-col min-h-0">
+        <Header style={{ background: '#fff', padding: '0 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #f0f0f0', flexShrink: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center' }}>
             {collapsed
               ? <MenuUnfoldOutlined style={{ fontSize: 18, cursor: 'pointer', color: '#333' }} onClick={() => setCollapsed(false)} />
@@ -185,7 +185,7 @@ export default function MainLayout() {
             </Space>
           </Dropdown>
         </Header>
-        <Content className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
+        <Content className="flex-1 p-6 bg-gray-50 overflow-auto">
           <Outlet />
         </Content>
       </Layout>
