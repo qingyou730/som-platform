@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: K8s 集群管理
 status: executing
-last_updated: "2026-04-28T02:18:50.608Z"
+last_updated: "2026-04-28T02:27:59.867Z"
 progress:
   total_phases: 4
   completed_phases: 4
-  total_plans: 13
-  completed_plans: 13
+  total_plans: 14
+  completed_plans: 14
 ---
 
 # Project State: SOM-Platform
@@ -21,7 +21,7 @@ progress:
 ## Current Position
 
 Phase: 10 (frontend-integration) — EXECUTING
-Plan: 3 of 3
+Plan: 2 of 4
 **Milestone:** v1.2 K8s 集群管理 — In progress
 **Status:** Ready to execute
 
@@ -66,6 +66,7 @@ Plan: 3 of 3
 - [Phase 10]: LogViewer Modal: 900px width, 70vh height, monospace pre-wrap, auto-scroll pause on scroll up
 - [Phase 10]: DetailPage 3-tab layout (Overview/Events/YAML) per UI-SPEC D-05
 - [Phase 10]: HPA edit form validates: minReplicas 1-100, maxReplicas 1-1000, metrics 0-100
+- [Phase 10-04]: All 10 K8s routes wired to actual page components, closing the gap between frontend infrastructure and page implementations
 
 ### Previous Milestone Summary (v1.1)
 
