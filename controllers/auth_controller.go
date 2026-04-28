@@ -3,6 +3,8 @@ package controllers
 import (
 	"log"
 	"net/http"
+	"strconv"
+	"strings"
 	"time"
 
 	jwt "github.com/appleboy/gin-jwt/v2"
@@ -133,6 +135,65 @@ func (ctrl *AuthController) Logout(c *gin.Context) {
 
 	log.Printf("[AUDIT] User %d logged out, session %s revoked", userId, sessionID)
 	response.Success(c, nil)
+}
+
+// RefreshToken handles access token refresh using httpOnly cookie
+// Reads refresh_token from cookie (format: userId_sessionId_token), validates via RefreshTokenService,
+// and issues new JWT access token
+func (ctrl *AuthController) RefreshToken(c *gin.Context) {
+	// Read refresh token from httpOnly cookie
+	// Cookie value format: userId_sessionId_token (set by Generate())
+	cookieValue, err := c.Cookie("refresh_token")
+	if err != nil || cookieValue == "" {
+		response.Error(c, 401, "refresh token missing")
+		return
+	}
+
+	// Parse cookie value to get userId, sessionId, and token (format: userId_sessionId_token)
+	parts := strings.Split(cookieValue, "_")
+	if len(parts) < 3 {
+		response.Error(c, 401, "invalid refresh token format")
+		return
+	}
+
+	userID, err := strconv.ParseUint(parts[0], 10, 32)
+	if err != nil {
+		response.Error(c, 401, "invalid refresh token")
+		return
+	}
+	sessionID := parts[1]
+	token := parts[2] // The UUID token stored in Redis
+
+	// Validate refresh token against Redis
+	if ctrl.refreshTokenSvc == nil || !ctrl.refreshTokenSvc.Validate(c.Request.Context(), uint(userID), sessionID, token) {
+		response.Error(c, 401, "refresh token invalid or expired")
+		return
+	}
+
+	// Fetch user from database
+	var user models.User
+	if err := ctrl.db.First(&user, userID).Error; err != nil {
+		response.Error(c, 401, "user not found")
+		return
+	}
+
+	// Check user is still approved
+	if user.Status != models.UserStatusApproved {
+		response.Error(c, 403, "account not approved")
+		return
+	}
+
+	// Generate new JWT access token
+	token, expire, err := ctrl.jwtMiddleware.TokenGenerator(user)
+	if err != nil {
+		response.Error(c, 500, "failed to generate token")
+		return
+	}
+
+	response.Success(c, gin.H{
+		"token":  token,
+		"expire": expire.Format(time.RFC3339),
+	})
 }
 
 func (ctrl *AuthController) ResetPassword(c *gin.Context) {

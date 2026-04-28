@@ -12,6 +12,7 @@ func RegisterAuthRoutes(rg *gin.RouterGroup, ctrl *controllers.AuthController, j
 	{
 		auth.POST("/register", ctrl.Register)
 		auth.POST("/login", ctrl.Login)
+		auth.POST("/refresh-token", ctrl.RefreshToken)
 		auth.POST("/refresh", jwtMiddleware.MiddlewareFunc(), ctrl.Refresh)
 		auth.POST("/logout", jwtMiddleware.MiddlewareFunc(), ctrl.Logout)
 		auth.POST("/reset-password", ctrl.ResetPassword)
