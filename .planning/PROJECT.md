@@ -22,7 +22,8 @@
 
 ### Active (Next Milestone)
 
-- [ ] v1.3 用户管理与注册审批 (Planning)
+- [x] v1.3 用户管理与注册审批 — Phase 11 complete (2026-04-28)
+  - Phase 11: auth-foundation-data-models — UserStatus/Approval/RefreshToken/Casbin cache invalidation ✅
 
 ### Out of Scope
 
@@ -181,4 +182,4 @@ This document evolves at phase transitions and milestone boundaries.
 - LDAP 认证实现（v2）
 
 ---
-*Last updated: 2026-04-27 — v1.2 K8s 集群管理 Phase 08 complete (workload-service-layer)*
+*Last updated: 2026-04-28 — v1.3 用户管理与注册审批 Phase 11 complete (auth-foundation-data-models)*
