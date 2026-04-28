@@ -2,25 +2,35 @@ package controllers
 
 import (
 	"log"
+	"net/http"
 	"time"
 
 	jwt "github.com/appleboy/gin-jwt/v2"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 
+	"som-platform/config"
 	"som-platform/models"
 	"som-platform/pkg/response"
 	"som-platform/services"
 )
 
 type AuthController struct {
-	authService   *services.AuthService
-	jwtMiddleware *jwt.GinJWTMiddleware
-	db            *gorm.DB
+	authService     *services.AuthService
+	jwtMiddleware   *jwt.GinJWTMiddleware
+	db              *gorm.DB
+	refreshTokenSvc *services.RefreshTokenService
+	refreshTokenCfg config.RefreshTokenConfig
 }
 
-func NewAuthController(authService *services.AuthService, jwtMiddleware *jwt.GinJWTMiddleware, db *gorm.DB) *AuthController {
-	return &AuthController{authService: authService, jwtMiddleware: jwtMiddleware, db: db}
+func NewAuthController(authService *services.AuthService, jwtMiddleware *jwt.GinJWTMiddleware, db *gorm.DB, refreshTokenSvc *services.RefreshTokenService, refreshTokenCfg config.RefreshTokenConfig) *AuthController {
+	return &AuthController{
+		authService:     authService,
+		jwtMiddleware:   jwtMiddleware,
+		db:              db,
+		refreshTokenSvc: refreshTokenSvc,
+		refreshTokenCfg: refreshTokenCfg,
+	}
 }
 
 func (ctrl *AuthController) Register(c *gin.Context) {
@@ -57,17 +67,51 @@ func (ctrl *AuthController) Login(c *gin.Context) {
 		return
 	}
 
-	// Generate JWT token
+	// AUTH-01: Check user status before issuing JWT (D-02: new users = pending)
+	// Login only succeeds if Status == approved
+	if user.Status != models.UserStatusApproved {
+		response.Error(c, 403, "account pending approval or rejected")
+		return
+	}
+
+	// Generate JWT access token
 	token, expire, err := ctrl.jwtMiddleware.TokenGenerator(user)
 	if err != nil {
 		response.Error(c, 500, "failed to generate token")
 		return
 	}
 
+	// AUTH-03 + SESSION-03: Generate and store refresh token in Redis
+	var sessionID string
+	if ctrl.refreshTokenSvc != nil {
+		// Generate returns: cookieValue (userId_sessionId), token (UUID), sessionID, error
+		cookieValue, _, sessID, err := ctrl.refreshTokenSvc.Generate(c.Request.Context(), user.ID)
+		if err != nil {
+			response.Error(c, 500, "failed to generate refresh token")
+			return
+		}
+		sessionID = sessID
+
+		// SESSION-01: Set httpOnly cookie with Secure + SameSite attributes
+		// Cookie value is userId_sessionId format for parsing during refresh
+		// Set SameSite first, then set the cookie with all attributes
+		c.SetSameSite(http.SameSiteStrictMode)
+		c.SetCookie(
+			"refresh_token",                              // name
+			cookieValue,                                  // value: userId_sessionId format
+			ctrl.refreshTokenCfg.ExpiryDays*24*60*60,    // maxAge in seconds
+			"/",                                          // path
+			"",                                           // domain (empty = current)
+			ctrl.refreshTokenCfg.Secure,                 // secure (HTTPS only)
+			true,                                         // httpOnly (JavaScript cannot access)
+		)
+	}
+
 	response.Success(c, gin.H{
-		"token":  token,
-		"expire": expire.Format(time.RFC3339),
-		"user":   user,
+		"token":     token,
+		"expire":    expire.Format(time.RFC3339),
+		"user":      user,
+		"sessionId": sessionID, // Return sessionId for client to use in refresh requests
 	})
 }
 
@@ -77,7 +121,17 @@ func (ctrl *AuthController) Refresh(c *gin.Context) {
 
 func (ctrl *AuthController) Logout(c *gin.Context) {
 	userId := c.MustGet("userId").(uint)
-	log.Printf("[AUDIT] User %d logged out", userId)
+	sessionID := c.GetHeader("X-Session-ID")
+
+	// SESSION-03: Revoke refresh token from Redis
+	if ctrl.refreshTokenSvc != nil && sessionID != "" {
+		ctrl.refreshTokenSvc.Revoke(c.Request.Context(), userId, sessionID)
+	}
+
+	// Clear httpOnly cookie
+	c.SetCookie("refresh_token", "", -1, "/", "", true, true)
+
+	log.Printf("[AUDIT] User %d logged out, session %s revoked", userId, sessionID)
 	response.Success(c, nil)
 }
 
