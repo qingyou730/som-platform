@@ -24,7 +24,7 @@
 
 ### Active (Next Milestone)
 
-- [ ] v1.2 K8s 集群管理
+- [x] v1.2 K8s 集群管理 (Phase 10 complete — 2026-04-28)
 
 ### Out of Scope
 
