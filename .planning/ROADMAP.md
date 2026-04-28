@@ -204,7 +204,7 @@ Plans:
 **Milestone Goal:** 实现用户注册审批流程、延长会话时长、完善管理员后台
 
 - [x] **Phase 11: Auth Foundation & Data Models** — User status field, refresh token机制, 会话安全 (completed 2026-04-28)
-- [ ] **Phase 12: User Management Backend** — 注册审批工作流, 角色分配API
+- [x] **Phase 12: User Management Backend** — 注册审批工作流, 角色分配API (completed 2026-04-28)
 - [ ] **Phase 13: Announcement & Frontend Integration** — 公告CRUD, 管理后台, Dashboard展示
 
 #### Phase 11: Auth Foundation & Data Models
@@ -242,7 +242,7 @@ Plans:
 
 Plans:
 - [x] 12-01-PLAN.md — User management service layer (AuthService.Register bug fix, UserService extensions, ListPendingUsers/ApproveUser/RejectUser)
-- [ ] 12-02-PLAN.md — User management controller + routes (List with status filter, pending-users endpoints, AssignRole bug fix, Casbin policies)
+- [x] 12-02-PLAN.md — User management controller + routes (List with status filter, pending-users endpoints, AssignRole bug fix, Casbin policies)
 
 **UI hint**: no
 
@@ -274,7 +274,7 @@ Plans:
 | 9. HPA Management | v1.2 | 3/3 | Complete | 2026-04-27 |
 | 10. Frontend Integration | v1.2 | 4/4 | Complete | 2026-04-28 |
 | 11. Auth Foundation | v1.3 | 2/2 | Complete | 2026-04-28 |
-| 12. User Management Backend | v1.3 | 1/2 | In Progress|  |
+| 12. User Management Backend | v1.3 | 2/2 | Complete    | 2026-04-28 |
 | 13. Announcement & Frontend | v1.3 | 0/N | Not started | - |
 
 ---
