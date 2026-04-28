@@ -1,8 +1,8 @@
-# Feature Research: K8s Multi-Cluster Management
+# Feature Research: User Management & Registration Approval
 
-**Domain:** K8s Multi-Cluster Management (SOM-Platform v1.2)
-**Researched:** 2026-04-27
-**Confidence:** MEDIUM (based on training knowledge; web verification blocked)
+**Domain:** Internal Ops Platform User Management (SOM-Platform v1.3)
+**Researched:** 2026-04-28
+**Confidence:** MEDIUM (based on training knowledge and codebase analysis; web verification blocked)
 
 ## Feature Landscape
 
@@ -12,13 +12,12 @@ Features users assume exist. Missing these = product feels incomplete.
 
 | Feature | Why Expected | Complexity | Notes |
 |---------|--------------|------------|-------|
-| **Cluster Connectivity Management** | Users need to connect multiple K8s clusters via kubeconfig upload/import | LOW | Standard kubeconfig parsing, secure storage of credentials |
-| **Cluster Health Overview** | Basic dashboard showing node count, pod count, namespace count per cluster | LOW | Use client-go API to fetch basic cluster stats |
-| **Workload Listing (Pod/Deployment/Service)** | Core K8s resources users manage daily | LOW | Standard list/watch operations via client-go |
-| **Resource Detail View** | Inspect container status, events, labels, annotations | LOW | Aggregate data from multiple API calls |
-| **Namespace Filtering** | View resources scoped to specific namespaces | LOW | Standard K8s namespace scoping |
-| **Container Logs** | View pod/container logs for debugging | LOW | Streaming logs via client-go |
-| **Search/Filter Resources** | Find specific resources across clusters | MEDIUM | Client-side filtering or server-side label selectors |
+| **Registration Approval Workflow** | Internal tools require admin oversight of new users; prevents unauthorized access | MEDIUM | New users get `pending` status; admin approves before login. Existing `IsActive` field in User model can be repurposed. |
+| **Admin User List View** | Admins need to see all users, filter by role/status, manage accounts | LOW | Existing `/users` endpoint exists; needs pagination, filtering by status/role |
+| **Role Assignment Interface** | Assign/change user roles (viewer, operator, admin) | LOW | Existing `/users/assign-role` endpoint; needs admin UI |
+| **24-Hour Session** | Ops teams don't want to re-login every 15 minutes; 24h is industry standard for internal tools | LOW | Config change: `JWT.Timeout` from minutes to 1440 (24h); no code changes needed if using viper |
+| **System Announcements Banner** | Admin needs to broadcast important messages (maintenance, new features) | LOW | Simple announcement model + list/create API + banner UI component |
+| **User Status Indication** | Show if user is active/pending/disabled in admin view | LOW | Add status field visualization; integrate with user list |
 
 ### Differentiators (Competitive Advantage)
 
@@ -26,13 +25,12 @@ Features that set the product apart. Not required, but valuable.
 
 | Feature | Value Proposition | Complexity | Notes |
 |---------|-------------------|------------|-------|
-| **Topology Visualization** | Visual representation of workload relationships (Deployment -> ReplicaSet -> Pod -> Service/ConfigMap) | HIGH | Web-based graph visualization (D3.js, Cytoscape.js). CRITICAL for unified ops view across microservices. |
-| **YAML Editor with Validation** | In-browser YAML editing with K8s schema validation and dry-run before apply | HIGH | Requires K8s JSON schema, monaco-editor or CodeMirror, server-side dry-run |
-| **Helm Release Management** | Install, upgrade, rollback, delete Helm charts with revision history | MEDIUM | Helm v3 REST API or exec Helm CLI; Tiller-less architecture |
-| **HPA Management** | View and adjust HorizontalPodAutoscaler configurations | MEDIUM | Fetch HPA specs, update min/max replicas, trigger scale events |
-| **Multi-Cluster Aggregated View** | Unified dashboard showing resources across all clusters | MEDIUM | Parallel API calls to all clusters, aggregate results |
-| **YAML Apply with Diff Preview** | Show changes before applying modified YAML | MEDIUM | Server-side dry-run (kubectl --dry-run=server) |
-| **Resource Events Timeline** | Chronological view of deployment events, errors, restarts | MEDIUM | Aggregate events across namespaces |
+| **Pending Registrations Queue** | Dedicated admin view showing only pending users with approve/reject actions | LOW | Single admin endpoint + UI page; high value for admin UX |
+| **Registration Rejection with Reason** | When rejecting, admin provides reason shown to user (via email or shown on login page) | MEDIUM | Adds rejection reason field; email integration or login page notice |
+| **Bulk Role Assignment** | Assign same role to multiple users at once | MEDIUM | Batch update API; checkbox selection in UI |
+| **Session Activity Log** | Show user's last login time, active sessions | MEDIUM | New `last_login` field; optional active session tracking |
+| **Announcement Pinning** | Pin important announcements to top; auto-dismiss after date | LOW | Add `pinned`, `expires_at` fields; frontend sort logic |
+| **User Audit Trail** | Track role changes, approval actions for compliance | MEDIUM | Leverage existing `audit_log` model |
 
 ### Anti-Features (Commonly Requested, Often Problematic)
 
@@ -40,92 +38,87 @@ Features that seem good but create problems.
 
 | Feature | Why Requested | Why Problematic | Alternative |
 |---------|---------------|-----------------|-------------|
-| **Full Cluster Provisioning** | "We want to create clusters from the UI" | Extremely complex, overlaps with Terraform/Ansible, security implications | Keep using IaC tools; platform manages only existing clusters |
-| **Real-time Log Streaming for Everything** | "Show all logs in real-time" | WebSocket complexity, bandwidth, alert fatigue | On-demand log viewing per pod; alerts for errors only |
-| **Deep Node/PV Management** | "Manage nodes and persistent volumes" | Too low-level for unified ops platform | Reference to specialized tools; display read-only status |
-| **In-Platform Image Registry** | "Manage container images" | Duplicate artifact of Harbor/Docker Hub | Provide links to external registries |
-| **Multi-tenant Namespace Isolation** | "Isolate teams per namespace" | Complex RBAC, not v1 scope | LDAP integration (v2); current v1 is single-company |
+| **Self-Service Role Request** | Users want to request higher roles | Adds approval complexity; role escalation attacks | Admin-initiated only; keep v1 simple |
+| **Mandatory Password Rotation** | Security compliance | Causes support burden; users forget new passwords | Recommend (not enforce) via announcement |
+| **Multiple Active Sessions** | Users on multiple devices | Session management complexity; security risk | Single session per user (kill old on new login) |
+| **Email Notification on Registration** | Admin wants instant notification | Email/SMTP integration overhead | Admin checks pending queue manually; low overhead |
+| **User Profile Self-Editing** | Users want to change their email/username | Email verification complexity | Defer; v1 admin-only |
 
 ## Feature Dependencies
 
 ```
-[Cluster Connectivity]
-    └──requires──> [Cluster Health Overview]
-                          └──requires──> [Workload Listing]
-                                                    ├──requires──> [Resource Detail View]
-                                                    ├──requires──> [Container Logs]
-                                                    └──enhances──> [Multi-Cluster Aggregated View]
+[Registration Approval]
+    └──requires──> [User Status Field] (existing IsActive can track pending/active)
+    └──requires──> [Admin Role Check] (only admin can approve)
+    └──enhances──> [Pending Registrations Queue]
 
-[Topology Visualization]
-    └──requires──> [Workload Listing]
-    └──requires──> [Resource Detail View]
+[Role Assignment]
+    └──requires──> [Existing Casbin RBAC] (already implemented)
+    └──requires──> [Admin User List View]
+    └──enhances──> [Bulk Role Assignment]
 
-[YAML Editor with Validation]
-    └──requires──> [Cluster Connectivity]
-    └──enhances──> [YAML Apply with Diff Preview]
+[24-Hour Session]
+    └──requires──> [JWT Config Change] (no code changes if viper)
+    └──conflicts──> [Multiple Active Sessions] (choose one: single session is simpler)
 
-[Helm Release Management]
-    └──requires──> [Cluster Connectivity]
-
-[HPA Management]
-    └──requires──> [Workload Listing]
-    └──requires──> [Cluster Connectivity]
+[System Announcements]
+    └──independent──> [Can launch standalone]
+    └──enhances──> [Announcement Pinning]
+    └──enhances──> [User Audit Trail] (optional integration)
 ```
 
 ### Dependency Notes
 
-- **Cluster Connectivity is foundational:** All other features require successful cluster connection
-- **Topology Visualization requires Workload Listing:** Cannot draw relationships without knowing what workloads exist
-- **YAML Editor is enhanced by Diff Preview:** Users should see changes before apply
-- **Multi-Cluster Aggregated View enhances Cluster Health:** Builds on basic connectivity to aggregate data
+- **Registration Approval uses existing `IsActive` field:** Current model has `IsActive=true` on registration; change to `IsActive=false` (pending) and add approval to set true
+- **Role Assignment already exists:** Backend `/users/assign-role` endpoint exists; needs admin UI
+- **JWT Config is just configuration:** No code changes if `viper` binding is correct; set `timeout: 1440` in config
+- **Announcements are independent:** Can be built without any other features; good first task
 
 ## MVP Definition
 
-### Launch With (v1.2)
+### Launch With (v1.3)
 
 Minimum viable product -- what's needed to validate the concept.
 
-- [ ] **Cluster Connectivity** -- kubeconfig upload and secure storage; connection test per cluster
-- [ ] **Cluster Health Overview** -- node count, pod status summary, namespace count per cluster
-- [ ] **Workload Listing** -- list pods, deployments, services, configmaps per cluster/namespace
-- [ ] **Resource Detail View** -- container status, events, labels, annotations for single resource
-- [ ] **Container Logs** -- view logs for a specific pod/container (streaming or refresh-based)
+- [ ] **Registration Approval Workflow** -- Register creates pending user; admin approves via API; user can login after approval
+- [ ] **Pending Registrations Queue** -- Admin page listing pending users with Approve/Reject buttons
+- [ ] **Admin User List View** -- Enhanced user list with status filter, pagination, role display
+- [ ] **Role Assignment UI** -- Simple dropdown/dialog to assign role to a user
+- [ ] **24-Hour Session Config** -- Change JWT timeout to 24 hours via config
+- [ ] **Basic Announcements** -- Create/list announcements; show banner on dashboard
 
-### Add After Validation (v1.2.x)
+### Add After Validation (v1.3.x)
 
 Features to add once core is working.
 
-- [ ] **Multi-Cluster Aggregated View** -- add when supporting 3+ clusters; unified resource view
-- [ ] **HPA Management** -- add when teams request autoscaling adjustments; needs HPA API integration
-- [ ] **Resource Events Timeline** -- add when debugging workflows identified; needs event aggregation
+- [ ] **Registration Rejection Reason** -- Add rejection reason field; show on login page
+- [ ] **Announcement Pinning** -- Pin important announcements; auto-expire
+- [ ] **User Last Login Tracking** -- Track and display last login time
 
 ### Future Consideration (v2+)
 
 Features to defer until product-market fit is established.
 
-- [ ] **Topology Visualization** -- high complexity, valuable for ops teams managing complex microservices
-- [ ] **YAML Editor with Validation** -- high complexity, valuable for GitOps workflows
-- [ ] **Helm Release Management** -- valuable but requires Helm expertise; add when chart management is pain point
-- [ ] **YAML Apply with Diff Preview** -- depends on YAML Editor; adds significant complexity with dry-run infrastructure
+- [ ] **Bulk Role Assignment** -- Batch operations for multiple users
+- [ ] **User Audit Trail** -- Full audit log of role changes, approvals
+- [ ] **Session Activity Log** -- Track active sessions, last activity
+- [ ] **Email Integration** -- Send approval/rejection notifications
 
 ## Feature Prioritization Matrix
 
 | Feature | User Value | Implementation Cost | Priority |
 |---------|------------|---------------------|----------|
-| Cluster Connectivity | HIGH | LOW | P1 |
-| Cluster Health Overview | HIGH | LOW | P1 |
-| Workload Listing | HIGH | LOW | P1 |
-| Resource Detail View | HIGH | LOW | P1 |
-| Container Logs | HIGH | LOW | P1 |
-| Namespace Filtering | MEDIUM | LOW | P1 |
-| Search/Filter Resources | MEDIUM | MEDIUM | P2 |
-| Multi-Cluster Aggregated View | MEDIUM | MEDIUM | P2 |
-| HPA Management | MEDIUM | MEDIUM | P2 |
-| Resource Events Timeline | MEDIUM | MEDIUM | P2 |
-| YAML Editor with Validation | HIGH | HIGH | P3 |
-| Topology Visualization | HIGH | HIGH | P3 |
-| Helm Release Management | MEDIUM | MEDIUM | P3 |
-| YAML Apply with Diff Preview | HIGH | HIGH | P3 |
+| Registration Approval Workflow | HIGH | MEDIUM | P1 |
+| Pending Registrations Queue | HIGH | LOW | P1 |
+| Admin User List View (enhanced) | HIGH | LOW | P1 |
+| Role Assignment UI | HIGH | LOW | P1 |
+| 24-Hour Session Config | MEDIUM | LOW | P1 |
+| Basic Announcements | MEDIUM | LOW | P2 |
+| Registration Rejection Reason | MEDIUM | MEDIUM | P2 |
+| Announcement Pinning | LOW | LOW | P2 |
+| User Last Login Tracking | LOW | LOW | P3 |
+| Bulk Role Assignment | LOW | MEDIUM | P3 |
+| User Audit Trail | MEDIUM | MEDIUM | P3 |
 
 **Priority key:**
 - P1: Must have for launch (Table Stakes)
@@ -134,37 +127,87 @@ Features to defer until product-market fit is established.
 
 ## Competitor Feature Analysis
 
-| Feature | Rancher | Lens (Mirantis) | Kubesphere | SOM-Platform v1.2 |
-|---------|---------|-----------------|------------|------------------|
-| Multi-cluster connectivity | YES | YES | YES | YES (kubeconfig upload) |
-| Cluster health dashboard | YES | YES | YES | YES |
-| Workload listing | YES | YES | YES | YES |
-| Container logs | YES | YES | YES | YES |
-| Topology visualization | Partial | NO | YES | Planned (P3) |
-| YAML editor | YES | YES (terminal) | YES | Planned (P3) |
-| Helm management | YES | Partial | YES | Planned (P3) |
-| HPA management | YES | NO | YES | Planned (P2) |
-| Aggregated multi-cluster view | YES | NO | YES | Planned (P2) |
+| Feature | 阿里云控制台 | Rancher | 自研内部工具 (典型) | SOM-Platform v1.3 |
+|---------|-------------|---------|-------------------|-------------------|
+| Registration approval | NO (RAM has approval) | Optional | Often NO | YES |
+| Admin user list | YES | YES | Sometimes | YES (enhanced) |
+| Role assignment | YES | YES | YES | YES |
+| 24h session | YES (configurable) | YES | Varies (often too short) | YES (config) |
+| Announcements | YES (system notifications) | YES | Rare | YES |
+| Pending queue | NO | Optional | Rare | YES |
 
 **Competitive Gap Analysis:**
-- **Rancher** -- Full-featured but complex; targets platform teams; self-hosted required
-- **Lens** -- Developer-focused desktop app; no web UI; good for local debugging
-- **Kubesphere** -- Full platform; heavy installation; over-engineered for unified entry portal
+- **阿里云控制台** -- Consumer-grade UX; RAM approval is complex; announcements are intrusive
+- **Rancher** -- Full-featured but complex; approval workflow is optional
+- **自研内部工具** -- Often lacks approval workflow; session timeout too short
 
 **SOM-Platform Opportunity:**
-- Lightweight web-based entry portal (not full platform)
-- Unified view across tools (monitoring, SSH automation already built)
-- Differentiate on unified ops experience, not feature completeness
+- Simple, clear approval workflow for ops team
+- Unified announcement banner (not intrusive popups)
+- 24h session reduces friction for busy ops teams
+
+## Existing Code Analysis
+
+### Current State (from codebase)
+
+**User Model** (`models/user.go`):
+```go
+type User struct {
+    ID        uint
+    Email     string
+    Username  string
+    Password  string
+    RoleID    uint
+    Role      Role
+    IsActive  bool        // Currently set to true on register
+    CreatedAt time.Time
+    UpdatedAt time.Time
+}
+```
+
+**Registration** (`services/auth_service.go`):
+```go
+func (s *AuthService) Register(email, username, password string) (*models.User, error) {
+    user := &models.User{Email: email, Username: username, IsActive: true}  // Immediate activation
+    // ... assigns default viewer role
+}
+```
+
+**Login** (`services/auth_service.go`):
+```go
+func (p *LocalProvider) Authenticate(email, password string) (*models.User, error) {
+    // ... checks IsActive
+    if !user.IsActive {
+        return nil, errors.New("user is disabled")
+    }
+}
+```
+
+**JWT Config** (`config/config.go`):
+```go
+type JWTConfig struct {
+    Secret     string
+    Timeout    int    // minutes
+    MaxRefresh int    // hours
+}
+```
+
+### Required Changes for v1.3
+
+1. **Registration Approval**: Change `IsActive: true` to `IsActive: false` on Register; add admin approval endpoint to set true
+2. **JWT Timeout**: Change config from ~15min to 1440 (24h)
+3. **User List Enhanced**: Add status filter, pagination improvements
+4. **New Announcement Model**: Create `Announcement` model with title, content, pinned, expires_at, created_by
 
 ## Sources
 
-- [Kubernetes Documentation - Cluster Administration](https://kubernetes.io/docs/concepts/cluster-administration/) -- K8s concepts (UNVERIFIED due to fetch block)
-- [Rancher Multi-Cluster Management](https://www.rancher.com/products/multi-cluster-management) -- Feature reference (UNVERIFIED)
-- [Lens Kubernetes IDE](https://k8slens.dev/) -- Desktop multi-cluster tool reference (UNVERIFIED)
-- [Kubesphere Multi-Tenant Quickstart](https://kubesphere.io/) -- Multi-cluster reference (UNVERIFIED)
+- [Auth0 User Management](https://auth0.com/docs/manage-users/user-management) -- UNVERIFIED (fetch blocked)
+- [Okta User Lifecycle Management](https://developer.okta.com/docs/concepts/lifecycle-intro/) -- UNVERIFIED
+- [Gin-JWT Middleware](https://github.com/appleboy/gin-jwt) -- Known; existing project dependency
+- [Ant Design Table](https://ant.design/components/table/) -- Known; used in existing frontend
 
-**Note:** Web search verification blocked; research based on training knowledge. Confidence MEDIUM. Recommend verification with K8s documentation before implementation.
+**Note:** Web search verification blocked; research based on training knowledge and codebase analysis. Confidence MEDIUM. Recommend verification with auth provider documentation before implementation.
 
 ---
-*Feature research for: K8s Multi-Cluster Management v1.2*
-*Researched: 2026-04-27*
+*Feature research for: User Management & Registration Approval v1.3*
+*Researched: 2026-04-28*

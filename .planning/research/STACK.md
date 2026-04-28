@@ -1,113 +1,254 @@
-# Stack Research: K8s Multi-Cluster Management
+# Stack Research: User Management & Registration Approval (v1.3)
 
-**Domain:** Kubernetes Multi-Cluster Management for Ops Platform
-**Researched:** 2026-04-27
-**Confidence:** HIGH
+**Domain:** User registration approval workflow, admin user management, session extension, system announcements
+**Project:** SOM-Platform v1.3
+**Researched:** 2026-04-28
+**Confidence:** MEDIUM (based on existing project patterns and training knowledge; web verification blocked)
 
 ---
 
 ## Recommended Stack
 
-### Core K8s Client Libraries (Backend Go)
+### Core Assessment: No New Backend Libraries Required
 
-| Technology | Version | Purpose | Why Recommended |
-|------------|---------|---------|-----------------|
-| **k8s.io/client-go** | v0.32.x | K8s API client | Official Kubernetes Go SDK, required for all K8s interactions |
-| **k8s.io/client-go/tools/clientcmd** | (included) | Kubeconfig parsing | Built-in client-go package for loading kubeconfig files |
-| **helm.sh/helm/v3** | v3.17.x | Helm SDK | Native Go Helm library, replaces `helm` CLI exec approach |
+The existing technology stack already covers all v1.3 requirements:
 
-### REST vs Dynamic vs Typed Client Pattern
+| Requirement | Existing Solution | Changes Needed |
+|------------|-------------------|----------------|
+| User status/approval | `User.IsActive` boolean | Extend to enum status (`pending`, `approved`, `rejected`) |
+| JWT authentication | `github.com/appleboy/gin-jwt/v2` | Config timeout change to 24h |
+| RBAC | `casbin/casbin/v2` | Add new policy rules for approval endpoints |
+| Announcement storage | GORM + MySQL | New model, no new library |
+| Admin UI | Ant Design v5 | Already in stack |
 
-| Client Type | When to Use | Example |
-|-------------|--------------|---------|
-| **Typed Client** (Generated ClientSet) | CRUD on known resource types (Pod, Deployment, Service) | `clientset.CoreV1().Pods(namespace).List()` |
-| **Dynamic Client** | Unknown or custom resource types, generic operations | `client.Resource(gvr).Namespace(ns).List()` |
-| **REST Client** | Low-level HTTP, direct API exploration | `client.Get().AbsPath("/api/v1/namespaces").Do()` |
+**Rationale:** The registration approval workflow is a data model and business logic change, not a technology addition. JWT refresh token mechanism already exists via `MaxRefresh` config.
 
-**Recommendation for SOM-Platform:**
-- Use **Typed Client** for Pod/Deployment/Service/ConfigMap/HPA (known resources)
-- Use **Dynamic Client** for CRDs and future extensibility
-- Create a `ClusterClient` wrapper that holds typed clientset + dynamic client + REST config
+---
 
-### Multi-Cluster Architecture Pattern
+## Data Model Changes
+
+### User Status Field (Migration Required)
 
 ```go
-// pkg/k8s/cluster_manager.go
-type ClusterManager struct {
-    clusters map[string]*ClusterConfig  // clusterID -> config
-    mu       sync.RWMutex
+// models/user.go — Add Status field
+type User struct {
+    ID        uint           `gorm:"primaryKey" json:"id"`
+    Email     string         `gorm:"type:varchar(255);uniqueIndex;not null" json:"email"`
+    Username  string         `gorm:"type:varchar(100);not null" json:"username"`
+    Password  string         `gorm:"type:varchar(255);not null" json:"-"`
+    RoleID    uint           `gorm:"index" json:"roleId"`
+    Role      Role           `gorm:"foreignKey:RoleID" json:"role"`
+    Status    string         `gorm:"type:varchar(20);default:'pending'" json:"status"` // NEW: pending/approved/rejected
+    IsActive  bool           `gorm:"default:true" json:"isActive"`                     // Kept for future use (disable vs reject)
+    CreatedAt time.Time      `json:"createdAt"`
+    UpdatedAt time.Time      `json:"updatedAt"`
+    DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`
 }
 
-type ClusterConfig struct {
-    Name        string
-    Kubeconfig  []byte  // stored encrypted in DB
-    ClientSet   *kubernetes.Clientset
-    DynamicClient *dynamic.DynamicClient
-    RestConfig  *rest.Config
-    LastSync    time.Time
-}
+// Status constants
+const (
+    UserStatusPending   = "pending"
+    UserStatusApproved  = "approved"
+    UserStatusRejected  = "rejected"
+)
+```
 
-// Multi-cluster client creation from kubeconfig bytes
-func (m *ClusterManager) AddCluster(ctx context.Context, id string, kubeconfigBytes []byte) error {
-    config, err := clientcmd.RESTConfigFromKubeConfig(kubeconfigBytes)
-    if err != nil {
-        return fmt.Errorf("invalid kubeconfig: %w", err)
-    }
+### Announcement Model (New)
 
-    clientset, err := kubernetes.NewForConfig(config)
-    if err != nil {
-        return fmt.Errorf("create clientset: %w", err)
-    }
-
-    dynClient, err := dynamic.NewForConfig(config)
-    if err != nil {
-        return fmt.Errorf("create dynamic client: %w", err)
-    }
-
-    m.mu.Lock()
-    m.clusters[id] = &ClusterConfig{
-        Name:           id,
-        Kubeconfig:     kubeconfigBytes,
-        ClientSet:      clientset,
-        DynamicClient:  dynClient,
-        RestConfig:     config,
-        LastSync:       time.Now(),
-    }
-    m.mu.Unlock()
-
-    return nil
+```go
+// models/announcement.go — New model
+type Announcement struct {
+    ID        uint           `gorm:"primaryKey" json:"id"`
+    Title     string         `gorm:"type:varchar(255);not null" json:"title"`
+    Content   string         `gorm:"type:text" json:"content"`
+    Priority  string         `gorm:"type:varchar(20);default:'normal'" json:"priority"` // low/normal/high/urgent
+    Status    string         `gorm:"type:varchar(20);default:'draft'" json:"status"`   // draft/published/archived
+    StartTime *time.Time     `gorm:"index" json:"startTime"`                           // Optional: schedule start
+    EndTime   *time.Time     `gorm:"index" json:"endTime"`                             // Optional: schedule end
+    CreatedBy uint           `gorm:"index" json:"createdBy"`
+    Creator   User           `gorm:"foreignKey:CreatedBy" json:"creator"`
+    CreatedAt time.Time      `json:"createdAt"`
+    UpdatedAt time.Time      `json:"updatedAt"`
+    DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`
 }
 ```
 
 ---
 
-## Supporting Libraries (Backend)
+## JWT Session Extension
 
-| Library | Version | Purpose | When to Use |
-|---------|---------|---------|-------------|
-| **k8s.io/api** | v0.32.x | K8s API types | Required for typed clients, contains all resource definitions |
-| **k8s.io/apimachinery** | v0.32.x | Common utilities | Required dependency, provides runtime utilities |
-| **k8s.io/cli-runtime** | (optional) | Generic CLI tools | If needing kubectl-like generic flags/printers |
+### Configuration Change (No Code Change Required)
+
+```yaml
+# config.yaml
+jwt:
+  secret: "${JWT_SECRET}"
+  timeout: 1440        # CHANGE: 1440 minutes = 24 hours (was likely shorter)
+  maxrefresh: 168       # 168 hours = 7 days (refresh token window)
+```
+
+**Key insight:** The `appleboy/gin-jwt/v2` library already supports refresh tokens via `MaxRefresh`. Users can call `POST /api/v1/auth/refresh` to extend their session. The frontend TanStack Query can handle automatic token refresh.
+
+### Login Flow Change (Code Change Required)
+
+```go
+// services/auth_service.go — Update LocalProvider.Authenticate
+func (p *LocalProvider) Authenticate(email, password string) (*models.User, error) {
+    var user models.User
+    if err := p.DB.Preload("Role").Where("email = ?", email).First(&user).Error; err != nil {
+        return nil, errors.New("user not found")
+    }
+    if !user.CheckPassword(password) {
+        return nil, errors.New("invalid password")
+    }
+    if !user.IsActive {
+        return nil, errors.New("user is disabled")
+    }
+    if user.Status != UserStatusApproved {  // NEW CHECK
+        return nil, errors.New("account pending approval")
+    }
+    return &user, nil
+}
+```
+
+### Registration Flow Change (Code Change Required)
+
+```go
+// services/auth_service.go — Update Register
+func (s *AuthService) Register(email, username, password string) (*models.User, error) {
+    // ... existing email check ...
+
+    user := &models.User{
+        Email:   email,
+        Username: username,
+        Status:  UserStatusPending,  // CHANGE: was IsActive: true
+        IsActive: false,            // CHANGE: inactive until approved
+    }
+    // ... rest unchanged ...
+}
+```
 
 ---
 
-## Frontend K8s Visualization
+## Announcement API Design
 
-| Library | Version | Purpose | Why Recommended |
-|---------|---------|---------|-----------------|
-| **@xyflow/react** | v12.x | Topology/graph visualization | Best React graph library, good for Pod topology diagrams |
-| **@ant-design/charts** | v2.x | Charts/graphs | Alibaba ecosystem, matches Ant Design |
-| **Ant Design** | v5.x | UI components | Already in stack, has K8s resource list components |
+| Method | Endpoint | Purpose | Auth |
+|--------|----------|---------|------|
+| `GET` | `/api/v1/announcements` | List published announcements | Any authenticated |
+| `GET` | `/api/v1/announcements/:id` | Get announcement detail | Any authenticated |
+| `POST` | `/api/v1/announcements` | Create announcement | Admin only |
+| `PUT` | `/api/v1/announcements/:id` | Update announcement | Admin only |
+| `DELETE` | `/api/v1/announcements/:id` | Delete announcement | Admin only |
+| `PATCH` | `/api/v1/announcements/:id/status` | Publish/archive | Admin only |
 
-### Topology Visualization Option Comparison
+---
 
-| Library | Pros | Cons | Best For |
-|---------|------|------|----------|
-| **@xyflow/react** | Mature, good docs, node customization | Larger bundle | Pod topology, service mesh visualization |
-| **@ant-design/x6** | Alibaba ecosystem, Ant Design integration | Less React-specific | Network diagrams |
-| **react-force-graph** | Simple, lightweight | Limited interaction | Simple dependency graphs |
+## User Approval API Design
 
-**Recommendation for SOM-Platform:** Use **@xyflow/react** for workload topology (v1.2 requirement), paired with existing Ant Design tables for resource lists.
+| Method | Endpoint | Purpose | Auth |
+|--------|----------|---------|------|
+| `GET` | `/api/v1/users/pending` | List pending users | Admin only |
+| `POST` | `/api/v1/users/:id/approve` | Approve user | Admin only |
+| `POST` | `/api/v1/users/:id/reject` | Reject user | Admin only |
+| `GET` | `/api/v1/users` | List all users | Admin only |
+
+---
+
+## Casbin Policy Additions
+
+```go
+// services/casbin_service.go — Add to seedDefaultPolicies
+
+// Announcement management (admin only)
+e.AddPolicy("admin", "/api/v1/announcements", "POST")
+e.AddPolicy("admin", "/api/v1/announcements/:id", "PUT")
+e.AddPolicy("admin", "/api/v1/announcements/:id", "DELETE")
+e.AddPolicy("admin", "/api/v1/announcements/:id/status", "PATCH")
+
+// User approval (admin only)
+e.AddPolicy("admin", "/api/v1/users/pending", "GET")
+e.AddPolicy("admin", "/api/v1/users/:id/approve", "POST")
+e.AddPolicy("admin", "/api/v1/users/:id/reject", "POST")
+```
+
+---
+
+## Frontend Components (Ant Design v5)
+
+All components already available in existing Ant Design v5 stack:
+
+| Component | Purpose | Ant Design Component |
+|-----------|---------|---------------------|
+| User list table | Display users with status | `<Table>` |
+| Pending user list | Users awaiting approval | `<Table>` with filters |
+| Approval modal | Approve/reject with comment | `<Modal>` + `<Radio>` |
+| Role assignment | Change user role | `<Select>` + `<Modal>` |
+| Announcement list | Display announcements | `<List>` or `<Table>` |
+| Announcement editor | Create/edit announcements | `<Form>` + `<Input>` + `<Editor>` |
+| Announcement priority badge | Visual priority indicator | `<Tag>` or `<Badge>` |
+
+### New Frontend Pages
+
+```
+frontend/src/pages/
+├── UserManagement/
+│   ├── index.tsx              # User list with status
+│   ├── PendingUsersPage.tsx   # Pending approval list
+│   └── UserDetailModal.tsx    # View/edit user
+├── Announcements/
+│   ├── index.tsx              # Announcement list
+│   ├── CreatePage.tsx         # Create announcement
+│   └── EditPage.tsx           # Edit announcement
+```
+
+### Frontend API Hooks
+
+```typescript
+// hooks/useUsers.ts — Extend existing
+export const usePendingUsers = () => useQuery({
+    queryKey: ['users', 'pending'],
+    queryFn: () => api.get('/users/pending'),
+})
+
+export const useApproveUser = () => useMutation({
+    mutationFn: (userId: number) => api.post(`/users/${userId}/approve`),
+})
+
+export const useRejectUser = () => useMutation({
+    mutationFn: ({ userId, reason }: { userId: number; reason: string }) =>
+        api.post(`/users/${userId}/reject`, { reason }),
+})
+
+// hooks/useAnnouncements.ts — New
+export const useAnnouncements = () => useQuery({
+    queryKey: ['announcements'],
+    queryFn: () => api.get('/announcements'),
+    // Auto-refresh every 5 minutes for active announcements
+    refInterval: 5 * 60 * 1000,
+})
+```
+
+---
+
+## Alternatives Considered
+
+### Refresh Token Pattern (Not Needed)
+
+**Alternative:** Implement separate refresh token storage in Redis.
+
+**Why not:** The existing `MaxRefresh` mechanism in `appleboy/gin-jwt/v2` handles sliding window token refresh. Adding Redis for refresh tokens adds complexity without benefit for this scale.
+
+### State Machine Library (Not Needed)
+
+**Alternative:** Use a workflow library like `steamcated/state machine` for user approval flow.
+
+**Why not:** The approval workflow is simple (pending -> approved/rejected). A formal state machine adds unnecessary complexity. Simple status field with validation is sufficient.
+
+### Dedicated Notification Library (Not Needed)
+
+**Alternative:** Use pub/sub library like `gorilla/websocket` + Redis for real-time announcement push.
+
+**Why not:** Announcements are read infrequently. Polling every 5 minutes is sufficient. Real-time push adds connection management complexity.
 
 ---
 
@@ -115,85 +256,10 @@ func (m *ClusterManager) AddCluster(ctx context.Context, id string, kubeconfigBy
 
 | Avoid | Why | Use Instead |
 |-------|-----|-------------|
-| **kubernetes/client-go via kubectl exec** | Security issues, parsing complexity, missing TTY | helm.sh/helm/v3 SDK |
-| **mathexcit/fake-clientset** | Deprecated, not maintained | controllergen or manual test fixtures |
-| **k8s.io/kubernetes** | Contains all server binaries, huge bloat | k8s.io/client-go + k8s.io/api |
-| **cobra/viper for K8s config** | Overkill for kubeconfig management | clientcmd built-in |
-
----
-
-## Kubeconfig Storage Pattern
-
-**Security Requirement:** Kubeconfigs contain bearer tokens or certs. Must encrypt at rest.
-
-```go
-// Store kubeconfig encrypted (AES-256-GCM like SSH credentials)
-type Kubeconfig struct {
-    ID           uint
-    ClusterID    string
-    Encrypted    []byte  // AES-256-GCM encrypted
-    IV           []byte
-    CreatedAt    time.Time
-    UpdatedAt    time.Time
-}
-
-// Decrypt only when creating REST config
-func (k *Kubeconfig) Decrypt() ([]byte, error) {
-    return crypto.AESGCMDecrypt(k.Encrypted, k.IV)
-}
-```
-
----
-
-## Helm SDK vs Exec Mode
-
-| Aspect | Helm SDK (Recommended) | Helm Exec |
-|--------|----------------------|-----------|
-| **Security** | No subprocess, controlled inputs | Command injection risk |
-| **Error handling** | Native Go errors | Parse stdout/stderr |
-| **Async operations** | Goroutines | Background jobs |
-| **Testing** | Unit testable | Requires mocks |
-| **Helm plugin support** | Limited | Full support |
-
-**Recommended Helm SDK Usage:**
-```go
-import "helm.sh/helm/v3/pkg/action"
-
-func InstallRelease(ctx context.Context, client *action.Install, chartPath, releaseName, namespace string) (*release.Release, error) {
-    result, err := client.RunWithContext(ctx, &action.InstallOptions{
-        ReleaseOptions: action.ReleaseOptions{
-            Name:      releaseName,
-            Namespace: namespace,
-        },
-    }, chartPath)
-    return result, err
-}
-```
-
----
-
-## Installation
-
-```bash
-# Backend Go dependencies
-go get k8s.io/client-go@v0.32.2
-go get k8s.io/api@v0.32.2
-go get k8s.io/apimachinery@v0.32.2
-go get helm.sh/helm/v3@v3.17.0
-
-# Frontend visualization
-npm install @xyflow/react@12.3.6
-```
-
----
-
-## Alternatives Considered
-
-| Recommended | Alternative | When to Use Alternative |
-|-------------|-------------|------------------------|
-| client-go RESTConfig | kubectl CLI + exec | Only if needing kubectl features not in Go SDK |
-| @xyflow/react | @ant-design/x6 | When full Ant Design integration preferred |
-| Helm SDK | Helm exec | When Helm plugins required (unlikely) |
+| Separate approval queue system | Over-engineering for simple status field | User.Status column |
+| JWT token stored in Redis | Unnecessary for 50-200 user scale | Built-in MaxRefresh |
+| WebSocket for announcements | SSE/polling sufficient for read-heavy | TanStack Query polling |
+| Formal state machine library | Adds complexity, simple status is enough | Status enum |
 
 ---
 
@@ -201,21 +267,22 @@ npm install @xyflow/react@12.3.6
 
 | Package | Compatible With | Notes |
 |---------|-----------------|-------|
-| client-go v0.32.x | K8s 1.29-1.32 | Matches current K8s releases |
-| helm.sh/helm/v3 v3.17.x | K8s 1.29+ | Helm 3.17 supports K8s 1.32 |
-| @xyflow/react v12.x | React 19, React 18 | Works with Vite 6 |
-| Go 1.25 | client-go | Already using Go 1.25 |
+| `appleboy/gin-jwt/v2` | Gin v1.10.x | Already in use |
+| `casbin/casbin/v2` | Gin, any DB | Already in use |
+| Ant Design v5 | React 19, Vite 6 | Already in use |
+| GORM v2 | MySQL 8.0 | Already in use |
 
 ---
 
 ## Sources
 
-- **client-go** — [kubernetes/client-go](https://github.com/kubernetes/client-go) — HIGH confidence
-- **helm SDK** — [helm/helm](https://github.com/helm/helm) — HIGH confidence
-- **@xyflow/react** — [xyflow/react](https://github.com/xyflow/react) — HIGH confidence
-- **Kubeconfig loading** — [client-go/tools/clientcmd](https://pkg.go.dev/k8s.io/client-go/tools/clientcmd) — HIGH confidence
+- **JWT Library:** [appleboy/gin-jwt](https://github.com/appleboy/gin-jwt) — Already in project
+- **Casbin:** [casbin/casbin](https://github.com/casbin/casbin) — Already in project
+- **Existing Patterns:** `services/auth_service.go`, `models/user.go` — Project-specific
+- **Ant Design:** [ant.design](https://ant.design/) — Already in project stack
+
+**Note:** Web search unavailable for verification. Recommendations based on existing project patterns and training knowledge. Confidence MEDIUM.
 
 ---
-
-*Stack research for: K8s multi-cluster management v1.2*
-*Researched: 2026-04-27*
+*Stack research for: User Management & Registration Approval v1.3*
+*Researched: 2026-04-28*

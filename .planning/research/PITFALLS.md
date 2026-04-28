@@ -1,7 +1,7 @@
 # Pitfalls Research: SOM-Platform
 
 **Domain:** 公司级运维自动化统一入口平台
-**Researched:** 2026-04-21 (general), 2026-04-22 (SSH/script execution), 2026-04-27 (K8s multi-cluster)
+**Researched:** 2026-04-21 (general), 2026-04-22 (SSH/script execution), 2026-04-27 (K8s multi-cluster), 2026-04-28 (User Management v1.3)
 **Confidence:** MEDIUM
 
 ## Critical Pitfalls
@@ -30,6 +30,272 @@
 **What:** 50-200用户WebSocket连接数和推送频率导致资源耗尽
 **Prevention:** 后端聚合推送，考虑SSE替代，推送频率控制(5-10秒更新)
 **Phase:** Phase 2 实现监控看板时必须考虑连接管理
+
+---
+
+## Critical Pitfalls: User Management & Registration Approval (v1.3)
+
+### Pitfall 23: Pending Users Bypass Authorization Checks
+
+**What goes wrong:**
+A user with "pending" or "awaiting_approval" status can still receive a JWT and access protected resources. The registration endpoint issues a valid token even before admin approval, or the user status is never checked during authorization.
+
+**Why it happens:**
+- Registration endpoint issues JWT immediately after user creation, before approval
+- Casbin enforcer only checks role/permission but not user status field
+- Middleware checks "is authenticated" but not "is approved"
+
+**How to avoid:**
+- Do NOT issue JWT on registration — only after approval
+- Add `user_status` field to JWT claims, check it in auth middleware
+- In Casbin middleware, add custom check: `user.Status == "active"` before allowing access
+- Create separate auth middleware variant for endpoints that should work for pending users (registration status check only)
+
+**Warning signs:**
+- New users appear in Casbin policy dump before approval
+- User can call "me" or profile endpoints before approval email
+- No distinction in token issuance between pending and active users
+
+**Phase to address:**
+Phase 1 (Auth Models & Middleware) — Must be resolved in the foundational layer before any user-facing feature is built.
+
+---
+
+### Pitfall 24: Casbin Policy Cache Not Invalidated on Role Change
+
+**What goes wrong:**
+When an admin changes a user's role, the permission change does not take effect immediately. Users continue to have old permissions until the Casbin enforcer is reloaded (which often requires restart or manual reload).
+
+**Why it happens:**
+- Casbin by default loads policies into memory and caches them
+- Calling `e.EnableCache(true)` (default) means changes are not picked up
+- Role update writes to database but does not trigger `e.LoadPolicy()`
+- No publish-subscribe mechanism to notify enforcer of changes
+
+**How to avoid:**
+- After any role/permission change, call `e.LoadPolicy()` or use `e.InvalidateCache()`
+- Alternatively, use Casbin's watcher feature with database-backed notifier
+- For high-scale: use `e.UpdateRole()` / `e.UpdatePermissions()` for granular updates without full reload
+- Wrap role assignment in a service function that always invalidates cache
+
+**Warning signs:**
+- Users report "I was given admin but still can't access X"
+- Role changes require app restart to take effect
+- Policy dump shows old roles until restart
+
+**Phase to address:**
+Phase 1 (Auth Models & Middleware) — Auth layer must handle cache invalidation correctly from the start.
+
+---
+
+### Pitfall 25: Long-Lived JWT Without Refresh Token Rotation
+
+**What goes wrong:**
+With 24-hour JWT sessions, if a token is compromised (XSS, logging, network interception), the attacker has up to 24 hours of access. Standard JWT is stateless — you cannot revoke it without a blacklist or short-lived tokens.
+
+**Why it happens:**
+- 24h JWT is issued, no refresh token mechanism exists
+- Token cannot be invalidated server-side (stateless nature)
+- If compromised, must wait for natural expiration
+- No "logout everywhere" functionality
+
+**How to avoid:**
+- Implement refresh token pattern: short-lived access token (15-30min) + long-lived refresh token (24h)
+- Store refresh tokens in Redis with TTL, allow revocation
+- On refresh, issue new access token + rotate refresh token
+- Include `jti` (JWT ID) in token for potential blacklist checking
+- For 24h session requirement: use refresh token stored in httpOnly cookie, not a 24h JWT
+
+**Warning signs:**
+- JWT expiry set to 24h with no refresh mechanism
+- No Redis storage of issued tokens
+- No logout endpoint or "revoke all sessions" for admin
+
+**Phase to address:**
+Phase 1 (Auth Models & Middleware) — The 24h session requirement needs proper refresh token architecture, not just longer JWT expiry.
+
+---
+
+### Pitfall 26: IDOR in User Management Endpoints
+
+**What goes wrong:**
+Admin can manipulate other users' roles or data by changing IDs in API requests (e.g., `PUT /users/123/role` where 123 is another user's ID). Also: non-admin can access `/users` list or `/users/:id` details.
+
+**Why it happens:**
+- Endpoints check "is admin" but not "is modifying self vs. others"
+- No ownership verification on user modification endpoints
+- User list endpoint returns all users without proper admin verification
+- Sequential ID enumeration allows browsing all users
+
+**How to avoid:**
+- All user management endpoints require `IsAdmin()` check in middleware
+- Use authenticated user's ID from JWT, not from request body
+- For role changes: validate target user exists and is not the current admin (prevent self-demotion issues)
+- Add audit log for all user modifications: who changed what for whom and when
+
+**Warning signs:**
+- `userId` comes from request body/path without validation against current user
+- No audit logging on role changes
+- User list includes password hashes or sensitive internal data
+
+**Phase to address:**
+Phase 2 (User Management API) — All user endpoints need proper authorization checks.
+
+---
+
+### Pitfall 27: Race Condition in Multi-Admin Approval
+
+**What goes wrong:**
+Two admins simultaneously approve the same pending user, causing duplicate notifications, duplicate role assignments, or inconsistent state. Or: one admin approves while another rejects simultaneously.
+
+**Why it happens:**
+- No optimistic locking on user status field
+- Approval is read-modify-write without transaction
+- No "check if already processed" before acting
+
+**How to avoid:**
+- Use database transaction with `SELECT ... FOR UPDATE` for status changes
+- Check `status = 'pending'` before approving — if not pending, return error
+- Add unique constraint on pending operations if applicable
+- Return idempotent response: "already approved" instead of error if duplicate request
+
+**Warning signs:**
+- User gets multiple approval emails
+- Role assigned twice (may cause duplicate entries)
+- Approval timestamp differs from what's displayed
+
+**Phase to address:**
+Phase 2 (User Management API) — Database operations must be transactional.
+
+---
+
+### Pitfall 28: JWT Claims Not Updated After Role/Status Change
+
+**What goes wrong:**
+After an admin approves a user or changes their role, the user must log out and log back in for changes to take effect. Their existing JWT still contains old claims until expiration.
+
+**Why it happens:**
+- JWT is stateless and immutable after issuance
+- Role change updates database but not any existing tokens
+- No mechanism to force re-issuance of tokens on role change
+
+**How to avoid:**
+- Design for eventual consistency: changes take effect on next login
+- If immediate effect required: implement token blacklist/checker middleware that queries user status on each request
+- For admin actions: require re-authentication for sensitive operations post-role-change
+- Clear communication to users: "role change takes effect on next login"
+
+**Warning signs:**
+- Users complain "I was approved but still can't login"
+- Admin changes role but user still has old permissions
+- Feature flags/permissions based on stale JWT claims
+
+**Phase to address:**
+Phase 1 (Auth Models & Middleware) — Must be communicated and documented as known behavior, or mitigated with live-checking middleware.
+
+---
+
+### Pitfall 29: JWT Stored in localStorage (XSS Risk)
+
+**What goes wrong:**
+JWT access token stored in localStorage can be stolen via cross-site scripting (XSS) attacks, giving attackers long-term access (up to 24h).
+
+**Why it happens:**
+- Frontend chooses localStorage for convenience (persists across page reloads)
+- HttpOnly cookies not used for JWT storage
+- XSS vulnerability elsewhere in application exposes stored tokens
+
+**How to avoid:**
+- Store JWT in httpOnly cookie (not accessible to JavaScript)
+- Use `Secure` flag so cookie only sent over HTTPS
+- Use `SameSite=Strict` or `SameSite=Lax` to prevent CSRF
+- Keep access token short-lived (15-30 min), refresh token in httpOnly cookie
+
+**Warning signs:**
+- JWT retrieved via `localStorage.getItem()` in frontend code
+- No `httpOnly` flag on cookie设置
+- XSS payloads being tested against the application
+
+**Phase to address:**
+Phase 1 (Auth Middleware) — Token storage is a foundational security decision.
+
+---
+
+### Pitfall 30: No Rate Limiting on Registration Endpoint
+
+**What goes wrong:**
+Attacker automates fake account registrations, flooding the pending queue and potentially using valid emails for phishing.
+
+**Why it happens:**
+- No per-IP registration limits
+- No CAPTCHA or similar anti-automation measure
+- No email verification before pending status
+
+**How to avoid:**
+- Implement rate limiting: 5 registrations per IP per hour
+- Add email verification step before user enters pending state
+- Consider CAPTCHA for registration form
+- Log and monitor registration attempts for anomalies
+
+**Warning signs:**
+- Sudden spike in pending users
+- Registration endpoint responds very fast (no validation)
+- No email verification step
+
+**Phase to address:**
+Phase 1 (Registration API) — Anti-abuse measures should be in from the start.
+
+---
+
+### Pitfall 31: Missing Audit Log for User Management Actions
+
+**What goes wrong:**
+When user roles are changed or accounts are disabled, there is no record of who made the change, when, and why. Makes compliance and debugging impossible.
+
+**Why it happens:**
+- Audit logging seen as "nice to have" not core feature
+- No dedicated audit log table or service
+- Changes made directly in database without going through API
+
+**How to avoid:**
+- Every user mutation (create, approve, reject, role change, disable) must be logged
+- Log format: `timestamp, actor_id, action, target_user_id, old_value, new_value, reason`
+- Store in append-only audit log table (not modifiable by application)
+- Consider separate audit database for security
+
+**Warning signs:**
+- No audit logging code in user management handlers
+- Changes not visible in any log
+- Admin disputes about who made a change
+
+**Phase to address:**
+Phase 2 (User Management API) — Must have audit logging before admin dashboard goes live.
+
+---
+
+### Pitfall 32: Approval Token Predictability or Reuse
+
+**What goes wrong:**
+Approval tokens (if using email link pattern) are predictable, expired, or can be reused, allowing unauthorized approval or approval after rejection.
+
+**Why it happens:**
+- Using sequential IDs or weak random generation for tokens
+- Token never expires or expiration not checked
+- No "used" status tracked after approval
+
+**How to avoid:**
+- Use cryptographically random tokens (32+ bytes, base64url encoded)
+- Set 24-48 hour expiration on approval tokens
+- Store token hash in database, mark as used after approval
+- Reject if token already used or expired
+
+**Warning signs:**
+- Approval tokens as sequential numbers
+- No expiration on approval links
+- Token can be reused after approval
+
+**Phase to address:**
+Phase 1 (Registration Flow) — Token security is foundational.
 
 ---
 
@@ -483,6 +749,84 @@ Phase 1 (K8s Foundation) — Safety mechanisms
 
 ---
 
+### Pitfall 33: No Notification When User Approved/Rejected
+
+**What goes wrong:**
+User submits registration and has no way to know if they were approved or rejected. They may wait indefinitely not knowing the status.
+
+**Why it happens:**
+- Approval action only updates database, no external notification
+- Frontend has no status page to check registration state
+- Email/notification integration seen as "nice to have"
+
+**How to avoid:**
+- On approval/rejection, trigger email notification immediately
+- Show clear status on frontend login page: "pending approval" vs "rejected"
+- Provide in-app notification via SSE or polling
+- For rejection, include reason if provided by admin
+
+**Warning signs:**
+- No email sending code in approval handler
+- Frontend always shows "login" even after registration
+- No status indicator on frontend
+
+**Phase to address:**
+Phase 3 (Frontend Integration) — User experience depends on notifications.
+
+---
+
+### Pitfall 34: Admin Rejection Without Reason
+
+**What goes wrong:**
+Admin rejects user registration with no explanation. User is frustrated, doesn't know what to fix or whether to try again.
+
+**Why it happens:**
+- Rejection form only has "reject" button, no reason field
+- Reason not stored, can't be shown to user
+- No feedback mechanism implemented
+
+**How to avoid:**
+- Make reason field required for rejection
+- Store reason in database with rejection record
+- Show reason to user in notification
+- Consider "request more info" action before rejection
+
+**Warning signs:**
+- Rejection handler has no reason parameter
+- No reason stored in user status history
+- User cannot see why registration was rejected
+
+**Phase to address:**
+Phase 2 (User Management API) — UX consideration that affects adoption.
+
+---
+
+### Pitfall 35: Pending Users Not Visible in Admin Dashboard
+
+**What goes wrong:**
+Admin has no easy way to see how many users are pending approval. They must check a list with no filter or count indicator.
+
+**Why it happens:**
+- User list endpoint returns all users, no status filter
+- No badge or count on navigation
+- No dedicated "pending approvals" view
+
+**How to avoid:**
+- Add `?status=pending` filter on user list endpoint
+- Show pending count badge in admin navigation
+- Create dedicated pending approvals dashboard widget
+- Sort pending users by registration date (oldest first)
+
+**Warning signs:**
+- Admin navigation has no pending count indicator
+- No status filter on user list API
+- Pending users mixed with active users
+
+**Phase to address:**
+Phase 3 (Frontend Integration) — Without visibility, admins won't process approvals.
+
+---
+
 ## Technical Debt Patterns (SSH/Script)
 
 | Shortcut | Immediate Benefit | Long-term Cost | When Acceptable |
@@ -508,10 +852,22 @@ Phase 1 (K8s Foundation) — Safety mechanisms
 
 ---
 
+## Technical Debt Patterns (User Management v1.3)
+
+| Shortcut | Immediate Benefit | Long-term Cost | When Acceptable |
+|----------|-------------------|----------------|-----------------|
+| 24h JWT without refresh token | Simple, one token | Cannot revoke, 24h attack window | Never |
+| No audit log on role changes | Faster development | Compliance issue, debugging hard | MVP only, must add before production |
+| localStorage for JWT | Persists across reloads | XSS steals token | Never in production |
+| Single approver per user | Simpler flow | No redundancy, bottleneck | MVP only |
+| Sequential user IDs | Simpler URLs | Information disclosure | Never |
+
+---
+
 ## Integration Gotchas (SSH/Script)
 
 | Integration | Common Mistake | Correct Approach |
-|-------------|----------------|-----------------|
+|-------------|----------------|------------------|
 | SSH | Reusing connections without checking if alive | Test connection health before reuse |
 | SSH | Not handling host key changes | Store known_hosts, warn on changes |
 | SSH | Parallel executions exhausting connection pool | Semaphore pattern for max parallelism |
@@ -535,6 +891,19 @@ Phase 1 (K8s Foundation) — Safety mechanisms
 
 ---
 
+## Integration Gotchas (User Management v1.3)
+
+| Integration | Common Mistake | Correct Approach |
+|-------------|----------------|------------------|
+| JWT + User Status | Only checking token validity, ignoring user status field | Middleware: `if token.Valid && user.Status == "active"` |
+| JWT + Casbin | Casbin loads policies at startup only | After role change: `casbinEnforcer.InvalidateCache()` then `LoadPolicy()` |
+| JWT + Refresh | Long-lived JWT stored in localStorage | Use httpOnly cookie for refresh token, short-lived access token |
+| User Registration + Email | Approval link predictable or never expires | Use cryptographically random token with 24h expiry |
+| Admin Dashboard + User List | Missing pagination, no role filter | Add `?page=&limit=&status=&role=` parameters |
+| JWT + Role Change | Existing JWT not updated | Design for eventual consistency, or query user status live |
+
+---
+
 ## Performance Traps (SSH/Script)
 
 | Trap | Symptoms | Prevention | When It Breaks |
@@ -554,6 +923,17 @@ Phase 1 (K8s Foundation) — Safety mechanisms
 | **No pagination on list calls** | API timeout on large namespaces | Always use `ListOptions.Limit` and continue tokens | Namespaces with 1000+ pods |
 | **Synchronous YAML validation** | API calls block HTTP handlers | Move validation to background queue | 10+ concurrent deploys |
 | **No caching for read operations** | Redundant API server calls | Use informer caches for reads, direct API for writes | 20+ concurrent users per cluster |
+
+---
+
+## Performance Traps (User Management v1.3)
+
+| Trap | Symptoms | Prevention | When It Breaks |
+|------|----------|------------|----------------|
+| User list without pagination | Memory exhaustion, timeout | Always paginate: `LIMIT 20 OFFSET 0` | Above 1000 users |
+| No index on user status column | Slow approval list query | Index: `CREATE INDEX idx_users_status ON users(status)` | Above 10000 users |
+| Approval email on every status change | Email spam if race condition | Idempotent: only send if status actually changed | Always |
+| Audit log write blocking approval | Slow approval response | Async write to audit log | High approval volume |
 
 ---
 
@@ -583,6 +963,20 @@ Phase 1 (K8s Foundation) — Safety mechanisms
 
 ---
 
+## Security Mistakes (User Management v1.3)
+
+| Mistake | Risk | Prevention |
+|---------|------|------------|
+| JWT stored in localStorage | XSS steals token, 24h access | Use httpOnly cookie |
+| No rate limiting on registration | Spam registration, account enumeration | 5 per IP per hour limit |
+| Approval token predictable | Unauthorized approval | Cryptographically random tokens, 24h expiry |
+| User status not checked in Casbin | Pending user has access | Check `user.Status == "active"` in middleware |
+| Missing authorization on user endpoints | Non-admin accesses admin features | `IsAdmin()` middleware on all user mutation endpoints |
+| User list for all authenticated | Information disclosure | Only admins can list users |
+| No CSRF protection on admin actions | Cross-site admin role changes | Validate origin header or use SameSite cookies |
+
+---
+
 ## "Looks Done But Isn't" Checklist
 
 - [ ] **SSH Credentials:** Store method verified as encryption (not hashing), master key in K8s Secret
@@ -601,6 +995,17 @@ Phase 1 (K8s Foundation) — Safety mechanisms
 - [ ] **Helm Support:** Often missing release state tracking — verify release status matches `helm list -A`
 - [ ] **Multi-cluster Watch:** Often not properly stopped — verify goroutine cleanup with `runtime.NumGoroutine()` leak check
 - [ ] **Kubeconfig Encryption:** Verify encrypted fields stored, not base64 plain text
+
+**User Management v1.3 Checklist:**
+- [ ] **Registration:** User created but no JWT issued yet — verify token is NOT returned on registration
+- [ ] **Approval flow:** Approved user can actually login — verify before marking done
+- [ ] **Role change:** Change takes effect without restart — test by checking Casbin enforcer state
+- [ ] **Refresh token:** Logout revokes token — verify Redis key is deleted
+- [ ] **Admin endpoints:** Non-admin gets 403, not 404 — verify actual status code
+- [ ] **User list:** Password hashes never returned — verify response fields
+- [ ] **Audit log:** Every role change logged — verify log entry format
+- [ ] **JWT Storage:** Verify httpOnly cookie used, not localStorage
+- [ ] **User status:** Pending user cannot access protected endpoints — verify 403 returned
 
 ---
 
@@ -627,6 +1032,12 @@ Phase 1 (K8s Foundation) — Safety mechanisms
 | **K8s Phase 1** | Rate limiting | Set QPS/Burst on REST config |
 | **K8s Phase 2** | Informer cleanup | Track and close stop channels per cluster |
 | **K8s Phase 2** | YAML apply safety | Dry-run server before apply, show diff |
+| **v1.3 Phase 1** | JWT session architecture | Refresh token pattern, not 24h JWT |
+| **v1.3 Phase 1** | User status in auth | Check status field in all protected endpoints |
+| **v1.3 Phase 1** | Casbin cache invalidation | Always invalidate on role change |
+| **v1.3 Phase 2** | IDOR prevention | Validate target user ID vs current user |
+| **v1.3 Phase 2** | Race condition | Transaction + status check before approval |
+| **v1.3 Phase 3** | Notifications | Email + in-app on status change |
 
 ---
 
@@ -661,6 +1072,23 @@ Phase 1 (K8s Foundation) — Safety mechanisms
 
 ---
 
+## Pitfall-to-Phase Mapping (User Management v1.3)
+
+| Pitfall | Prevention Phase | Verification |
+|---------|------------------|--------------|
+| Pending users bypass auth | Phase 1: Auth Middleware | Unit test: pending user cannot access protected endpoints |
+| Casbin cache not invalidated | Phase 1: Auth Middleware | Integration test: role change takes effect within 1 second |
+| Long-lived JWT without refresh | Phase 1: Auth Middleware | Security review: refresh token pattern implemented |
+| JWT stored in localStorage | Phase 1: Frontend | Code review: no localStorage.getItem('token') |
+| IDOR in user endpoints | Phase 2: User API | Penetration test: verify authorization on all user endpoints |
+| Race condition approval | Phase 2: User API | Concurrency test: two simultaneous approvals handled |
+| JWT claims not updated | Phase 1: Auth Middleware | Document behavior, provide force-relogin endpoint |
+| Missing audit log | Phase 2: User API | Code review: all user mutations logged |
+| No notification | Phase 3: Frontend | Manual test: approve user, verify notification |
+| Rate limit on registration | Phase 1: Registration API | Load test: verify 5/minute limit enforced |
+
+---
+
 ## Recovery Strategies
 
 | Pitfall | Recovery Cost | Recovery Steps |
@@ -673,6 +1101,9 @@ Phase 1 (K8s Foundation) — Safety mechanisms
 | Cross-cluster contamination | HIGH | Restart platform pods, implement request isolation |
 | Informer connection leak | MEDIUM | Restart platform, implement proper cleanup |
 | Rate limit saturation | LOW | Implement client-side throttling, wait for recovery |
+| JWT compromised (localStorage) | HIGH | Force password reset, audit access logs, switch to httpOnly cookie |
+| Improper role change | MEDIUM | Revert role change, force logout affected user |
+| Unauthorized approval (token guess) | HIGH | Audit who was approved, disable affected accounts |
 
 ---
 
@@ -689,9 +1120,14 @@ Phase 1 (K8s Foundation) — Safety mechanisms
 - [K8s RBAC Documentation](https://kubernetes.io/docs/reference/access-authn-authz/rbac/) — RBAC patterns
 - [K8s Informers](https://github.com/kubernetes/client-go/blob/master/tools/cache/shared_informer.go) — Proper informer lifecycle management
 - [SIG Multicluster Charter](https://github.com/kubernetes/community/blob/master/sig-multicluster/README.md) — Multi-cluster best practices
+- Casbin Go documentation: https://casbin.org/docs/get-started
+- OWASP Authentication Cheat Sheet: https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html
+- JWT Best Practices (IETF draft): https://datatracker.ietf.org/doc/html/draft-ietf-oauth-jwt-bcp
+- Gin middleware patterns: https://github.com/gin-gonic/gin
 
 ---
 
 *Generated: 2026-04-21 (general platform pitfalls)*
 *Updated: 2026-04-22 (SSH/script execution pitfalls)*
 *Updated: 2026-04-27 (K8s multi-cluster management pitfalls)*
+*Updated: 2026-04-28 (User Management v1.3 pitfalls)*

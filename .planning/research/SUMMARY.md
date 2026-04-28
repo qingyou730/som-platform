@@ -1,156 +1,205 @@
 # Project Research Summary
 
-**Project:** SOM-Platform v1.2 K8s Multi-Cluster Management
-**Domain:** Kubernetes Multi-Cluster Management for Ops Platform
-**Researched:** 2026-04-27
-**Confidence:** MEDIUM
+**Project:** SOM-Platform (Smart Operations Management Platform)
+**Domain:** Internal Ops Platform User Management
+**Milestone:** v1.3 用户管理与注册审批
+**Researched:** 2026-04-28
+**Confidence:** MEDIUM (based on existing codebase patterns and training knowledge; web verification blocked)
+
+---
 
 ## Executive Summary
 
-K8s multi-cluster management for SOM-Platform requires a dedicated cluster service layer that wraps `client-go` to handle multiple Kubernetes clusters via encrypted Kubeconfig storage. The platform differentiates itself as a lightweight web-based unified ops entry portal (not full platform like Rancher), integrating with existing SSH automation and monitoring capabilities. Expert implementation uses the **Cluster Registry pattern** with per-cluster `Clientset` instances, encrypted kubeconfig storage following SSH credential patterns, and client-side rate limiting to prevent API server saturation.
+SOM-Platform v1.3 adds user registration approval workflow, admin user role management, 24-hour sessions, and system announcements to the existing platform. The research confirms this is a data model and business logic change requiring minimal new technology -- the existing JWT+Casbin+GORM stack already supports all requirements. The critical architectural decision is adding a `Status` field to the User model (`pending`/`approved`/`rejected`) instead of relying on boolean `IsActive`, and creating a new Announcement model for system-wide broadcasts.
 
-The recommended approach prioritizes table-stakes features (cluster connectivity, health overview, workload listing, container logs) before differentiators (topology visualization, YAML editor). Key risks include kubeconfig credential exposure (must encrypt from day one), cross-cluster context contamination (must use per-request client creation), and API version compatibility (must implement discovery-first pattern for older clusters).
+Key risks identified: (1) JWT security architecture requires proper refresh token handling, not just extending JWT expiry to 24h; (2) Casbin policy cache must be invalidated on every role change; (3) registration must not issue JWT before approval. These security pitfalls are addressable in Phase 1 if caught early.
+
+**Recommended approach:** Extend existing User model with status enum, create Announcement model, add admin-only API endpoints, extend Casbin policies, and implement frontend admin UI. JWT 24h session is a configuration change only -- no code modifications needed if viper is properly bound.
+
+---
 
 ## Key Findings
 
 ### Recommended Stack
 
-The K8s integration stack is well-established with official client-go libraries. Backend uses `k8s.io/client-go` v0.32.x for all Kubernetes API interactions, `helm.sh/helm/v3` v3.17.x for Helm release management, and `k8s.io/api` + `k8s.io/apimachinery` as required dependencies. Frontend visualization uses `@xyflow/react` v12.x for workload topology (best React graph library). Encryption follows existing SSH credential pattern with AES-256-GCM, storing encryption key in Kubernetes Secret.
+**Summary from STACK.md:** No new backend libraries required for v1.3. The existing technology stack already covers all requirements through configuration changes and model extensions.
 
 **Core technologies:**
-- **client-go v0.32.x**: Official Kubernetes Go SDK — required for all K8s interactions, supports typed/dynamic clients
-- **helm.sh/helm/v3 v3.17.x**: Native Go Helm library — preferred over helm exec for security and testability
-- **@xyflow/react v12.x**: Topology visualization — best React graph library for Pod topology diagrams
-- **AES-256-GCM encryption**: Kubeconfig storage — same pattern as SSH credentials, master key in K8s Secret
+- **Gin v1.10.x + appleboy/gin-jwt/v2:** Existing JWT middleware with configurable `MaxRefresh` supports 24h session without code changes
+- **GORM v2:** Extend User model with status field, create Announcement model
+- **Casbin v2:** Add admin-only policies for approval and announcement endpoints
+- **Ant Design v5:** Existing frontend components (Table, Modal, Select, Tag) cover all UI needs
+- **MySQL 8.0:** Announcement storage, User status field
+
+**Key configuration change:** `jwt.timeout: 1440` (24h) in config.yaml -- no code change required.
 
 ### Expected Features
 
+**Summary from FEATURES.md:** User management features are well-understood internal tool patterns with clear MVP scope.
+
 **Must have (table stakes):**
-- **Cluster Connectivity** — kubeconfig upload, secure storage, connection test per cluster
-- **Cluster Health Overview** — node count, pod status summary, namespace count per cluster
-- **Workload Listing** — list pods, deployments, services, configmaps per cluster/namespace
-- **Resource Detail View** — container status, events, labels, annotations for single resource
-- **Container Logs** — view logs for specific pod/container (streaming or refresh-based)
+- **Registration Approval Workflow:** New users register with `pending` status; admin approves before login
+- **Pending Registrations Queue:** Admin page listing pending users with Approve/Reject actions
+- **Admin User List View:** Enhanced user list with status filter, pagination, role display
+- **Role Assignment UI:** Simple dropdown/dialog to assign role to a user
+- **24-Hour Session Config:** Change JWT timeout to 24 hours via config
+- **Basic Announcements:** Create/list announcements; show banner on dashboard
 
 **Should have (competitive):**
-- **Multi-Cluster Aggregated View** — unified dashboard showing resources across all clusters
-- **HPA Management** — view and adjust HorizontalPodAutoscaler configurations
-- **Resource Events Timeline** — chronological view of deployment events, errors, restarts
+- **Registration Rejection Reason:** Add rejection reason field; show on login page
+- **Announcement Pinning:** Pin important announcements to top
+- **User Last Login Tracking:** Track and display last login time
 
 **Defer (v2+):**
-- **Topology Visualization** — high complexity, valuable for ops teams managing complex microservices
-- **YAML Editor with Validation** — high complexity, valuable for GitOps workflows
-- **Helm Release Management** — valuable but requires Helm expertise; add when chart management is pain point
-- **YAML Apply with Diff Preview** — depends on YAML Editor, adds significant dry-run infrastructure
+- Bulk Role Assignment
+- User Audit Trail (full)
+- Session Activity Log
+- Email Integration for notifications
 
 ### Architecture Approach
 
-The architecture follows existing MVC patterns with `models/` for cluster metadata, `services/` for client-go RESTConfig management and cluster operations, `controllers/` for HTTP handlers, and `routes/` for registration. A **ClusterRegistry** singleton manages thread-safe in-memory mapping of cluster IDs to `Clientset` instances. Kubeconfig storage uses AES-256-GCM encryption (same as SSH credentials). Frontend integrates as new `/kubernetes` section with global cluster context selector.
+**Summary from ARCHITECTURE.md:** v1.3 integrates seamlessly with the existing stack by extending the User model, creating a new Announcement model, and adding role-based permission policies. The architecture follows the established project patterns: models -> services -> controllers -> routes -> middleware -> frontend.
 
 **Major components:**
-1. **ClusterRegistry** (`services/cluster_registry.go`) — Thread-safe per-cluster Clientset cache, lazy initialization
-2. **WorkloadService** (`services/workload_service.go`) — Stateless Pod/Deployment/Service/ConfigMap/HPA operations
-3. **K8sController** (`controllers/k8s_controller.go`) — HTTP handlers, follows existing handler signature pattern
-4. **Kubeconfig encryption** (`pkg/crypto/aes.go`) — Reused from SSH credential pattern
+1. **models/user.go** -- Add `Status` field (`pending`/`approved`/`rejected`); deprecate `IsActive` usage
+2. **models/announcement.go** -- New model: title, content, author, priority, isActive, timestamps
+3. **services/auth_service.go** -- Modify: Register sets `Status: pending`; Login checks `Status == approved`
+4. **services/user_service.go** -- Extend: Add Approve(), Reject(), ListPending(), ListByStatus()
+5. **services/announcement_svc.go** -- New: Announcement CRUD + ListActive
+6. **middleware/casbin.go** -- Add admin-only policies for approval and announcement endpoints
+7. **frontend/pages/Admin/** -- New pages: UserManagement (approve/reject/assign role), Announcements (CRUD)
+
+**Build order:** Models (Phase 1) -> Services (Phase 2) -> Controllers/Routes (Phase 3) -> Middleware (Phase 4) -> Frontend (Phase 5)
 
 ### Critical Pitfalls
 
-1. **Kubeconfig Credential Storage Without Encryption** — Kubeconfigs contain bearer tokens/certs; storing plain text = full cluster compromise if DB leaked. Prevention: AES-256-GCM encryption, key from K8s Secret, never log kubeconfig content.
+**Top 5 from PITFALLS.md (v1.3 specific):**
 
-2. **No Cluster Context Isolation** — Single global Clientset shared across requests causes cross-cluster contamination. Prevention: Per-request client creation via `clientcmd.RESTConfigFromKubeConfig()`, no package-level global variables.
+1. **Pending Users Bypass Authorization (Pitfall 23):** Registration must NOT issue JWT before admin approval. Add `user_status` to JWT claims and check `user.Status == "active"` in auth middleware for all protected endpoints.
 
-3. **Inadequate Rate Limiting** — Uncontrolled API calls saturate K8s API server token bucket (default 400 QPS). Prevention: Set `rest.Config.QPS=50` and `Burst=100`, implement client-side rate limiting.
+2. **Casbin Policy Cache Not Invalidated on Role Change (Pitfall 24):** After role assignment, call `e.InvalidateCache()` then `e.LoadPolicy()`. Wrap role assignment in a service function that always invalidates cache.
 
-4. **Skipping API Group Version Validation** — Hardcoded API versions fail on older clusters (e.g., `apps/v1` unavailable before K8s 1.16). Prevention: Dynamic client discovery before API calls, graceful degradation.
+3. **Long-Lived JWT Without Refresh Token (Pitfall 25):** 24h JWT without refresh is a security risk. Implement refresh token pattern: short-lived access token (15-30min) + refresh token in httpOnly cookie with Redis storage for revocation.
 
-5. **YAML Apply Without Dry-Run** — Direct apply causes immediate production disruption. Prevention: Always server-side dry-run (`--dry-run=server`) before actual apply, show diff, implement explicit confirmation for destructive operations.
+4. **JWT Stored in localStorage XSS Risk (Pitfall 29):** Store JWT in httpOnly cookie (not localStorage). Use `Secure` and `SameSite` flags.
+
+5. **Race Condition in Multi-Admin Approval (Pitfall 27):** Use database transaction with `SELECT ... FOR UPDATE` for status changes. Check `status = 'pending'` before approving.
+
+---
 
 ## Implications for Roadmap
 
-Based on research, suggested phase structure:
+Based on research, suggested phase structure for v1.3:
 
-### Phase 1: Data Models and Kubeconfig Foundation
-**Rationale:** Security cannot be retrofitted. Cluster connectivity is foundational to all other features.
-**Delivers:** K8sCluster model with encrypted kubeconfig, ClusterRegistry, ClusterService CRUD, health check endpoint
-**Addresses:** Cluster Connectivity, Cluster Health Overview, Pitfall 11 (kubeconfig encryption), Pitfall 12 (context isolation), Pitfall 16 (YAML apply safety)
-**Avoids:** Encoding kubeconfig as base64, global Clientset, no dry-run validation
+### Phase 1: Auth Foundation & Data Models
+**Rationale:** Must establish User status field and auth middleware behavior before any feature work. Cannot parallelize -- data model precedes all other changes.
 
-### Phase 2: Workload Service Layer
-**Rationale:** Core daily operations depend on Pod/Deployment/Service listing. Must implement informer cleanup from start.
-**Delivers:** WorkloadService with Pod/Deployment/Service/ConfigMap/HPA operations, namespace filtering, container logs
-**Addresses:** Workload Listing, Resource Detail View, Container Logs, Pitfall 13 (rate limiting), Pitfall 14 (API version validation), Pitfall 15 (informer cleanup)
-**Implements:** Per-cluster Clientset via ClusterRegistry, typed clients for known resources
+**Delivers:**
+- User model with `Status` field (`pending`/`approved`/`rejected`)
+- Announcement model with title, content, author, priority, isActive
+- Database migration
+- JWT 24h configuration
+- Auth middleware checking `user.Status == "active"` on all protected endpoints
+- Casbin cache invalidation on role change
 
-### Phase 3: YAML Operations and Frontend Foundation
-**Rationale:** YAML editing is high-complexity differentiator; frontend integration requires API contracts first.
-**Delivers:** YAML apply with dry-run, YAML validation endpoint, frontend cluster selector component, workload list pages
-**Addresses:** Namespace Filtering, Search/Filter Resources (partial)
-**Uses:** Dynamic client for unstructured YAML apply, @xyflow/react for future topology
+**Addresses:** Pitfalls 23, 24, 25, 29
 
-### Phase 4: Helm Integration
-**Rationale:** Helm management valuable but not table-stakes; depends on core cluster operations working.
-**Delivers:** HelmService, release list/upgrade/rollback, Helm release tracking per cluster
-**Addresses:** Helm Release Management (P3 defer)
-**Uses:** helm.sh/helm/v3 SDK
+**Avoids:** Registration issuing JWT before approval
 
-### Phase 5: Advanced Features and Frontend Polish
-**Rationale:** Topology visualization and advanced features depend on solid workload foundation.
-**Delivers:** WorkloadTopology component, multi-cluster aggregated view, HPA management, events timeline
-**Addresses:** Topology Visualization, Multi-Cluster Aggregated View, HPA Management, Resource Events Timeline
+---
+
+### Phase 2: Backend Services & User Management API
+**Rationale:** After data models are stable, implement business logic and admin API endpoints.
+
+**Delivers:**
+- AuthService: Register sets pending, Login checks approved status
+- UserService: Approve(), Reject(), ListPending(), ListByStatus()
+- AnnouncementService: Full CRUD + ListActive
+- Admin-only API endpoints with proper authorization
+- IDOR prevention (validate target user vs current user)
+- Transactional status changes with race condition protection
+- Audit logging for all user mutations
+
+**Uses:** Stack elements from Phase 1
+**Implements:** Pitfall 27 (race condition), Pitfall 26 (IDOR), Pitfall 31 (audit log)
+
+---
+
+### Phase 3: Frontend Integration
+**Rationale:** Frontend depends on stable API contracts from Phase 2.
+
+**Delivers:**
+- Admin UserManagement page (pending queue, approve/reject, role assignment)
+- Admin Announcements page (create/view/edit/delete)
+- Login page showing "pending approval" or "rejected" status
+- Announcement banner on dashboard
+- Pending count badge in admin navigation
+
+**Avoids:** Pitfall 33 (no notification), Pitfall 34 (rejection without reason), Pitfall 35 (pending not visible)
+
+---
 
 ### Phase Ordering Rationale
 
-- **Cluster foundation before workload operations** — Cluster connectivity is dependency for all K8s operations; security patterns must be established first
-- **Workload service before YAML/Helm** — Core CRUD operations must work before advanced management features
-- **Backend before frontend** — API contracts defined in backend phases guide frontend implementation
-- **Pitfall prevention in Phase 1** — Encryption, context isolation, rate limiting, API discovery all addressed in foundation
+1. **Auth Foundation first:** Security pitfalls (23, 24, 25, 29) must be resolved in foundational layer, not retrofitted
+2. **Data models before services:** Model changes drive service interface design
+3. **Backend before frontend:** API contracts must be stable before frontend integration
+4. **Middleware last on backend:** Casbin policies can be added once all routes are defined
 
 ### Research Flags
 
 Phases likely needing deeper research during planning:
-- **Phase 1 (Kubeconfig Foundation):** Kubeconfig parsing edge cases (exec credentials, multiple contexts), key rotation strategy
-- **Phase 2 (Workload Service):** Pagination strategy for large namespaces, informer resync period tuning
-- **Phase 4 (Helm Integration):** Embedded Helm SDK vs CLI proxy decision, Helm release ownership tracking
+- **Phase 1:** JWT refresh token architecture -- current 24h JWT approach is risky; need to decide between simple 24h JWT vs proper refresh token pattern
+- **Phase 3:** Frontend notification strategy -- email integration deferred but login page status display needs clarity
 
 Phases with standard patterns (skip research-phase):
-- **Phase 2 (Workload Service):** client-go typed client patterns are well-documented
-- **Phase 3 (YAML Operations):** Kubernetes dry-run is standard kubectl pattern
+- **Phase 2:** User management API -- well-documented, follows existing project patterns
+- **Announcement CRUD:** Standard REST patterns already established in project
+
+---
 
 ## Confidence Assessment
 
 | Area | Confidence | Notes |
 |------|------------|-------|
-| Stack | HIGH | client-go, Helm SDK, @xyflow/react all official/maintained libraries with clear documentation |
-| Features | MEDIUM | Based on competitor analysis and K8s best practices; web verification blocked |
-| Architecture | MEDIUM | client-go patterns well-understood; multi-cluster registry pattern requires validation |
-| Pitfalls | MEDIUM-HIGH | Based on SSH credential patterns already implemented in project; K8s-specific pitfalls from training |
+| Stack | MEDIUM | Based on existing project patterns; no new libraries needed; web verification blocked |
+| Features | MEDIUM | Feature set is standard internal tool patterns; competitive analysis based on training knowledge |
+| Architecture | HIGH | Verified against existing codebase patterns; build order logical |
+| Pitfalls | MEDIUM | Identified from auth security best practices; some patterns require validation in implementation |
 
 **Overall confidence:** MEDIUM
 
 ### Gaps to Address
 
-- **Helm embedded vs CLI proxy**: Need to decide between embedding `helm.sh/helm/v3` SDK or proxying to `helm` binary. Embedded is cleaner but adds complexity.
-- **Cross-cluster search fan-out**: When user searches "pod X across all clusters," need timeout and aggregation strategy.
-- **Cluster credential rotation**: Kubeconfigs expire; mechanism to update without delete/re-add needed.
-- **Pod exec/terminal**: Real terminal inside pods (like `kubectl exec`) requires WebSocket proxy — out of scope for v1.2 but architecture should consider.
+1. **JWT Security Architecture Decision:** Current research recommends refresh token pattern but v1.3 scope may only extend JWT expiry. Need decision: implement proper refresh token now or accept 24h JWT risk with mitigation?
+
+2. **Email Notification:** Not in v1.3 scope but user notification on approval/rejection affects UX. Need clarification: show status on login only, or implement basic email?
+
+3. **Rejection Reason Storage:** API accepts rejection reason but no storage mechanism. Future: add `rejection_reason` field to User model.
+
+4. **Audit Trail:** All user mutations should be logged for compliance. Currently deferred to v1.3.x but affects Phase 2 implementation decisions.
+
+---
 
 ## Sources
 
 ### Primary (HIGH confidence)
-- [kubernetes/client-go](https://github.com/kubernetes/client-go) — client-go library, Cluster Registry patterns
-- [helm/helm](https://github.com/helm/helm) — Helm Go SDK v3.17.x
-- [xyflow/react](https://github.com/xyflow/react) — @xyflow/react v12.x
+- Existing `models/user.go` -- User model structure verified in codebase
+- Existing `services/auth_service.go` -- Auth service pattern verified
+- Existing `middleware/jwt.go` -- JWT middleware with configurable timeout verified
+- Existing `middleware/casbin.go` -- RBAC policy pattern verified
 
 ### Secondary (MEDIUM confidence)
-- [STACK.md](./STACK.md) — Technology recommendations with version compatibility
-- [FEATURES.md](./FEATURES.md) — Feature landscape, MVP definition, competitor analysis
-- [ARCHITECTURE.md](./ARCHITECTURE.md) — Component responsibilities, data flow, API design
-- [PITFALLS.md](./PITFALLS.md) — K8s-specific pitfalls with phase mapping
+- STACK.md -- Technology recommendations based on existing project dependencies
+- FEATURES.md -- Feature landscape based on internal tool best practices
+- ARCHITECTURE.md -- Component design based on existing project conventions
+- PITFALLS.md -- Pitfalls identified from auth security literature (OWASP, JWT best practices)
 
 ### Tertiary (LOW confidence)
-- Kubesphere/Rancher/Lens feature comparison — web verification blocked, based on training knowledge
-- API version availability across K8s 1.22-1.32 — needs testing against actual cluster versions
+- Competitor feature analysis -- Based on training knowledge, not verified against actual products
+- Email notification patterns -- Deferred feature, not implemented in current scope
 
 ---
-*Research completed: 2026-04-27*
+
+*Research completed: 2026-04-28*
 *Ready for roadmap: yes*
