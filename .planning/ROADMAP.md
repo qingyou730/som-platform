@@ -219,11 +219,13 @@ Plans:
   5. 角色变更时 Casbin 策略缓存主动失效
   6. 管理员可强制用户下线（撤销其 refresh token）
 
-**Plans**: 2 plans
+**Plans**: 4 plans
 
 Plans:
 - [x] 11-01-PLAN.md — Data models foundation (User Status, UserApprovalRecord, RefreshTokenService, Casbin InvalidateCache)
 - [x] 11-02-PLAN.md — Auth flow wiring (JWT 24h config, Login Status check, Refresh Token httpOnly cookie, Logout revocation, role change cache invalidation)
+- [x] 11-03-PLAN.md — Database migration gap fix (ALTER TABLE users ADD status, UserApprovalRecord AutoMigrate)
+- [x] 11-04-PLAN.md — Refresh token rotation fix (Revoke old + Generate new + setRefreshTokenCookie)
 
 **UI hint**: no
 
@@ -255,7 +257,13 @@ Plans:
   2. 管理员可以查看、编辑、删除已发布的公告
   3. 所有登录用户可以在 dashboard 看到公告横幅，按优先级排序
 
-**Plans**: TBD
+**Plans**: 4 plans (WAVE1-2)
+
+Plans:
+- [ ] 13-01-PLAN.md — Backend Models + Service (Announcement model, UserAnnouncementRead model, AnnouncementService with CRUD + GetActiveForUser + MarkAsRead)
+- [ ] 13-02-PLAN.md — Backend Controller + Routes (AnnouncementController, announcement_routes.go, router.go wiring)
+- [ ] 13-03-PLAN.md — Frontend Dashboard Banner (API client, hooks, AnnouncementBanner component, DashboardPage integration)
+- [ ] 13-04-PLAN.md — Frontend Admin Management Page (Announcements/index.tsx, AnnouncementModal.tsx, App.tsx routes, MainLayout sidebar)
 
 **UI hint**: yes
 
@@ -273,11 +281,11 @@ Plans:
 | 8. Workload Service Layer | v1.2 | 2/2 | Complete | 2026-04-27 |
 | 9. HPA Management | v1.2 | 3/3 | Complete | 2026-04-27 |
 | 10. Frontend Integration | v1.2 | 4/4 | Complete | 2026-04-28 |
-| 11. Auth Foundation | v1.3 | 2/2 | Complete | 2026-04-28 |
+| 11. Auth Foundation | v1.3 | 4/4 | Complete | 2026-04-28 |
 | 12. User Management Backend | v1.3 | 2/2 | Complete    | 2026-04-28 |
-| 13. Announcement & Frontend | v1.3 | 0/N | Not started | - |
+| 13. Announcement & Frontend | v1.3 | 0/4 | Planning | - |
 
 ---
 
 *Created: 2026-04-22*
-*Last updated: 2026-04-28 - Phase 12 plans created (2 plans)*
+*Last updated: 2026-04-28 - Phase 11 UAT completed, 11-03/11-04 fix plans added and completed*
