@@ -3,7 +3,7 @@ import { Layout, Menu, Avatar, Dropdown, Space } from 'antd';
 import {
   MenuFoldOutlined, MenuUnfoldOutlined, UserOutlined, LogoutOutlined,
   DashboardOutlined, SettingOutlined, LineChartOutlined, AppstoreOutlined,
-  ToolOutlined
+  ToolOutlined, CloudOutlined
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
@@ -64,6 +64,27 @@ export default function MainLayout() {
             label: '资产管理',
             children: [
               { key: '/assets', label: '资产概览' },
+            ],
+          },
+          {
+            key: 'kubernetes',
+            icon: <CloudOutlined />,
+            label: 'Kubernetes',
+            children: [
+              { key: '/kubernetes', label: '集群管理' },
+              { key: '/kubernetes/overview', label: '集群总览' },
+              {
+                key: 'kubernetes-workloads',
+                label: 'Workloads',
+                children: [
+                  { key: '/kubernetes/namespaces/:namespace/pods', label: 'Pods' },
+                  { key: '/kubernetes/namespaces/:namespace/deployments', label: 'Deployments' },
+                  { key: '/kubernetes/namespaces/:namespace/services', label: 'Services' },
+                  { key: '/kubernetes/namespaces/:namespace/configmaps', label: 'ConfigMaps' },
+                  { key: '/kubernetes/namespaces/:namespace/secrets', label: 'Secrets' },
+                ],
+              },
+              { key: '/kubernetes/hpa', label: '弹性伸缩' },
             ],
           },
           {
