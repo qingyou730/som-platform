@@ -17,6 +17,16 @@ import ScriptsPage from './pages/Operations/ScriptsPage';
 import ExecutionsPage from './pages/Operations/ExecutionsPage';
 import ExecutionDetailPage from './pages/Operations/ExecutionDetailPage';
 import KubernetesPage from './pages/Kubernetes';
+import ClusterOverviewPage from './pages/Kubernetes/ClusterOverviewPage';
+import PodListPage from './pages/Kubernetes/PodListPage';
+import DeploymentListPage from './pages/Kubernetes/DeploymentListPage';
+import ServiceListPage from './pages/Kubernetes/ServiceListPage';
+import ConfigMapListPage from './pages/Kubernetes/ConfigMapListPage';
+import SecretListPage from './pages/Kubernetes/SecretListPage';
+import PodDetailPage from './pages/Kubernetes/PodDetailPage';
+import DeploymentDetailPage from './pages/Kubernetes/DeploymentDetailPage';
+import HPAListPage from './pages/Kubernetes/HPAListPage';
+import HPADetailPage from './pages/Kubernetes/HPADetailPage';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
@@ -47,16 +57,16 @@ export default function App() {
               {/* Kubernetes routes - Phase 7 */}
               <Route path="kubernetes" element={<K8sLayout />}>
                 <Route index element={<KubernetesPage />} />
-                <Route path="overview" element={<div className="text-gray-500">集群总览 - 待实现</div>} />
-                <Route path="namespaces/:namespace/pods" element={<div className="text-gray-500">Pod 列表 - 待实现</div>} />
-                <Route path="namespaces/:namespace/pods/:pod" element={<div className="text-gray-500">Pod 详情 - 待实现</div>} />
-                <Route path="namespaces/:namespace/deployments" element={<div className="text-gray-500">Deployment 列表 - 待实现</div>} />
-                <Route path="namespaces/:namespace/deployments/:deployment" element={<div className="text-gray-500">Deployment 详情 - 待实现</div>} />
-                <Route path="namespaces/:namespace/services" element={<div className="text-gray-500">Service 列表 - 待实现</div>} />
-                <Route path="namespaces/:namespace/configmaps" element={<div className="text-gray-500">ConfigMap 列表 - 待实现</div>} />
-                <Route path="namespaces/:namespace/secrets" element={<div className="text-gray-500">Secret 列表 - 待实现</div>} />
-                <Route path="hpa" element={<div className="text-gray-500">HPA 列表 - 待实现</div>} />
-                <Route path="namespaces/:namespace/hpa/:name" element={<div className="text-gray-500">HPA 详情 - 待实现</div>} />
+                <Route path="overview" element={<ClusterOverviewPage />} />
+                <Route path="namespaces/:namespace/pods" element={<PodListPage />} />
+                <Route path="namespaces/:namespace/pods/:pod" element={<PodDetailPage />} />
+                <Route path="namespaces/:namespace/deployments" element={<DeploymentListPage />} />
+                <Route path="namespaces/:namespace/deployments/:deployment" element={<DeploymentDetailPage />} />
+                <Route path="namespaces/:namespace/services" element={<ServiceListPage />} />
+                <Route path="namespaces/:namespace/configmaps" element={<ConfigMapListPage />} />
+                <Route path="namespaces/:namespace/secrets" element={<SecretListPage />} />
+                <Route path="hpa" element={<HPAListPage />} />
+                <Route path="namespaces/:namespace/hpa/:name" element={<HPADetailPage />} />
               </Route>
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
