@@ -23,6 +23,15 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+    const url = originalRequest?.url || '';
+
+    // Silently handle 404 on K8s routes - return empty data instead of error
+    // This happens when no cluster is configured or cluster doesn't exist
+    if (error.response?.status === 404 && url.includes('/k8s/')) {
+      console.warn(`[K8s API] 404 for ${url} - likely no cluster configured`);
+      // Return empty data for list endpoints
+      return { data: { code: 0, message: 'success', data: [] }, status: 200, statusText: 'OK', headers: {}, config: originalRequest };
+    }
 
     // Don't retry if: already retried, no token exists, or it's the refresh/login endpoint itself
     const skipRetry =
