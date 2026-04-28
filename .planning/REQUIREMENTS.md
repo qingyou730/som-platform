@@ -1,65 +1,54 @@
-# Requirements: v1.2 K8s 集群管理
+# Requirements: v1.3 用户管理与注册审批
 
-**Milestone:** v1.2 K8s 集群管理
-**Version:** 1.2
+**Milestone:** v1.3 用户管理与注册审批
+**Version:** 1.3
 **Status:** Defined
-**Created:** 2026-04-27
+**Created:** 2026-04-28
 
 ---
 
-## CLUSTER — 集群接入管理
+## AUTH — 认证与会话
 
-- [x] **CLUSTER-01**: 用户可以上传 kubeconfig 文件添加 K8s 集群
-- [x] **CLUSTER-02**: 用户可以为集群设置名称和标签，方便识别
-- [x] **CLUSTER-03**: 用户可以测试集群连通性（验证 API Server 可访问）
-- [x] **CLUSTER-04**: 用户可以查看已添加的集群列表，支持切换当前操作的集群
-- [x] **CLUSTER-05**: 用户可以删除已添加的集群
-
-## OVERVIEW — 集群总览
-
-- [x] **OVERVIEW-01**: 用户可以查看集群基本信息（API Server 版本、节点数、Namespace 数）
-- [x] **OVERVIEW-02**: 用户可以查看集群节点概览（节点名称、状态、角色、CPU/内存）
-- [x] **OVERVIEW-03**: 用户可以查看集群级资源统计（Total Pods、Running/Failed/Pending）
-
-## WORKLOAD — Workload 管理
-
-- [x] **WORKLOAD-01**: 用户可以按 Namespace 筛选查看 Pod 列表（名称、状态、重启次数、年龄）
-- [x] **WORKLOAD-02**: 用户可以查看 Pod 详情（容器列表、资源使用、事件、标签注解）
-- [x] **WORKLOAD-03**: 用户可以查看 Deployment 列表（名称、命名空间、副本数、可用副本数、状态）
-- [x] **WORKLOAD-04**: 用户可以查看 Deployment 详情（Pod 模板、副本数策略、更新策略）
-- [x] **WORKLOAD-05**: 用户可以查看 Service 列表（名称、类型、ClusterIP、端口、关联 Pod）
-- [x] **WORKLOAD-06**: 用户可以查看 ConfigMap/Secret 列表（名称、命名空间、类型、Keys 数量）
-- [x] **WORKLOAD-07**: 用户可以筛选/搜索 Workload 资源（按名称、标签、Namespace）
-
-## LOGS — 容器日志
-
-- [x] **LOGS-01**: 用户可以查看指定 Pod 的容器日志（支持多容器选择）
-- [x] **LOGS-02**: 用户可以指定时间范围查看历史日志（since seconds 或 since time）
-- [x] **LOGS-03**: 用户可以实时刷新容器日志（持续 Streaming 或手动刷新）
-
-## HPA — HPA 管理
-
-- [x] **HPA-01**: 用户可以查看集群中所有 HPA 资源列表（名称、命名空间、最小/最大副本数、当前副本数、目标 CPU/内存）
-- [x] **HPA-02**: 用户可以查看单个 HPA 的详细信息（关联的 Deployment、扩缩容条件、历史事件）
-- [x] **HPA-03**: 用户可以调整 HPA 的最小/最大副本数
-- [x] **HPA-04**: 用户可以调整 HPA 的目标 CPU/内存阈值
-
-## SEC — 安全
-
-- [x] **SEC-01**: Kubeconfig 内容在数据库中加密存储（AES-256-GCM）
-- [x] **SEC-02**: 用户只能看到自己有权限查看的集群资源（基于 Casbin RBAC）
+- [ ] **AUTH-01**: 用户注册后状态为 `pending`，登录时检查 `Status == approved` 才发放 JWT（禁止注册即登录）
+- [ ] **AUTH-02**: JWT 访问令牌有效期延长至 24 小时
+- [ ] **AUTH-03**: 实现 Refresh Token 机制（短期 access token + httpOnly cookie 存储 refresh token + Redis 存储支持撤销）
 
 ---
 
-## Future Requirements (Deferred to v1.3)
+## USER — 用户管理
+
+- [ ] **USER-01**: 用户可以提交注册申请（用户名、密码、邮箱）
+- [ ] **USER-02**: 管理员可以查看待审批用户列表（pending 状态，支持分页）
+- [ ] **USER-03**: 管理员可以审批（通过/拒绝）注册申请，拒绝时可填写原因
+- [ ] **USER-04**: 管理员可以查看所有已注册用户列表（含状态筛选：pending/approved/rejected）
+- [ ] **USER-05**: 管理员可以为用户分配/变更角色（admin/operator/viewer）
+
+---
+
+## ANNOUNCEMENT — 站内公告
+
+- [ ] **ANNOUNCEMENT-01**: 管理员可以创建系统公告（标题、内容、优先级：normal/high/urgent）
+- [ ] **ANNOUNCEMENT-02**: 管理员可以查看、编辑、删除已发布的公告
+- [ ] **ANNOUNCEMENT-03**: 所有登录用户可以在 dashboard 看到公告横幅（按优先级排序）
+
+---
+
+## SESSION — 会话安全
+
+- [ ] **SESSION-01**: Refresh Token 存入 httpOnly cookie（防 XSS），带 Secure + SameSite 属性
+- [ ] **SESSION-02**: Casbin 策略缓存在角色变更时调用 `e.InvalidateCache()` 主动失效
+- [ ] **SESSION-03**: Refresh Token 支持 Redis 撤销，管理员可强制用户下线
+
+---
+
+## Future Requirements (Deferred to v1.4+)
 
 | Requirement | Description |
 |-------------|-------------|
-| TOPO-01 | 用户可以查看 Workload 拓扑图（Deployment → ReplicaSet → Pod → Service/ConfigMap 关系）|
-| HELM-01 | 用户可以查看 Helm Release 列表（名称、命名空间、版本、状态）|
-| HELM-02 | 用户可以部署/升级/回滚 Helm Release |
-| YAML-01 | 用户可以编辑 YAML 并在集群中应用（含 dry-run 验证）|
-| YAML-02 | 用户可以在应用前预览 YAML 变更差异（diff）|
+| EMAIL-01 | 审批通过/拒绝后发送邮件通知 |
+| AUDIT-01 | 完整用户操作审计日志（合规需求）|
+| LDAP-01 | LDAP 认证集成（审批流程可绕过）|
+| BULK-01 | 批量角色分配 |
 
 ---
 
@@ -67,11 +56,10 @@
 
 | 特性 | 原因 |
 |------|------|
-| 集群创建/销毁 | 属于 IaC 范畴，应使用 Terraform/Ansible |
-| Node/PV 深度管理 | 过于底层，非统一运维入口定位 |
-| Pod Exec/Terminal | WebSocket 复杂度高，可通过 kubectl 直连 |
-| Multi-tenant RBAC | 多租户支持在 v2 中考虑 |
-| CRD 管理 | 复杂度高，先支持标准资源 |
+| 自助密码重置 | v1.4+ 考虑 |
+| 多租户隔离 | v2 中考虑 |
+| OAuth/SSO | 企业需求，未来扩展 |
+| 邮件通知 | 当前无邮件基础设施，v1.4+ 考虑 |
 
 ---
 
@@ -79,14 +67,12 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CLUSTER-01 ~ CLUSTER-05 | Phase 7 | Complete |
-| SEC-01 ~ SEC-02 | Phase 7 | Complete |
-| OVERVIEW-01 ~ OVERVIEW-03 | Phase 8 | Pending |
-| WORKLOAD-01 ~ WORKLOAD-07 | Phase 8 | Pending |
-| LOGS-01 ~ LOGS-03 | Phase 8 | Pending |
-| HPA-01 ~ HPA-04 | Phase 9 | Pending |
+| AUTH-01 ~ AUTH-03 | — | Pending |
+| USER-01 ~ USER-05 | — | Pending |
+| ANNOUNCEMENT-01 ~ ANNOUNCEMENT-03 | — | Pending |
+| SESSION-01 ~ SESSION-03 | — | Pending |
 
 ---
 
-*Generated: 2026-04-27*
-*v1.2 K8s 集群管理 milestone*
+*Generated: 2026-04-28*
+*v1.3 用户管理与注册审批 milestone*
