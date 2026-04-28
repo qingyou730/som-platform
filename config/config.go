@@ -7,14 +7,15 @@ import (
 )
 
 type Config struct {
-	Server     ServerConfig              `mapstructure:"server"`
-	Database   DatabaseConfig            `mapstructure:"database"`
-	JWT        JWTConfig                `mapstructure:"jwt"`
-	Log        LogConfig                `mapstructure:"log"`
-	Prometheus map[string]PrometheusEnv `mapstructure:"prometheus"`
-	SSH        SSHConfig                `mapstructure:"ssh"`
-	Security   SecurityConfig           `mapstructure:"security"`
-	Redis      RedisConfig              `mapstructure:"redis"`
+	Server       ServerConfig              `mapstructure:"server"`
+	Database     DatabaseConfig            `mapstructure:"database"`
+	JWT          JWTConfig                `mapstructure:"jwt"`
+	Log          LogConfig                `mapstructure:"log"`
+	Prometheus   map[string]PrometheusEnv `mapstructure:"prometheus"`
+	SSH          SSHConfig                `mapstructure:"ssh"`
+	Security     SecurityConfig           `mapstructure:"security"`
+	Redis        RedisConfig              `mapstructure:"redis"`
+	RefreshToken RefreshTokenConfig       `mapstructure:"refreshToken"`
 }
 
 type PrometheusEnv struct {
@@ -58,6 +59,13 @@ type RedisConfig struct {
 	Port     int    `mapstructure:"port"`
 	Password string `mapstructure:"password"`
 	DB       int    `mapstructure:"db"`
+}
+
+type RefreshTokenConfig struct {
+	Enabled    bool   `mapstructure:"enabled"`
+	Secure     bool   `mapstructure:"secure"`      // HTTPS only
+	SameSite   string `mapstructure:"samesite"`   // Strict/Lax/None
+	ExpiryDays int    `mapstructure:"expiryDays"` // 7 days default
 }
 
 func Load() *Config {

@@ -11,8 +11,14 @@ database:
 
 jwt:
   secret: "som-platform-jwt-secret-change-in-production"
-  timeout: 15
+  timeout: 1440
   maxrefresh: 168
+
+refreshToken:
+  enabled: true
+  secure: true
+  samesite: "strict"
+  expiryDays: 7
 
 log:
   level: "debug"
