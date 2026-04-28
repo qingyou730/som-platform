@@ -3,9 +3,9 @@ gsd_state_version: 1.0
 milestone: v1.3
 milestone_name: 用户管理与注册审批
 status: in_progress
-last_updated: "2026-04-28T06:10:00.868Z"
+last_updated: "2026-04-28"
 progress:
-  total_phases: 0
+  total_phases: 3
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -16,87 +16,98 @@ progress:
 ## Project Reference
 
 **Core Value:** 作为运维工具的统一入口和展示中心，解决运维工具分散、缺乏统一视角、运维效率低下的问题
-**Current Focus:** v1.2 post-UAT fixes — completed
+
+**Current Focus:** v1.3 用户管理与注册审批 — 规划阶段
 
 ## Current Position
 
-**Milestone:** v1.3 用户管理与注册审批 — Planning
-**Status:** v1.3 milestone started
+**Milestone:** v1.3 用户管理与注册审批
+**Phase:** Planning (roadmap created)
+**Current Phase Number:** 11 (first phase of milestone)
 
-## v1.2 Post-UAT Fix (2026-04-28)
-
-**Bug Fixed:**
-
-- 404 console errors on K8s pages when no cluster configured
-- JWT 401 on cluster management pages (userID vs userId casing)
-
-**Files Changed:**
-
-- `controllers/k8s_controller.go`: ctx.Get("userID") → ctx.Get("userId")
-- `frontend/src/api/client.ts`: handle 404 in success interceptor with validateStatus:true
-
-## Accumulated Context
-
-### Decisions Made
-
-| Decision | Rationale | Phase |
-|----------|-----------|-------|
-| Go+Gin后端 | 高性能、适合API开发 | Pre-project |
-| React+TailwindCSS前端 | 组件化开发，阿里云风格 | Pre-project |
-| MySQL 8.0存储 | 成熟稳定，适合结构化数据 | Pre-project |
-| 本地认证优先 | 快速上线，预留LDAP接口 | Phase 1 |
-| 监控优先集成 | 运维核心需求，验证集成模式 | Phase 2 |
-| 有前端工具仅做跳转 | 避免重复实现已有优秀前端 | Phase 2 |
-| gin-jwt + Casbin RBAC | Gin生态标准方案，LDAP扩展性好 | Phase 1 |
-| AES-256-GCM加密 | SSH凭证加密存储 | v1.1 Phase 3 |
-| SSH直接执行 | Agent模式v2考虑 | v1.1 Phase 4 |
-| WebSocket实时日志 | coder/websocket方案 | v1.1 Phase 5 |
-| Kubeconfig文件存储 | 多集群接入，Kubeconfig上传解析存储 | v1.2 Phase 7 |
-| ClusterRegistry模式 | 多集群Clientset管理 | v1.2 Phase 7 |
-| client-go Typed Client | 标准资源操作 | v1.2 Phase 8 |
-| HPA autoscaling/v2 API | 标准扩缩容API | v1.2 Phase 9 |
-| @xyflow/react deferred | 拓扑图v2考虑 | v1.2 Phase 10 |
-| 统一 WorkloadService | 所有K8s资源在一个Service中 | v1.2 Phase 8 |
-| Path参数API路由 | /clusters/:id/namespaces/:ns/pods | v1.2 Phase 8 |
-| SSE日志流 | Server-Sent Events单向推送 | v1.2 Phase 8 |
-| Cursor分页 | limit/continue token | v1.2 Phase 8 |
-| Field+Label Selector | 同时支持两种过滤方式 | v1.2 Phase 8 |
-
-- [Phase 07-data-models-kubeconfig-foundation]: TestKubeconfig endpoint does not require JWT auth (tests before cluster is saved)
-- [Phase 08-workload-service-layer]: Context gathered — unified WorkloadService, SSE logs, cursor pagination
-- [Phase 08]: Unified WorkloadService: All K8s resources in one service
-- [Phase 08]: SSE log streaming via c.Stream() pattern
-- [Phase 08]: Cursor pagination with continue token for ListPods
-- [Phase 09]: HPA autoscaling/v2 API: client.AutoscalingV2().HorizontalPodAutoscalers() for standard K8s HPA operations
-- [Phase 09]: StrategicMergePatchType: HPA partial updates for minReplicas/maxReplicas/metrics
-- [Phase 09]: IClusterRegistry interface: HPAService now accepts interface instead of concrete *ClusterRegistry for testability
-- [Phase 10]: K8s frontend infrastructure: kubernetesStore with lastNamespace, k8sApi with workload/HPA/SSE, K8sLayout with selectors, K8s routes registered
-- [Phase 10-02]: Status badge colors per UI-SPEC: Running=green, Pending=gold, Failed=red, Succeeded=blue, Unknown=gray
-- [Phase 10]: SSE EventSource with 3s reconnect timeout for log streaming resilience
-- [Phase 10]: LogViewer Modal: 900px width, 70vh height, monospace pre-wrap, auto-scroll pause on scroll up
-- [Phase 10]: DetailPage 3-tab layout (Overview/Events/YAML) per UI-SPEC D-05
-- [Phase 10]: HPA edit form validates: minReplicas 1-100, maxReplicas 1-1000, metrics 0-100
-- [Phase 10-04]: All 10 K8s routes wired to actual page components, closing the gap between frontend infrastructure and page implementations
-
-### Previous Milestone Summary (v1.1)
-
-| Phase | 功能 | 说明 |
-|-------|------|------|
-| 3 | Data Models & Encryption | SSH凭证/主机/脚本模型 + AES-256-GCM加密 |
-| 4 | Service Layer & SSH Client | CRUD服务 + SSH连接测试 + 异步执行 |
-| 5 | Execution Engine & WebSocket | 并行执行 + WebSocket实时日志 |
-| 6 | Frontend & Integration | React页面 + WebSocket客户端 |
-
-### v1.2 Phase Overview
-
-| Phase | Goal | Requirements |
-|-------|------|--------------|
-| 7 | Data Models + Kubeconfig Foundation | CLUSTER-01~05, SEC-01~02 |
-| 8 | Workload Service Layer | OVERVIEW-01~03, WORKLOAD-01~07, LOGS-01~03 |
-| 9 | HPA Management | HPA-01~04 |
-| 10 | Frontend Integration | K8s UI (UI hint) |
+**Progress bar:** [Phase 11] — 0%
 
 ---
 
-*Created: 2026-04-21*
-*Updated: 2026-04-27 - Phase 8 context gathered, ready for planning*
+## v1.3 Phase Overview
+
+| Phase | Goal | Requirements | Status |
+|-------|------|--------------|--------|
+| 11 | Auth Foundation & Data Models | AUTH-01~03, SESSION-01~03 | Not started |
+| 12 | User Management Backend | USER-01~05 | Not started |
+| 13 | Announcement & Frontend Integration | ANNOUNCEMENT-01~03 | Not started |
+
+---
+
+## v1.3 Coverage
+
+**Requirements mapped:** 13/13 ✓
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| AUTH-01 | Phase 11 | Pending |
+| AUTH-02 | Phase 11 | Pending |
+| AUTH-03 | Phase 11 | Pending |
+| USER-01 | Phase 12 | Pending |
+| USER-02 | Phase 12 | Pending |
+| USER-03 | Phase 12 | Pending |
+| USER-04 | Phase 12 | Pending |
+| USER-05 | Phase 12 | Pending |
+| ANNOUNCEMENT-01 | Phase 13 | Pending |
+| ANNOUNCEMENT-02 | Phase 13 | Pending |
+| ANNOUNCEMENT-03 | Phase 13 | Pending |
+| SESSION-01 | Phase 11 | Pending |
+| SESSION-02 | Phase 11 | Pending |
+| SESSION-03 | Phase 11 | Pending |
+
+---
+
+## Performance Metrics
+
+**This milestone:**
+- Requirements: 13 total
+- Phases: 3
+- Plans: TBD
+
+**Project to date (all milestones):**
+- v1.0: 2 phases, 12 plans — SHIPPED
+- v1.1: 4 phases, 14 plans — SHIPPED
+- v1.2: 4 phases, 14 plans — SHIPPED
+- v1.3: 3 phases (in progress)
+
+---
+
+## Accumulated Context
+
+### Key Decisions (v1.3)
+
+| Decision | Rationale |
+|----------|-----------|
+| User status field: pending/approved/rejected | 控制用户登录权限，审批通过才发JWT |
+| Refresh Token + Redis | 支持token撤销，管理员可强制下线 |
+| httpOnly cookie for refresh token | 防XSS攻击 |
+| Casbin cache invalidation on role change | 角色变更后权限立即生效 |
+
+### Pitfalls Addressed (from research)
+
+- **Pitfall 23:** Registration must NOT issue JWT before approval
+- **Pitfall 24:** Casbin cache invalidation on role change
+- **Pitfall 25:** Long-lived JWT without refresh is security risk
+- **Pitfall 27:** Race condition in multi-admin approval (use transaction)
+- **Pitfall 29:** JWT stored in localStorage XSS risk
+
+### Blockers
+
+None — roadmap just created.
+
+---
+
+## Session Continuity
+
+**Last completed:** v1.2 Phase 10 (K8s集群管理) — shipped 2026-04-28
+
+**Next action:** `/gsd:plan-phase 11` — 开始 Phase 11 规划
+
+---
+
+*State updated: 2026-04-28*

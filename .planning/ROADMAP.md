@@ -1,3 +1,16 @@
+---
+gsd_state_version: 1.0
+milestone: v1.3
+milestone_name: 用户管理与注册审批
+status: in_progress
+last_updated: "2026-04-28"
+progress:
+  total_phases: 3
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+---
+
 # Roadmap: SOM-Platform
 
 **Project:** 运维自动化统一入口平台
@@ -7,8 +20,8 @@
 
 - [x] **v1.0 MVP** — Phases 1-2 (shipped 2026-04-22)
 - [x] **v1.1 自动化运维触发** — Phases 3-6 (shipped 2026-04-27)
-- [x] **v1.2 K8s 集群管理** — Phases 7-10 (in progress)
-- [ ] **v2.0** — Future milestone
+- [x] **v1.2 K8s 集群管理** — Phases 7-10 (shipped 2026-04-28)
+- [ ] **v1.3 用户管理与注册审批** — Phases 11-13 (planning)
 
 ## Phases
 
@@ -97,14 +110,10 @@ Plans:
 
 </details>
 
-### v1.2 K8s 集群管理 (In Progress)
+<details>
+<summary>v1.2 K8s 集群管理 (Phases 7-10) - SHIPPED 2026-04-28</summary>
 
 **Milestone Goal:** 多集群 K8s 纳管，提供统一的容器编排可视化管理入口
-
-- [x] **Phase 7: Data Models + Kubeconfig Foundation** - K8sCluster 模型 + ClusterRegistry + 加密存储 (completed 2026-04-27)
-- [x] **Phase 8: Workload Service Layer** - Pod/Deployment/Service/ConfigMap/HPA 操作 + 日志 (completed 2026-04-27)
-- [x] **Phase 9: HPA Management** - HPA CRUD + 前端集成 (completed 2026-04-27)
-- [x] **Phase 10: Frontend Integration** - K8s 页面 + 集群选择器 + 工作流视图 (in progress)
 
 #### Phase 7: Data Models + Kubeconfig Foundation
 **Goal**: 建立 K8s 集群接入层，支持多集群注册和加密存储
@@ -118,7 +127,7 @@ Plans:
   5. 用户可以删除已添加的集群
   6. Kubeconfig 内容在数据库中加密存储（AES-256-GCM）
   7. 用户只能看到自己有权限查看的集群资源（基于 Casbin RBAC）
-**Plans**: 5 plans (Wave 1: 07-01, Wave 2: 07-02, Wave 3: 07-03, Wave 1: 07-04 (gap closure), Wave 1: 07-05 (gap closure))
+**Plans**: 5 plans
 
 Plans:
 - [x] 07-01-PLAN.md — Backend models, kubeconfig parser, ClusterRegistry
@@ -145,7 +154,7 @@ Plans:
   11. 用户可以查看指定 Pod 的容器日志（支持多容器选择）
   12. 用户可以指定时间范围查看历史日志（since seconds 或 since time）
   13. 用户可以实时刷新容器日志（持续 Streaming 或手动刷新）
-**Plans**: 2 plans (Wave 1: 08-01, 08-02)
+**Plans**: 2 plans
 
 Plans:
 - [x] 08-01-PLAN.md — WorkloadService + types (services/workload_service.go, services/workload_types.go)
@@ -160,7 +169,7 @@ Plans:
   2. 用户可以查看单个 HPA 的详细信息（关联的 Deployment、扩缩容条件、历史事件）
   3. 用户可以调整 HPA 的最小/最大副本数
   4. 用户可以调整 HPA 的目标 CPU/内存阈值
-**Plans**: 2 plans (Wave 1: 09-01, Wave 2: 09-02)
+**Plans**: 2 plans
 
 Plans:
 - [x] 09-01-PLAN.md — HPAService + types (services/hpa_service.go, services/hpa_types.go)
@@ -178,13 +187,67 @@ Plans:
   5. 用户可以在前端查看和搜索/筛选 Workload 资源
   6. 用户可以在前端查看 Pod 容器日志（多容器选择、时间范围、实时刷新）
   7. 用户可以在前端查看/调整 HPA 配置
-**Plans**: 4 plans (Wave 1: 10-01, 10-02, 10-04 (gap); Wave 2: 10-03)
+**Plans**: 4 plans
 
 Plans:
 - [x] 10-01-PLAN.md — K8s Infrastructure (store, API, layout, routes)
 - [x] 10-02-PLAN.md — Workload List Pages (overview, pods, deployments, services, configmaps, secrets)
 - [x] 10-03-PLAN.md — Detail Pages + HPA + LogViewer (pod/deployment detail, HPA detail/edit, LogViewer modal)
 - [x] 10-04-PLAN.md — GAP: Wire K8s route placeholders to actual components (App.tsx imports)
+
+**UI hint**: yes
+
+</details>
+
+### v1.3 用户管理与注册审批 (In Planning)
+
+**Milestone Goal:** 实现用户注册审批流程、延长会话时长、完善管理员后台
+
+- [ ] **Phase 11: Auth Foundation & Data Models** — User status field, refresh token机制, 会话安全
+- [ ] **Phase 12: User Management Backend** — 注册审批工作流, 角色分配API
+- [ ] **Phase 13: Announcement & Frontend Integration** — 公告CRUD, 管理后台, Dashboard展示
+
+#### Phase 11: Auth Foundation & Data Models
+**Goal**: 建立用户状态机制和完善的会话安全体系
+**Depends on**: Nothing (first phase of milestone)
+**Requirements**: AUTH-01, AUTH-02, AUTH-03, SESSION-01, SESSION-02, SESSION-03
+**Success Criteria** (what must be TRUE):
+  1. 用户注册后 `Status == "pending"`，无法登录直到管理员审批
+  2. JWT 访问令牌有效期为 24 小时
+  3. Refresh Token 机制正常工作：短期 access token + Redis 存储 refresh token 支持撤销
+  4. Refresh Token 存入 httpOnly cookie，带 Secure + SameSite 属性
+  5. 角色变更时 Casbin 策略缓存主动失效
+  6. 管理员可强制用户下线（撤销其 refresh token）
+
+**Plans**: TBD
+
+**UI hint**: no
+
+#### Phase 12: User Management Backend
+**Goal**: 实现用户注册审批工作流和管理员角色分配API
+**Depends on**: Phase 11
+**Requirements**: USER-01, USER-02, USER-03, USER-04, USER-05
+**Success Criteria** (what must be TRUE):
+  1. 用户可以提交注册申请（用户名、密码、邮箱），提交后状态为 pending
+  2. 管理员可以查看待审批用户列表，支持分页
+  3. 管理员可以审批（通过/拒绝）注册申请，拒绝时可填写原因
+  4. 管理员可以查看所有已注册用户列表，支持按状态筛选（pending/approved/rejected）
+  5. 管理员可以为用户分配/变更角色（admin/operator/viewer）
+
+**Plans**: TBD
+
+**UI hint**: no
+
+#### Phase 13: Announcement & Frontend Integration
+**Goal**: 公告系统完整功能和前端集成
+**Depends on**: Phase 12 (requires admin APIs stable)
+**Requirements**: ANNOUNCEMENT-01, ANNOUNCEMENT-02, ANNOUNCEMENT-03
+**Success Criteria** (what must be TRUE):
+  1. 管理员可以创建系统公告（标题、内容、优先级：normal/high/urgent）
+  2. 管理员可以查看、编辑、删除已发布的公告
+  3. 所有登录用户可以在 dashboard 看到公告横幅，按优先级排序
+
+**Plans**: TBD
 
 **UI hint**: yes
 
@@ -198,12 +261,15 @@ Plans:
 | 4. Service Layer & SSH Client | v1.1 | 2/2 | Complete | 2026-04-23 |
 | 5. Execution Engine & WebSocket | v1.1 | 3/3 | Complete | 2026-04-23 |
 | 6. Frontend & Integration | v1.1 | 5/5 | Complete | 2026-04-27 |
-| 7. Data Models + Kubeconfig | v1.2 | 5/5 | Complete   | 2026-04-27 |
+| 7. Data Models + Kubeconfig | v1.2 | 5/5 | Complete | 2026-04-27 |
 | 8. Workload Service Layer | v1.2 | 2/2 | Complete | 2026-04-27 |
-| 9. HPA Management | v1.2 | 3/3 | Complete   | 2026-04-27 |
-| 10. Frontend Integration | v1.2 | 4/4 | Complete    | 2026-04-28 |
+| 9. HPA Management | v1.2 | 3/3 | Complete | 2026-04-27 |
+| 10. Frontend Integration | v1.2 | 4/4 | Complete | 2026-04-28 |
+| 11. Auth Foundation | v1.3 | 0/N | Not started | - |
+| 12. User Management Backend | v1.3 | 0/N | Not started | - |
+| 13. Announcement & Frontend | v1.3 | 0/N | Not started | - |
 
 ---
 
 *Created: 2026-04-22*
-*Last updated: 2026-04-28 - Phase 10 gap closure plan added (10-04)*
+*Last updated: 2026-04-28 - v1.3 roadmap created*

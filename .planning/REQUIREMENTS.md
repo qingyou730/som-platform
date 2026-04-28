@@ -67,10 +67,20 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| AUTH-01 ~ AUTH-03 | — | Pending |
-| USER-01 ~ USER-05 | — | Pending |
-| ANNOUNCEMENT-01 ~ ANNOUNCEMENT-03 | — | Pending |
-| SESSION-01 ~ SESSION-03 | — | Pending |
+| AUTH-01 | Phase 11 | Pending |
+| AUTH-02 | Phase 11 | Pending |
+| AUTH-03 | Phase 11 | Pending |
+| USER-01 | Phase 12 | Pending |
+| USER-02 | Phase 12 | Pending |
+| USER-03 | Phase 12 | Pending |
+| USER-04 | Phase 12 | Pending |
+| USER-05 | Phase 12 | Pending |
+| ANNOUNCEMENT-01 | Phase 13 | Pending |
+| ANNOUNCEMENT-02 | Phase 13 | Pending |
+| ANNOUNCEMENT-03 | Phase 13 | Pending |
+| SESSION-01 | Phase 11 | Pending |
+| SESSION-02 | Phase 11 | Pending |
+| SESSION-03 | Phase 11 | Pending |
 
 ---
 
