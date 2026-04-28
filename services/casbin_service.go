@@ -114,6 +114,11 @@ func seedDefaultPolicies(e *casbin.Enforcer) {
 	e.AddPolicy("admin", "/api/v1/executions", "GET")
 	e.AddPolicy("viewer", "/api/v1/executions", "GET")
 	e.AddPolicy("viewer", "/api/v1/executions/:executionId", "GET")
+
+	// User approval workflow (Phase 12)
+	e.AddPolicy("admin", "/api/v1/pending-users", "GET")
+	e.AddPolicy("admin", "/api/v1/pending-users/:id/approve", "POST")
+	e.AddPolicy("admin", "/api/v1/pending-users/:id/reject", "POST")
 }
 
 func (s *CasbinService) Enforce(sub string, obj string, act string) (bool, error) {

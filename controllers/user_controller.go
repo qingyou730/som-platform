@@ -20,7 +20,8 @@ func NewUserController(svc *services.UserService) *UserController {
 func (ctrl *UserController) List(c *gin.Context) {
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
-	users, total, err := ctrl.svc.List(page, pageSize)
+	status := c.Query("status") // D-14: Optional status filter
+	users, total, err := ctrl.svc.List(page, pageSize, status)
 	if err != nil {
 		response.Error(c, 500, err.Error())
 		return
@@ -70,7 +71,51 @@ func (ctrl *UserController) AssignRole(c *gin.Context) {
 		response.Error(c, 400, err.Error())
 		return
 	}
-	if err := ctrl.svc.AssignRole(req.UserID, req.RoleID); err != nil {
+	if err := ctrl.svc.AssignRoleWithCacheInvalidation(req.UserID, req.RoleID); err != nil { // D-15: Uses AssignRoleWithCacheInvalidation
+		response.Error(c, 500, err.Error())
+		return
+	}
+	response.Success(c, nil)
+}
+
+// GetPendingUsers handles GET /pending-users (admin only)
+// Returns paginated list of users with status=pending
+func (ctrl *UserController) GetPendingUsers(c *gin.Context) {
+	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
+	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
+	users, total, err := ctrl.svc.ListPendingUsers(page, pageSize)
+	if err != nil {
+		response.Error(c, 500, err.Error())
+		return
+	}
+	response.Success(c, gin.H{"list": users, "total": total, "page": page, "pageSize": pageSize})
+}
+
+// ApproveUser handles POST /pending-users/:id/approve
+// Approves a pending user registration
+func (ctrl *UserController) ApproveUser(c *gin.Context) {
+	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
+	adminID := c.MustGet("userId").(uint)
+	if err := ctrl.svc.ApproveUser(uint(id), adminID); err != nil {
+		response.Error(c, 500, err.Error())
+		return
+	}
+	response.Success(c, nil)
+}
+
+// RejectUser handles POST /pending-users/:id/reject
+// D-03: Rejection requires reason field
+func (ctrl *UserController) RejectUser(c *gin.Context) {
+	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
+	adminID := c.MustGet("userId").(uint)
+	var req struct {
+		Reason string `json:"reason" binding:"required"`
+	}
+	if err := c.ShouldBind(&req); err != nil {
+		response.Error(c, 400, err.Error())
+		return
+	}
+	if err := ctrl.svc.RejectUser(uint(id), adminID, req.Reason); err != nil {
 		response.Error(c, 500, err.Error())
 		return
 	}
