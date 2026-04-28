@@ -245,7 +245,7 @@ Plans:
 Plans:
 - [x] 12-01-PLAN.md — User management service layer (AuthService.Register bug fix, UserService extensions, ListPendingUsers/ApproveUser/RejectUser)
 - [x] 12-02-PLAN.md — User management controller + routes (List with status filter, pending-users endpoints, AssignRole bug fix, Casbin policies)
-- [ ] 12-03-PLAN.md — GAP: Fix admin user role assignment (admin@som.com has viewer role instead of admin)
+- [x] 12-03-PLAN.md — GAP: Fix admin user role assignment (admin@som.com has viewer role instead of admin)
 
 **UI hint**: no
 
@@ -283,7 +283,7 @@ Plans:
 | 9. HPA Management | v1.2 | 3/3 | Complete | 2026-04-27 |
 | 10. Frontend Integration | v1.2 | 4/4 | Complete | 2026-04-28 |
 | 11. Auth Foundation | v1.3 | 4/4 | Complete | 2026-04-28 |
-| 12. User Management Backend | v1.3 | 2/3 | Gap Closure | 2026-04-28 |
+| 12. User Management Backend | v1.3 | 3/3 | Complete   | 2026-04-28 |
 | 13. Announcement & Frontend | v1.3 | 0/4 | Planning | - |
 
 ---
