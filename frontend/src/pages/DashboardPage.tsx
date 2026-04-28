@@ -1,5 +1,6 @@
 import { Card, Col, Row, Statistic, Typography } from 'antd';
 import { UserOutlined, SafetyOutlined, FileTextOutlined, CloudServerOutlined } from '@ant-design/icons';
+import { AnnouncementBanner } from '../components/AnnouncementBanner';
 
 const { Title } = Typography;
 
@@ -7,6 +8,7 @@ export default function DashboardPage() {
   return (
     <div>
       <Title level={4} className="mb-6">欢迎使用 SOM-Platform</Title>
+      <AnnouncementBanner />
       <Row gutter={[16, 16]}>
         <Col xs={24} sm={12} lg={6}>
           <Card><Statistic title="在线用户" value={0} prefix={<UserOutlined />} /></Card>
