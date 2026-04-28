@@ -22,8 +22,10 @@
 
 ### Active (Next Milestone)
 
-- [x] v1.3 用户管理与注册审批 — Phase 11 complete (2026-04-28)
+- [x] v1.3 用户管理与注册审批 — Phase 13 complete (2026-04-28)
   - Phase 11: auth-foundation-data-models — UserStatus/Approval/RefreshToken/Casbin cache invalidation ✅
+  - Phase 12: user-management-backend — user listing, role assignment ✅
+  - Phase 13: announcement-frontend-integration — announcement banner, admin CRUD, sidebar menu ✅
 
 ### Out of Scope
 
@@ -182,4 +184,4 @@ This document evolves at phase transitions and milestone boundaries.
 - LDAP 认证实现（v2）
 
 ---
-*Last updated: 2026-04-28 — v1.3 用户管理与注册审批 Phase 11 complete (auth-foundation-data-models)*
+*Last updated: 2026-04-28 — v1.3 用户管理与注册审批 Phase 13 complete (announcement-frontend-integration)*
