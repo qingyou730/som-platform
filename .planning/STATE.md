@@ -21,7 +21,7 @@ progress:
 
 ## Current Position
 
-Phase: 13 (announcement-frontend-integration) — EXECUTING
+Phase: 13 (announcement-frontend-integration) — COMPLETE
 Plan: Not started
 **Milestone:** v1.3 用户管理与注册审批
 **Phase:** 13
@@ -37,7 +37,7 @@ Plan: Not started
 |-------|------|--------------|--------|
 | 11 | Auth Foundation & Data Models | AUTH-01~03, SESSION-01~03 | Completed |
 | 12 | User Management Backend | USER-01~05 | Completed |
-| 13 | Announcement & Frontend Integration | ANNOUNCEMENT-01~03 | Not started |
+| 13 | Announcement & Frontend Integration | ANNOUNCEMENT-01~03 | Completed |
 
 ---
 
@@ -55,9 +55,9 @@ Plan: Not started
 | USER-03 | Phase 12 | Implemented |
 | USER-04 | Phase 12 | Implemented |
 | USER-05 | Phase 12 | Implemented |
-| ANNOUNCEMENT-01 | Phase 13 | Pending |
-| ANNOUNCEMENT-02 | Phase 13 | Pending |
-| ANNOUNCEMENT-03 | Phase 13 | Pending |
+| ANNOUNCEMENT-01 | Phase 13 | Implemented |
+| ANNOUNCEMENT-02 | Phase 13 | Implemented |
+| ANNOUNCEMENT-03 | Phase 13 | Implemented |
 | SESSION-01 | Phase 11 | Implemented |
 | SESSION-02 | Phase 11 | Implemented |
 | SESSION-03 | Phase 11 | Implemented |
@@ -115,9 +115,9 @@ None — roadmap just created.
 
 ## Session Continuity
 
-**Last completed:** Phase 12 (User Management Backend) — UAT passed 2026-04-28
+**Last completed:** Phase 13 (Announcement & Frontend Integration) — verified 2026-04-28
 
-**Next action:** `/gsd:execute-phase 13` — Execute Phase 13 announcement-frontend-integration
+**Next action:** `/gsd:complete-milestone v1.3` — Complete milestone
 
 ---
 
