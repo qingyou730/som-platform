@@ -1,5 +1,26 @@
 # Milestones
 
+## v1.2 K8s 集群管理 (Shipped: 2026-04-28)
+
+**Phases completed:** 4 phases, 14 plans, 37 tasks
+
+**Key accomplishments:**
+
+- ClusterService encrypts kubeconfig with AES-256-GCM before DB storage, provides CRUD + connectivity testing
+- ClusterRegistry.GetClientset loads from DB and caches clientset; ClusterFormModal has Test button for pre-save kubeconfig validation
+- ClusterUser model with ListClustersWithAuth filtering - admin users see all clusters, non-admin users see only granted clusters via ClusterUser mapping
+- WorkloadService and response types for Kubernetes workload management with client-go
+- WorkloadController, route registration, and main router integration
+- HPA service and types for Kubernetes Horizontal Pod Autoscaler management with List/Detail/Update operations
+- HPAController and HPA routes created, integrated into router. HPA-01, HPA-02, HPA-03, HPA-04 HTTP layer complete.
+- HPA service layer with interface-based mocking using IClusterRegistry interface and fake kubernetes clients
+- Plan:
+- Workload list pages: ClusterOverview with stats + node table, Pod/Deployment/Service/ConfigMap/Secret list pages with namespace filtering
+- K8s detail pages (Pod/Deployment/HPA) with LogViewer SSE modal for container log streaming
+- All 10 K8s page components wired to routes, replacing placeholder divs in App.tsx
+
+---
+
 ## v1.1 自动化运维触发 (Shipped: 2026-04-27)
 
 **Phases completed:** 4 phases, 15 plans, 43 tasks
