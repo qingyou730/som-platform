@@ -49,7 +49,7 @@ func (c *K8sController) ListClusters(ctx *gin.Context) {
 	}
 
 	// Get userID from JWT context for permission filtering
-	userID, exists := ctx.Get("userID")
+	userID, exists := ctx.Get("userId")
 	if !exists {
 		response.Error(ctx, http.StatusUnauthorized, "User not authenticated")
 		return
@@ -101,7 +101,7 @@ func (c *K8sController) CreateCluster(ctx *gin.Context) {
 	}
 
 	// Get userID from JWT context
-	userID, exists := ctx.Get("userID")
+	userID, exists := ctx.Get("userId")
 	if !exists {
 		response.Error(ctx, http.StatusUnauthorized, "User not authenticated")
 		return
