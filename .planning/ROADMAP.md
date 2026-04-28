@@ -7,7 +7,7 @@ last_updated: "2026-04-28"
 progress:
   total_phases: 3
   completed_phases: 0
-  total_plans: 0
+  total_plans: 2
   completed_plans: 0
 ---
 
@@ -219,7 +219,11 @@ Plans:
   5. 角色变更时 Casbin 策略缓存主动失效
   6. 管理员可强制用户下线（撤销其 refresh token）
 
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 11-01-PLAN.md — Data models foundation (User Status, UserApprovalRecord, RefreshTokenService, Casbin InvalidateCache)
+- [ ] 11-02-PLAN.md — Auth flow wiring (JWT 24h config, Login Status check, Refresh Token httpOnly cookie, Logout revocation, role change cache invalidation)
 
 **UI hint**: no
 
@@ -265,11 +269,11 @@ Plans:
 | 8. Workload Service Layer | v1.2 | 2/2 | Complete | 2026-04-27 |
 | 9. HPA Management | v1.2 | 3/3 | Complete | 2026-04-27 |
 | 10. Frontend Integration | v1.2 | 4/4 | Complete | 2026-04-28 |
-| 11. Auth Foundation | v1.3 | 0/N | Not started | - |
+| 11. Auth Foundation | v1.3 | 2/2 | In progress | - |
 | 12. User Management Backend | v1.3 | 0/N | Not started | - |
 | 13. Announcement & Frontend | v1.3 | 0/N | Not started | - |
 
 ---
 
 *Created: 2026-04-22*
-*Last updated: 2026-04-28 - v1.3 roadmap created*
+*Last updated: 2026-04-28 - Phase 11 plans created (2 plans)*
