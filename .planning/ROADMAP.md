@@ -261,7 +261,7 @@ Plans:
 **Plans**: 4 plans (WAVE1-2)
 
 Plans:
-- [ ] 13-01-PLAN.md — Backend Models + Service (Announcement model, UserAnnouncementRead model, AnnouncementService with CRUD + GetActiveForUser + MarkAsRead)
+- [x] 13-01-PLAN.md — Backend Models + Service (Announcement model, UserAnnouncementRead model, AnnouncementService with CRUD + GetActiveForUser + MarkAsRead)
 - [ ] 13-02-PLAN.md — Backend Controller + Routes (AnnouncementController, announcement_routes.go, router.go wiring)
 - [ ] 13-03-PLAN.md — Frontend Dashboard Banner (API client, hooks, AnnouncementBanner component, DashboardPage integration)
 - [ ] 13-04-PLAN.md — Frontend Admin Management Page (Announcements/index.tsx, AnnouncementModal.tsx, App.tsx routes, MainLayout sidebar)
@@ -284,7 +284,7 @@ Plans:
 | 10. Frontend Integration | v1.2 | 4/4 | Complete | 2026-04-28 |
 | 11. Auth Foundation | v1.3 | 4/4 | Complete | 2026-04-28 |
 | 12. User Management Backend | v1.3 | 3/3 | Complete    | 2026-04-28 |
-| 13. Announcement & Frontend | v1.3 | 0/4 | Planning | - |
+| 13. Announcement & Frontend | v1.3 | 1/4 | In Progress|  |
 
 ---
 

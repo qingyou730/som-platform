@@ -27,9 +27,9 @@
 
 ## ANNOUNCEMENT — 站内公告
 
-- [ ] **ANNOUNCEMENT-01**: 管理员可以创建系统公告（标题、内容、优先级：normal/high/urgent）
-- [ ] **ANNOUNCEMENT-02**: 管理员可以查看、编辑、删除已发布的公告
-- [ ] **ANNOUNCEMENT-03**: 所有登录用户可以在 dashboard 看到公告横幅（按优先级排序）
+- [x] **ANNOUNCEMENT-01**: 管理员可以创建系统公告（标题、内容、优先级：normal/high/urgent）
+- [x] **ANNOUNCEMENT-02**: 管理员可以查看、编辑、删除已发布的公告
+- [x] **ANNOUNCEMENT-03**: 所有登录用户可以在 dashboard 看到公告横幅（按优先级排序）
 
 ---
 
@@ -75,9 +75,9 @@
 | USER-03 | Phase 12 | Complete |
 | USER-04 | Phase 12 | Complete |
 | USER-05 | Phase 12 | Complete |
-| ANNOUNCEMENT-01 | Phase 13 | Pending |
-| ANNOUNCEMENT-02 | Phase 13 | Pending |
-| ANNOUNCEMENT-03 | Phase 13 | Pending |
+| ANNOUNCEMENT-01 | Phase 13 | Complete |
+| ANNOUNCEMENT-02 | Phase 13 | Complete |
+| ANNOUNCEMENT-03 | Phase 13 | Complete |
 | SESSION-01 | Phase 11 | Complete |
 | SESSION-02 | Phase 11 | Complete |
 | SESSION-03 | Phase 11 | Complete |
