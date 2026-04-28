@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: K8s 集群管理
 status: completed
-last_updated: "2026-04-28T02:31:04.632Z"
+last_updated: "2026-04-28T03:58:00Z"
 progress:
   total_phases: 4
   completed_phases: 4
@@ -16,14 +16,22 @@ progress:
 ## Project Reference
 
 **Core Value:** 作为运维工具的统一入口和展示中心，解决运维工具分散、缺乏统一视角、运维效率低下的问题
-**Current Focus:** Phase 10 — frontend-integration
+**Current Focus:** v1.2 post-UAT fixes — completed
 
 ## Current Position
 
-Phase: 10
-Plan: Not started
-**Milestone:** v1.2 K8s 集群管理 — In progress
-**Status:** Milestone complete
+**Milestone:** v1.2 K8s 集群管理 — COMPLETE
+**Status:** All phases shipped (2026-04-28)
+
+## v1.2 Post-UAT Fix (2026-04-28)
+
+**Bug Fixed:**
+- 404 console errors on K8s pages when no cluster configured
+- JWT 401 on cluster management pages (userID vs userId casing)
+
+**Files Changed:**
+- `controllers/k8s_controller.go`: ctx.Get("userID") → ctx.Get("userId")
+- `frontend/src/api/client.ts`: handle 404 in success interceptor with validateStatus:true
 
 ## Accumulated Context
 
