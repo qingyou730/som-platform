@@ -1,6 +1,7 @@
 package services
 
 import (
+	"errors"
 	"som-platform/models"
 
 	"gorm.io/gorm"
@@ -60,4 +61,56 @@ func (s *UserService) AssignRoleWithCacheInvalidation(userID, roleID uint) error
 		s.casbinSvc.InvalidateCache()
 	}
 	return nil
+}
+
+// ListPendingUsers returns users with status = pending for admin approval list
+func (s *UserService) ListPendingUsers(page, pageSize int) ([]models.User, int64, error) {
+	var users []models.User
+	var total int64
+	query := s.db.Model(&models.User{}).Where("status = ?", models.UserStatusPending)
+	query.Count(&total)
+	query.Preload("Role").Offset((page - 1) * pageSize).Limit(pageSize).Order("created_at DESC").Find(&users)
+	return users, total, nil
+}
+
+// ApproveUser approves a pending user registration
+// D-13: Creates user_approval_records with action='approve'
+func (s *UserService) ApproveUser(userID, adminID uint) error {
+	return s.db.Transaction(func(tx *gorm.DB) error {
+		result := tx.Model(&models.User{}).Where("id = ? AND status = ?", userID, models.UserStatusPending).Update("status", models.UserStatusApproved)
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected == 0 {
+			return errors.New("user not found or not pending")
+		}
+		record := &models.UserApprovalRecord{
+			UserID:  userID,
+			Action:  "approve",
+			AdminID: adminID,
+		}
+		return tx.Create(record).Error
+	})
+}
+
+// RejectUser rejects a pending user registration with reason
+// D-03: Rejection requires reason field
+// D-13: Creates user_approval_records with action='reject'
+func (s *UserService) RejectUser(userID, adminID uint, reason string) error {
+	return s.db.Transaction(func(tx *gorm.DB) error {
+		result := tx.Model(&models.User{}).Where("id = ? AND status = ?", userID, models.UserStatusPending).Update("status", models.UserStatusRejected)
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected == 0 {
+			return errors.New("user not found or not pending")
+		}
+		record := &models.UserApprovalRecord{
+			UserID:  userID,
+			Action:  "reject",
+			Reason:  reason,
+			AdminID: adminID,
+		}
+		return tx.Create(record).Error
+	})
 }
