@@ -205,7 +205,7 @@ Plans:
 
 - [x] **Phase 11: Auth Foundation & Data Models** — User status field, refresh token机制, 会话安全 (completed 2026-04-28)
 - [x] **Phase 12: User Management Backend** — 注册审批工作流, 角色分配API (completed 2026-04-28)
-- [ ] **Phase 13: Announcement & Frontend Integration** — 公告CRUD, 管理后台, Dashboard展示
+- [x] **Phase 13: Announcement & Frontend Integration** — 公告CRUD, 管理后台, Dashboard展示 (completed 2026-04-28)
 
 #### Phase 11: Auth Foundation & Data Models
 **Goal**: 建立用户状态机制和完善的会话安全体系
@@ -264,7 +264,7 @@ Plans:
 - [x] 13-01-PLAN.md — Backend Models + Service (Announcement model, UserAnnouncementRead model, AnnouncementService with CRUD + GetActiveForUser + MarkAsRead)
 - [x] 13-02-PLAN.md — Backend Controller + Routes (AnnouncementController, announcement_routes.go, router.go wiring)
 - [x] 13-03-PLAN.md — Frontend Dashboard Banner (API client, hooks, AnnouncementBanner component, DashboardPage integration)
-- [ ] 13-04-PLAN.md — Frontend Admin Management Page (Announcements/index.tsx, AnnouncementModal.tsx, App.tsx routes, MainLayout sidebar)
+- [x] 13-04-PLAN.md — Frontend Admin Management Page (Announcements/index.tsx, AnnouncementModal.tsx, App.tsx routes, MainLayout sidebar)
 
 **UI hint**: yes
 
@@ -284,7 +284,7 @@ Plans:
 | 10. Frontend Integration | v1.2 | 4/4 | Complete | 2026-04-28 |
 | 11. Auth Foundation | v1.3 | 4/4 | Complete | 2026-04-28 |
 | 12. User Management Backend | v1.3 | 3/3 | Complete    | 2026-04-28 |
-| 13. Announcement & Frontend | v1.3 | 3/4 | In Progress|  |
+| 13. Announcement & Frontend | v1.3 | 4/4 | Complete   | 2026-04-28 |
 
 ---
 
