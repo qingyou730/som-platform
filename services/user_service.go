@@ -15,11 +15,15 @@ func NewUserService(db *gorm.DB, casbinSvc *CasbinService) *UserService {
 	return &UserService{db: db, casbinSvc: casbinSvc}
 }
 
-func (s *UserService) List(page, pageSize int) ([]models.User, int64, error) {
+func (s *UserService) List(page, pageSize int, status string) ([]models.User, int64, error) {
 	var users []models.User
 	var total int64
-	s.db.Model(&models.User{}).Count(&total)
-	s.db.Preload("Role").Offset((page - 1) * pageSize).Limit(pageSize).Find(&users)
+	query := s.db.Model(&models.User{})
+	if status != "" {
+		query = query.Where("status = ?", status)
+	}
+	query.Count(&total)
+	query.Preload("Role").Offset((page - 1) * pageSize).Limit(pageSize).Find(&users)
 	return users, total, nil
 }
 
