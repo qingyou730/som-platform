@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.2
 milestone_name: K8s 集群管理
 status: executing
-last_updated: "2026-04-28T02:14:16.650Z"
+last_updated: "2026-04-28T02:18:50.608Z"
 progress:
   total_phases: 4
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 13
-  completed_plans: 12
+  completed_plans: 13
 ---
 
 # Project State: SOM-Platform
@@ -62,6 +62,10 @@ Plan: 3 of 3
 - [Phase 09]: IClusterRegistry interface: HPAService now accepts interface instead of concrete *ClusterRegistry for testability
 - [Phase 10]: K8s frontend infrastructure: kubernetesStore with lastNamespace, k8sApi with workload/HPA/SSE, K8sLayout with selectors, K8s routes registered
 - [Phase 10-02]: Status badge colors per UI-SPEC: Running=green, Pending=gold, Failed=red, Succeeded=blue, Unknown=gray
+- [Phase 10]: SSE EventSource with 3s reconnect timeout for log streaming resilience
+- [Phase 10]: LogViewer Modal: 900px width, 70vh height, monospace pre-wrap, auto-scroll pause on scroll up
+- [Phase 10]: DetailPage 3-tab layout (Overview/Events/YAML) per UI-SPEC D-05
+- [Phase 10]: HPA edit form validates: minReplicas 1-100, maxReplicas 1-1000, metrics 0-100
 
 ### Previous Milestone Summary (v1.1)
 
