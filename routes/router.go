@@ -49,15 +49,28 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 	// Initialize services (only if DB available)
 	if db != nil {
 		authSvc := services.NewAuthService(db, &services.LocalProvider{DB: db})
-		userSvc := services.NewUserService(db)
+		userSvc := services.NewUserService(db, casbinSvc)
 
 		var menuSvc *services.MenuService
 		if casbinSvc != nil {
 			menuSvc = services.NewMenuService(db, casbinSvc)
 		}
 
+		// Initialize RefreshTokenService if Redis is available
+		var refreshTokenSvc *services.RefreshTokenService
+		var refreshTokenCfg config.RefreshTokenConfig
+		if cfg.Redis.Host != "" {
+			rdb := redis.NewClient(&redis.Options{
+				Addr:     cfg.Redis.Host + ":" + strconv.Itoa(cfg.Redis.Port),
+				Password: cfg.Redis.Password,
+				DB:       cfg.Redis.DB,
+			})
+			refreshTokenSvc = services.NewRefreshTokenService(rdb)
+			refreshTokenCfg = cfg.RefreshToken
+		}
+
 		// Initialize controllers
-		authCtrl := controllers.NewAuthController(authSvc, jwtMiddleware, db)
+		authCtrl := controllers.NewAuthController(authSvc, jwtMiddleware, db, refreshTokenSvc, refreshTokenCfg)
 		userCtrl := controllers.NewUserController(userSvc)
 
 		// Register routes
