@@ -72,10 +72,24 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 		// Initialize controllers
 		authCtrl := controllers.NewAuthController(authSvc, jwtMiddleware, db, refreshTokenSvc, refreshTokenCfg)
 		userCtrl := controllers.NewUserController(userSvc)
+		adminCtrl := controllers.NewAdminController(refreshTokenSvc)
 
 		// Register routes
 		RegisterAuthRoutes(v1, authCtrl, jwtMiddleware)
 		RegisterUserRoutes(v1, userCtrl, jwtMiddleware, casbinSvc)
+
+		// Admin routes - require admin role
+		admin := v1.Group("/admin")
+		admin.Use(func(c *gin.Context) {
+			claims := jwt.ExtractClaims(c)
+			role, _ := claims["role"].(string)
+			if role != "admin" {
+				c.AbortWithStatusJSON(403, gin.H{"code": 403, "message": "Forbidden: admin role required"})
+				return
+			}
+			c.Next()
+		})
+		admin.DELETE("/users/:userId/sessions", adminCtrl.ForceLogout)
 
 		if menuSvc != nil {
 			menuCtrl := controllers.NewMenuController(menuSvc)
