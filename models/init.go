@@ -23,6 +23,8 @@ func InitDB(cfg config.DatabaseConfig) (*gorm.DB, error) {
 		&Server{}, &Service{}, &AssetTag{}, &Alert{},
 		&Credential{}, &Host{}, &Script{}, &HostCredential{},
 		&Execution{}, &HostExecution{}, &K8sCluster{}, &ClusterUser{},
+		&UserApprovalRecord{},
+		&Announcement{}, &UserAnnouncementRead{}, // Phase 13: Announcement system
 	); err != nil {
 		log.Printf("warning: AutoMigrate failed: %v", err)
 	}
