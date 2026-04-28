@@ -21,11 +21,11 @@ progress:
 
 ## Current Position
 
-Phase: 12 (user-management-backend) — EXECUTING
-Plan: Not started
+Phase: 12 (user-management-backend) — COMPLETED
+Plan: 3/3 executed
 **Milestone:** v1.3 用户管理与注册审批
 **Phase:** 13
-**Current Phase Number:** 12
+**Current Phase Number:** 13
 
 **Progress bar:** [Phase 12] — 0%
 
@@ -36,7 +36,7 @@ Plan: Not started
 | Phase | Goal | Requirements | Status |
 |-------|------|--------------|--------|
 | 11 | Auth Foundation & Data Models | AUTH-01~03, SESSION-01~03 | Completed |
-| 12 | User Management Backend | USER-01~05 | Not started |
+| 12 | User Management Backend | USER-01~05 | Completed |
 | 13 | Announcement & Frontend Integration | ANNOUNCEMENT-01~03 | Not started |
 
 ---
@@ -50,11 +50,11 @@ Plan: Not started
 | AUTH-01 | Phase 11 | Implemented |
 | AUTH-02 | Phase 11 | Implemented |
 | AUTH-03 | Phase 11 | Implemented |
-| USER-01 | Phase 12 | Pending |
-| USER-02 | Phase 12 | Pending |
-| USER-03 | Phase 12 | Pending |
-| USER-04 | Phase 12 | Pending |
-| USER-05 | Phase 12 | Pending |
+| USER-01 | Phase 12 | Implemented |
+| USER-02 | Phase 12 | Implemented |
+| USER-03 | Phase 12 | Implemented |
+| USER-04 | Phase 12 | Implemented |
+| USER-05 | Phase 12 | Implemented |
 | ANNOUNCEMENT-01 | Phase 13 | Pending |
 | ANNOUNCEMENT-02 | Phase 13 | Pending |
 | ANNOUNCEMENT-03 | Phase 13 | Pending |
@@ -112,9 +112,9 @@ None — roadmap just created.
 
 ## Session Continuity
 
-**Last completed:** Phase 11 (Auth Foundation & Data Models) — UAT passed 2026-04-28
+**Last completed:** Phase 12 (User Management Backend) — UAT passed 2026-04-28
 
-**Next action:** `/gsd:plan-phase 12` — 开始 Phase 12 规划
+**Next action:** `/gsd:execute-phase 13` — Execute Phase 13 announcement-frontend-integration
 
 ---
 
