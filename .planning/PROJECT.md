@@ -10,21 +10,19 @@
 
 ---
 
-## Current Milestone: v1.2 K8s 集群管理
+## Current Milestone: v1.3 用户管理与注册审批
 
-**Goal:** 多集群 K8s 纳管，提供统一的容器编排可视化管理入口
+**Goal:** 实现用户注册审批流程、延长会话时长、完善管理员后台
 
 **Target features:**
-- 多集群接入：Kubeconfig 文件上传，支持多个 K8s 集群
-- 集群总览：各集群健康状态、节点概览、Namespaces 视图
-- Workload 管理：Pod/Deployment/Service/ConfigMap 的查看、编辑、删除
-- 拓扑可视化：Workload 拓扑图展示 Pod 关系
-- HPA 集成：查看和调整 HPA 扩缩容规则
-- YAML 发布：直接编辑并 Apply YAML，支持 Helm Release 管理
+- 注册审批：新用户注册→待审批状态→管理员审核→通过后方可登录
+- 站内消息：系统公告发布与展示，支持 admin/管理员操作
+- 会话延长：JWT 会话有效期延长至 24 小时
+- 角色分配后台：管理员可查看用户列表、分配/变更用户角色
 
 ### Active (Next Milestone)
 
-- [x] v1.2 K8s 集群管理 (Phase 10 complete — 2026-04-28)
+- [ ] v1.3 用户管理与注册审批 (Planning)
 
 ### Out of Scope
 

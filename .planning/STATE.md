@@ -1,14 +1,14 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.2
-milestone_name: K8s 集群管理
-status: completed
-last_updated: "2026-04-28T06:08:06.868Z"
+milestone: v1.3
+milestone_name: 用户管理与注册审批
+status: in_progress
+last_updated: "2026-04-28T06:10:00.868Z"
 progress:
-  total_phases: 4
-  completed_phases: 4
-  total_plans: 14
-  completed_plans: 14
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
 ---
 
 # Project State: SOM-Platform
@@ -20,8 +20,8 @@ progress:
 
 ## Current Position
 
-**Milestone:** v1.2 K8s 集群管理 — COMPLETE
-**Status:** v1.2 milestone complete
+**Milestone:** v1.3 用户管理与注册审批 — Planning
+**Status:** v1.3 milestone started
 
 ## v1.2 Post-UAT Fix (2026-04-28)
 
