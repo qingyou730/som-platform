@@ -134,7 +134,9 @@ func (s *CasbinService) GetEnforcer() *casbin.Enforcer {
 
 // InvalidateCache clears Casbin's internal policy cache
 // D-10: Called when user role changes to ensure immediate effect
-// SESSION-02: Casbin strategy缓存主动失效
+// SESSION-02: Casbin策略缓存主动失效
+// Note: Using BuildRoleLinks() since InvalidateCache() is not available in casbin v2.
+// BuildRoleLinks() rebuilds role relationships from policy store, achieving same effect.
 func (s *CasbinService) InvalidateCache() {
-	s.enforcer.InvalidateCache()
+	s.enforcer.BuildRoleLinks()
 }
