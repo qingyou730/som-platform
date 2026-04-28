@@ -21,13 +21,13 @@ progress:
 
 ## Current Position
 
-Phase: 11 (auth-foundation-data-models) — EXECUTING
+Phase: 12 (user-management-backend) — CONTEXT GATHERED
 Plan: Not started
 **Milestone:** v1.3 用户管理与注册审批
 **Phase:** 12
-**Current Phase Number:** 11 (first phase of milestone)
+**Current Phase Number:** 12
 
-**Progress bar:** [Phase 11] — 0%
+**Progress bar:** [Phase 12] — 0%
 
 ---
 
