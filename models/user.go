@@ -7,6 +7,15 @@ import (
 	"gorm.io/gorm"
 )
 
+// UserStatus constants (D-01)
+type UserStatus string
+
+const (
+	UserStatusPending  UserStatus = "pending"
+	UserStatusApproved UserStatus = "approved"
+	UserStatusRejected UserStatus = "rejected"
+)
+
 type User struct {
 	ID        uint           `gorm:"primaryKey" json:"id"`
 	Email     string         `gorm:"type:varchar(255);uniqueIndex;not null" json:"email"`
@@ -15,6 +24,7 @@ type User struct {
 	RoleID    uint           `gorm:"index" json:"roleId"`
 	Role      Role           `gorm:"foreignKey:RoleID" json:"role"`
 	IsActive  bool           `gorm:"default:true" json:"isActive"`
+	Status    UserStatus     `gorm:"type:enum('pending','approved','rejected');default:'pending'" json:"status"`
 	CreatedAt time.Time      `json:"createdAt"`
 	UpdatedAt time.Time      `json:"updatedAt"`
 	DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`
