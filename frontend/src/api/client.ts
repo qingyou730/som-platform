@@ -27,8 +27,31 @@ api.interceptors.response.use(
 
     // Silently handle 404 on K8s routes - return empty data instead of error
     // This happens when no cluster is configured or cluster doesn't exist
-    if (error.response?.status === 404 && url.match(/\/k8s\//)) {
-      return { data: { code: 0, message: 'success', data: [] }, status: 200, statusText: 'OK', headers: {}, config: originalRequest };
+    if (error.response?.status === 404 && (url.match(/\/k8s\//) || url.startsWith('/clusters'))) {
+      // Return appropriate empty structure based on endpoint
+      let emptyData: any = [];
+      if (url.startsWith('/clusters')) {
+        emptyData = { items: [], total: 0, page: 1, pageSize: 20 };
+      } else if (url.includes('/overview')) {
+        emptyData = { apiServerVersion: '', nodeCount: 0, namespaceCount: 0, totalPods: 0, runningPods: 0, failedPods: 0, pendingPods: 0 };
+      } else if (url.includes('/namespaces')) {
+        emptyData = [];
+      } else if (url.includes('/nodes')) {
+        emptyData = [];
+      } else if (url.includes('/hpas')) {
+        emptyData = [];
+      } else if (url.includes('/pods/') && !url.match(/\/pods$/)) {
+        emptyData = { pod: null, events: [] };
+      } else if (url.includes('/deployments/') && !url.match(/\/deployments$/)) {
+        emptyData = { deployment: null };
+      } else if (url.includes('/pods')) {
+        emptyData = { items: [], continue: undefined };
+      } else if (url.includes('/deployments')) {
+        emptyData = [];
+      } else if (url.includes('/services') || url.includes('/configmaps') || url.includes('/secrets')) {
+        emptyData = [];
+      }
+      return { data: { code: 0, message: 'success', data: emptyData }, status: 200, statusText: 'OK', headers: {}, config: originalRequest };
     }
 
     // Don't retry if: already retried, no token exists, or it's the refresh/login endpoint itself
