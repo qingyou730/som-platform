@@ -9,9 +9,9 @@
 
 ## AUTH — 认证与会话
 
-- [ ] **AUTH-01**: 用户注册后状态为 `pending`，登录时检查 `Status == approved` 才发放 JWT（禁止注册即登录）
-- [ ] **AUTH-02**: JWT 访问令牌有效期延长至 24 小时
-- [ ] **AUTH-03**: 实现 Refresh Token 机制（短期 access token + httpOnly cookie 存储 refresh token + Redis 存储支持撤销）
+- [x] **AUTH-01**: 用户注册后状态为 `pending`，登录时检查 `Status == approved` 才发放 JWT（禁止注册即登录）
+- [x] **AUTH-02**: JWT 访问令牌有效期延长至 24 小时
+- [x] **AUTH-03**: 实现 Refresh Token 机制（短期 access token + httpOnly cookie 存储 refresh token + Redis 存储支持撤销）
 
 ---
 
@@ -35,9 +35,9 @@
 
 ## SESSION — 会话安全
 
-- [ ] **SESSION-01**: Refresh Token 存入 httpOnly cookie（防 XSS），带 Secure + SameSite 属性
-- [ ] **SESSION-02**: Casbin 策略缓存在角色变更时调用 `e.InvalidateCache()` 主动失效
-- [ ] **SESSION-03**: Refresh Token 支持 Redis 撤销，管理员可强制用户下线
+- [x] **SESSION-01**: Refresh Token 存入 httpOnly cookie（防 XSS），带 Secure + SameSite 属性
+- [x] **SESSION-02**: Casbin 策略缓存在角色变更时调用 `e.InvalidateCache()` 主动失效
+- [x] **SESSION-03**: Refresh Token 支持 Redis 撤销，管理员可强制用户下线
 
 ---
 
@@ -67,9 +67,9 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| AUTH-01 | Phase 11 | Pending |
-| AUTH-02 | Phase 11 | Pending |
-| AUTH-03 | Phase 11 | Pending |
+| AUTH-01 | Phase 11 | Complete |
+| AUTH-02 | Phase 11 | Complete |
+| AUTH-03 | Phase 11 | Complete |
 | USER-01 | Phase 12 | Pending |
 | USER-02 | Phase 12 | Pending |
 | USER-03 | Phase 12 | Pending |
@@ -78,9 +78,9 @@
 | ANNOUNCEMENT-01 | Phase 13 | Pending |
 | ANNOUNCEMENT-02 | Phase 13 | Pending |
 | ANNOUNCEMENT-03 | Phase 13 | Pending |
-| SESSION-01 | Phase 11 | Pending |
-| SESSION-02 | Phase 11 | Pending |
-| SESSION-03 | Phase 11 | Pending |
+| SESSION-01 | Phase 11 | Complete |
+| SESSION-02 | Phase 11 | Complete |
+| SESSION-03 | Phase 11 | Complete |
 
 ---
 
