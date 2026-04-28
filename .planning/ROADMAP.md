@@ -240,11 +240,12 @@ Plans:
   4. 管理员可以查看所有已注册用户列表，支持按状态筛选（pending/approved/rejected）
   5. 管理员可以为用户分配/变更角色（admin/operator/viewer）
 
-**Plans**: 2 plans
+**Plans**: 3 plans
 
 Plans:
 - [x] 12-01-PLAN.md — User management service layer (AuthService.Register bug fix, UserService extensions, ListPendingUsers/ApproveUser/RejectUser)
 - [x] 12-02-PLAN.md — User management controller + routes (List with status filter, pending-users endpoints, AssignRole bug fix, Casbin policies)
+- [ ] 12-03-PLAN.md — GAP: Fix admin user role assignment (admin@som.com has viewer role instead of admin)
 
 **UI hint**: no
 
@@ -282,10 +283,10 @@ Plans:
 | 9. HPA Management | v1.2 | 3/3 | Complete | 2026-04-27 |
 | 10. Frontend Integration | v1.2 | 4/4 | Complete | 2026-04-28 |
 | 11. Auth Foundation | v1.3 | 4/4 | Complete | 2026-04-28 |
-| 12. User Management Backend | v1.3 | 2/2 | Complete    | 2026-04-28 |
+| 12. User Management Backend | v1.3 | 2/3 | Gap Closure | 2026-04-28 |
 | 13. Announcement & Frontend | v1.3 | 0/4 | Planning | - |
 
 ---
 
 *Created: 2026-04-22*
-*Last updated: 2026-04-28 - Phase 11 UAT completed, 11-03/11-04 fix plans added and completed*
+*Last updated: 2026-04-28 - Phase 11 UAT completed, 11-03/11-04 fix plans added and completed, 12-03 gap closure plan added*
