@@ -2,8 +2,6 @@ package models
 
 import (
 	"time"
-
-	"gorm.io/gorm"
 )
 
 // UserApprovalRecord stores approval/rejection history for user registrations

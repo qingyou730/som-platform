@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v1.3
 milestone_name: 用户管理与注册审批
 status: unknown
-last_updated: "2026-04-28T07:09:35.421Z"
+last_updated: "2026-04-28T07:14:19.233Z"
 progress:
   total_phases: 3
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 2
-  completed_plans: 1
+  completed_plans: 2
 ---
 
 # Project State: SOM-Platform
@@ -91,6 +91,7 @@ Plan: 2 of 2
 | Refresh Token + Redis | 支持token撤销，管理员可强制下线 |
 | httpOnly cookie for refresh token | 防XSS攻击 |
 | Casbin cache invalidation on role change | 角色变更后权限立即生效 |
+| Phase 11-auth-foundation-data-models P11-02 | 188 | 6 tasks | 8 files |
 
 ### Pitfalls Addressed (from research)
 

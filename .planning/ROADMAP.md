@@ -203,7 +203,7 @@ Plans:
 
 **Milestone Goal:** 实现用户注册审批流程、延长会话时长、完善管理员后台
 
-- [ ] **Phase 11: Auth Foundation & Data Models** — User status field, refresh token机制, 会话安全
+- [x] **Phase 11: Auth Foundation & Data Models** — User status field, refresh token机制, 会话安全 (completed 2026-04-28)
 - [ ] **Phase 12: User Management Backend** — 注册审批工作流, 角色分配API
 - [ ] **Phase 13: Announcement & Frontend Integration** — 公告CRUD, 管理后台, Dashboard展示
 
@@ -223,7 +223,7 @@ Plans:
 
 Plans:
 - [x] 11-01-PLAN.md — Data models foundation (User Status, UserApprovalRecord, RefreshTokenService, Casbin InvalidateCache)
-- [ ] 11-02-PLAN.md — Auth flow wiring (JWT 24h config, Login Status check, Refresh Token httpOnly cookie, Logout revocation, role change cache invalidation)
+- [x] 11-02-PLAN.md — Auth flow wiring (JWT 24h config, Login Status check, Refresh Token httpOnly cookie, Logout revocation, role change cache invalidation)
 
 **UI hint**: no
 
@@ -269,7 +269,7 @@ Plans:
 | 8. Workload Service Layer | v1.2 | 2/2 | Complete | 2026-04-27 |
 | 9. HPA Management | v1.2 | 3/3 | Complete | 2026-04-27 |
 | 10. Frontend Integration | v1.2 | 4/4 | Complete | 2026-04-28 |
-| 11. Auth Foundation | v1.3 | 1/2 | In Progress|  |
+| 11. Auth Foundation | v1.3 | 2/2 | Complete   | 2026-04-28 |
 | 12. User Management Backend | v1.3 | 0/N | Not started | - |
 | 13. Announcement & Frontend | v1.3 | 0/N | Not started | - |
 
