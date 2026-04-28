@@ -190,6 +190,14 @@ cd frontend && npm test
 
 ---
 
+## Quick Fixes (Post-Ship)
+
+| Date | Issue | Fix |
+|------|-------|-----|
+| 2026-04-28 | 侧边栏折叠时内容区白板问题 | MainLayout flex布局修复 + html/body/#root高度100% |
+
+---
+
 ## Stats
 
 - **Timeline:** 2026-04-27 → 2026-04-28 (1 day accelerated via GSD)
