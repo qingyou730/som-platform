@@ -3,7 +3,7 @@ import { Layout, Menu, Avatar, Dropdown, Space } from 'antd';
 import {
   MenuFoldOutlined, MenuUnfoldOutlined, UserOutlined, LogoutOutlined,
   DashboardOutlined, SettingOutlined, LineChartOutlined, AppstoreOutlined,
-  ToolOutlined, CloudOutlined
+  ToolOutlined, CloudOutlined, NotificationOutlined
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
@@ -18,6 +18,7 @@ const iconMap: Record<string, React.ReactNode> = {
   monitoring: <LineChartOutlined />,
   assets: <AppstoreOutlined />,
   operations: <ToolOutlined />,
+  notifications: <NotificationOutlined />,
 };
 
 export default function MainLayout() {
@@ -117,6 +118,7 @@ export default function MainLayout() {
               { key: '/operations/hosts', label: '主机管理' },
               { key: '/operations/scripts', label: '脚本管理' },
               { key: '/operations/executions', label: '执行历史' },
+              { key: '/announcements', label: '系统公告' },
             ],
           },
         ]);
