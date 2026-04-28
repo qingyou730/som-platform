@@ -3,7 +3,9 @@ import { persist } from 'zustand/middleware';
 
 interface KubernetesState {
   selectedClusterId: number | null;
+  lastNamespace: string | null;
   setSelectedCluster: (id: number | null) => void;
+  setLastNamespace: (ns: string | null) => void;
   getSelectedClusterId: () => number | null;
 }
 
@@ -13,9 +15,14 @@ export const useKubernetesStore = create<KubernetesState>()(
   persist(
     (set, get) => ({
       selectedClusterId: null,
+      lastNamespace: null,
 
       setSelectedCluster: (id: number | null) => {
-        set({ selectedClusterId: id });
+        set({ selectedClusterId: id, lastNamespace: null });
+      },
+
+      setLastNamespace: (ns: string | null) => {
+        set({ lastNamespace: ns });
       },
 
       getSelectedClusterId: () => {
@@ -24,7 +31,7 @@ export const useKubernetesStore = create<KubernetesState>()(
     }),
     {
       name: STORAGE_KEY,
-      partialize: (state) => ({ selectedClusterId: state.selectedClusterId }),
+      partialize: (state) => ({ selectedClusterId: state.selectedClusterId, lastNamespace: state.lastNamespace }),
     }
   )
 );
