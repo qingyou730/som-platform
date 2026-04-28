@@ -131,3 +131,10 @@ func (s *CasbinService) RemovePolicy(sub, obj, act string) (bool, error) {
 func (s *CasbinService) GetEnforcer() *casbin.Enforcer {
 	return s.enforcer
 }
+
+// InvalidateCache clears Casbin's internal policy cache
+// D-10: Called when user role changes to ensure immediate effect
+// SESSION-02: Casbin strategy缓存主动失效
+func (s *CasbinService) InvalidateCache() {
+	s.enforcer.InvalidateCache()
+}
