@@ -6,8 +6,8 @@ import (
 	"strconv"
 
 	"github.com/gin-gonic/gin"
+	"som-platform/pkg/response"
 	"som-platform/services"
-	"som-platform/utils/response"
 )
 
 // AdminController handles admin-only operations
