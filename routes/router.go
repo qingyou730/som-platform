@@ -69,6 +69,10 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 			refreshTokenCfg = cfg.RefreshToken
 		}
 
+		// Announcement service and controller (Phase 13)
+		announcementSvc := services.NewAnnouncementService(db)
+		announcementCtrl := controllers.NewAnnouncementController(announcementSvc)
+
 		// Initialize controllers
 		authCtrl := controllers.NewAuthController(authSvc, jwtMiddleware, db, refreshTokenSvc, refreshTokenCfg)
 		userCtrl := controllers.NewUserController(userSvc)
@@ -77,9 +81,11 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 		// Register routes
 		RegisterAuthRoutes(v1, authCtrl, jwtMiddleware)
 		RegisterUserRoutes(v1, userCtrl, jwtMiddleware, casbinSvc)
+		RegisterAnnouncementRoutes(v1, announcementCtrl, jwtMiddleware)
 
 		// Admin routes - require admin role
 		admin := v1.Group("/admin")
+		admin.Use(jwtMiddleware.MiddlewareFunc()) // First: validate JWT
 		admin.Use(func(c *gin.Context) {
 			claims := jwt.ExtractClaims(c)
 			role, _ := claims["role"].(string)
