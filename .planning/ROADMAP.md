@@ -104,7 +104,7 @@ Plans:
 - [x] **Phase 7: Data Models + Kubeconfig Foundation** - K8sCluster 模型 + ClusterRegistry + 加密存储 (completed 2026-04-27)
 - [x] **Phase 8: Workload Service Layer** - Pod/Deployment/Service/ConfigMap/HPA 操作 + 日志 (completed 2026-04-27)
 - [x] **Phase 9: HPA Management** - HPA CRUD + 前端集成 (completed 2026-04-27)
-- [x] **Phase 10: Frontend Integration** - K8s 页面 + 集群选择器 + 工作流视图 (completed 2026-04-28)
+- [x] **Phase 10: Frontend Integration** - K8s 页面 + 集群选择器 + 工作流视图 (in progress)
 
 #### Phase 7: Data Models + Kubeconfig Foundation
 **Goal**: 建立 K8s 集群接入层，支持多集群注册和加密存储
@@ -178,12 +178,13 @@ Plans:
   5. 用户可以在前端查看和搜索/筛选 Workload 资源
   6. 用户可以在前端查看 Pod 容器日志（多容器选择、时间范围、实时刷新）
   7. 用户可以在前端查看/调整 HPA 配置
-**Plans**: 3 plans (Wave 1: 10-01, 10-02; Wave 2: 10-03)
+**Plans**: 4 plans (Wave 1: 10-01, 10-02, 10-04 (gap); Wave 2: 10-03)
 
 Plans:
 - [x] 10-01-PLAN.md — K8s Infrastructure (store, API, layout, routes)
 - [x] 10-02-PLAN.md — Workload List Pages (overview, pods, deployments, services, configmaps, secrets)
 - [x] 10-03-PLAN.md — Detail Pages + HPA + LogViewer (pod/deployment detail, HPA detail/edit, LogViewer modal)
+- [x] 10-04-PLAN.md — GAP: Wire K8s route placeholders to actual components (App.tsx imports)
 
 **UI hint**: yes
 
@@ -200,9 +201,9 @@ Plans:
 | 7. Data Models + Kubeconfig | v1.2 | 5/5 | Complete   | 2026-04-27 |
 | 8. Workload Service Layer | v1.2 | 2/2 | Complete | 2026-04-27 |
 | 9. HPA Management | v1.2 | 3/3 | Complete   | 2026-04-27 |
-| 10. Frontend Integration | v1.2 | 3/3 | Complete   | 2026-04-28 |
+| 10. Frontend Integration | v1.2 | 4/4 | In Progress | — |
 
 ---
 
 *Created: 2026-04-22*
-*Last updated: 2026-04-27 - Phase 10 plans created (Frontend Integration)*
+*Last updated: 2026-04-28 - Phase 10 gap closure plan added (10-04)*
