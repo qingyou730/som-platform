@@ -284,7 +284,7 @@ Plans:
 | 10. Frontend Integration | v1.2 | 4/4 | Complete | 2026-04-28 |
 | 11. Auth Foundation | v1.3 | 4/4 | Complete | 2026-04-28 |
 | 12. User Management Backend | v1.3 | 3/3 | Complete    | 2026-04-28 |
-| 13. Announcement & Frontend | v1.3 | 4/4 | Complete   | 2026-04-28 |
+| 13. Announcement & Frontend | v1.3 | 4/4 | Complete    | 2026-04-28 |
 
 ---
 
