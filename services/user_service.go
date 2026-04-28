@@ -7,11 +7,12 @@ import (
 )
 
 type UserService struct {
-	db *gorm.DB
+	db        *gorm.DB
+	casbinSvc *CasbinService
 }
 
-func NewUserService(db *gorm.DB) *UserService {
-	return &UserService{db: db}
+func NewUserService(db *gorm.DB, casbinSvc *CasbinService) *UserService {
+	return &UserService{db: db, casbinSvc: casbinSvc}
 }
 
 func (s *UserService) List(page, pageSize int) ([]models.User, int64, error) {
@@ -40,4 +41,19 @@ func (s *UserService) Delete(id uint) error {
 
 func (s *UserService) AssignRole(userID, roleID uint) error {
 	return s.db.Model(&models.User{}).Where("id = ?", userID).Update("role_id", roleID).Error
+}
+
+// AssignRoleWithCacheInvalidation updates user role AND invalidates Casbin cache
+// D-10: Role change triggers e.InvalidateCache() for immediate effect
+// SESSION-02: Casbin策略缓存在角色变更时主动失效
+func (s *UserService) AssignRoleWithCacheInvalidation(userID, roleID uint) error {
+	err := s.db.Model(&models.User{}).Where("id = ?", userID).Update("role_id", roleID).Error
+	if err != nil {
+		return err
+	}
+	// D-10: Invalidate Casbin cache immediately after role update
+	if s.casbinSvc != nil {
+		s.casbinSvc.InvalidateCache()
+	}
+	return nil
 }
