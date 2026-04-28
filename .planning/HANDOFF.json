@@ -1,65 +1,22 @@
 {
   "version": "1.0",
-  "timestamp": "2026-04-22T08:00:00Z",
-  "phase": "02",
-  "phase_name": "core-platform-production",
-  "phase_dir": ".planning/phases/02-core-platform-production",
-  "status": "uat_complete",
-  "completed_tasks": [
-    {"id": "UAT-01", "name": "Cold Start Smoke Test", "status": "done"},
-    {"id": "UAT-02", "name": "Prometheus Metrics API", "status": "done"},
-    {"id": "UAT-03", "name": "Alertmanager Webhook", "status": "done"},
-    {"id": "UAT-04", "name": "Alert Status Update", "status": "done"},
-    {"id": "UAT-05", "name": "Server Asset CRUD", "status": "done"},
-    {"id": "UAT-06", "name": "Service Asset CRUD", "status": "done"},
-    {"id": "UAT-07", "name": "Tag Management", "status": "done"},
-    {"id": "UAT-08", "name": "SSE Real-Time Updates", "status": "done"},
-    {"id": "UAT-09", "name": "Monitoring Dashboard UI", "status": "done"},
-    {"id": "UAT-10", "name": "Grafana Panel Integration", "status": "done"},
-    {"id": "UAT-11", "name": "Alert Management UI", "status": "done"},
-    {"id": "UAT-12", "name": "Asset Overview UI", "status": "done"},
-    {"id": "UAT-13", "name": "K8s Health Check Endpoints", "status": "done"},
-    {"id": "BUG-FIX", "name": "AutoMigrate Phase 2 models", "status": "done"},
-    {"id": "BUG-FIX", "name": "Menu database cleanup", "status": "done"},
-    {"id": "BUG-FIX", "name": "viewer role permissions for frontend routes", "status": "done"},
-    {"id": "BUG-FIX", "name": "Alert filter not passing to hook", "status": "done"},
-    {"id": "BUG-FIX", "name": "TabPane deprecated warning", "status": "done"}
+  "timestamp": "2026-04-28T03:20:00Z",
+  "phase": "10",
+  "phase_name": "frontend-integration",
+  "phase_dir": ".planning/phases/10-frontend-integration",
+  "status": "paused",
+  "blockers": [
+    {"description": "K8s 404 console errors still appearing despite interceptor fix — Vite HMR may have cached old client.ts", "type": "technical", "workaround": "Need to hard refresh or restart Vite dev server"}
   ],
-  "remaining_tasks": [],
-  "blockers": [],
-  "human_actions_pending": [],
-  "bugs_fixed": [
-    {
-      "bug": "Menu database duplicate entries and parent_id mismatches",
-      "root_cause": "seedDefaultMenus ran multiple times during debugging",
-      "fix": "DELETE FROM menus; backend restart to reseed"
-    },
-    {
-      "bug": "viewer role cannot navigate to child menu pages",
-      "root_cause": "Missing Casbin policies for /monitoring, /monitoring/alerts, /assets",
-      "fix": "Added viewer policies in casbin_service.go"
-    },
-    {
-      "bug": "Alert filter dropdowns not working",
-      "root_cause": "Filter state not passed from AlertListPage to AlertList",
-      "fix": "Pass filter prop through component chain"
-    },
-    {
-      "bug": "TabPane deprecated warning in Asset Overview",
-      "root_cause": "Using deprecated TabPane API",
-      "fix": "Migrated to items array pattern"
-    }
+  "human_actions_pending": [
+    {"action": "Test if 404 console errors are suppressed after page refresh", "context": "client.ts interceptor should catch 404s for /k8s/ and /clusters/ routes", "blocking": false}
   ],
-  "prevention_checklist": {
-    "casbin": "新增前端路由需要在 casbin_service.go 为 viewer/admin 添加 policy",
-    "props": "筛选组件的 filter state 必须传递给数据获取 hook",
-    "seed": "seed 函数要有幂等性，父子菜单要正确建立关系"
-  },
-  "uncommitted_files": [
-    "services/casbin_service.go",
-    "frontend/src/pages/Monitoring/alerts.tsx",
-    "frontend/src/pages/Monitoring/components/AlertList.tsx",
-    "frontend/src/pages/Assets/index.tsx"
+  "decisions": [
+    {"decision": "Remove VITE_MOCK_API and mock data mode", "rationale": "Cleanup for production", "phase": "10"},
+    {"decision": "Remove error toasts from K8s pages", "rationale": "Show empty state instead of error messages when no cluster configured", "phase": "10"},
+    {"decision": "Add 404 interceptor in client.ts to return empty data", "rationale": "Prevent console errors when no K8s cluster is configured", "phase": "10"}
   ],
-  "next_action": "/gsd:complete-milestone - Phase 2 UAT complete, ready to complete milestone"
+  "uncommitted_files": [],
+  "next_action": "Test frontend — refresh page and check if console 404 errors are gone. If still present, the interceptor may not be matching URLs correctly (check URL pattern matching in client.ts)",
+  "context_notes": "Was fixing K8s pages showing 404 console errors when no cluster configured. Added interceptor in client.ts to catch 404s on /k8s/ and /clusters/ routes and return empty data instead. Latest commit bb17bb6. UAT was complete (12/12 passed) before this fix session."
 }
