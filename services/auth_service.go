@@ -55,7 +55,7 @@ func (s *AuthService) Register(email, username, password string) (*models.User, 
 		return nil, errors.New("email already registered")
 	}
 
-	user := &models.User{Email: email, Username: username, IsActive: true}
+	user := &models.User{Email: email, Username: username, IsActive: true, Status: models.UserStatusPending}
 	if err := user.SetPassword(password); err != nil {
 		return nil, err
 	}
