@@ -31,7 +31,7 @@ export default function DeploymentDetailPage() {
     error,
   } = useQuery({
     queryKey: ['deployment', selectedClusterId, namespace, deployment],
-    fn: () => k8sApi.getDeployment(selectedClusterId!, namespace, deployment),
+    queryFn: () => k8sApi.getDeployment(selectedClusterId!, namespace, deployment),
     enabled: !!selectedClusterId && !!namespace && !!deployment,
   });
 

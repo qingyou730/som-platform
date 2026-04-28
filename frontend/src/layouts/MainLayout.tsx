@@ -32,7 +32,7 @@ export default function MainLayout() {
     api.get<ApiResponse<ApiMenuItem[]>>('/menus')
       .then(res => {
         const items = transformMenuItems(res.data.data);
-        // Append Operations menu as a collapsible parent group
+        // Append Operations menu and K8s menu as collapsible parent groups
         const operationsMenu = {
           key: 'operations',
           icon: <ToolOutlined />,
@@ -44,7 +44,28 @@ export default function MainLayout() {
             { key: '/operations/executions', label: '执行历史' },
           ],
         };
-        setMenuItems([...items, operationsMenu]);
+        const kubernetesMenu = {
+          key: 'kubernetes',
+          icon: <CloudOutlined />,
+          label: 'Kubernetes',
+          children: [
+            { key: '/kubernetes', label: '集群管理' },
+            { key: '/kubernetes/overview', label: '集群总览' },
+            {
+              key: 'kubernetes-workloads',
+              label: 'Workloads',
+              children: [
+                { key: '/kubernetes/namespaces/:namespace/pods', label: 'Pods' },
+                { key: '/kubernetes/namespaces/:namespace/deployments', label: 'Deployments' },
+                { key: '/kubernetes/namespaces/:namespace/services', label: 'Services' },
+                { key: '/kubernetes/namespaces/:namespace/configmaps', label: 'ConfigMaps' },
+                { key: '/kubernetes/namespaces/:namespace/secrets', label: 'Secrets' },
+              ],
+            },
+            { key: '/kubernetes/hpa', label: '弹性伸缩' },
+          ],
+        };
+        setMenuItems([...items, kubernetesMenu, operationsMenu]);
       })
       .catch(() => {
         setMenuItems([

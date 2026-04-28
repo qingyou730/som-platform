@@ -15,6 +15,7 @@ const SERVICE_TYPE_COLORS: Record<string, string> = {
 export default function ServiceListPage() {
   const { namespace = '' } = useParams<{ namespace: string }>();
   const selectedClusterId = useKubernetesStore((s) => s.selectedClusterId);
+  const [labelSelector, setLabelSelector] = useState('');
 
   const {
     data,

@@ -11,11 +11,13 @@ interface KubernetesState {
 
 const STORAGE_KEY = 'k8s_selected_cluster';
 
+const MOCK_MODE = import.meta.env.VITE_MOCK_API === 'true';
+
 export const useKubernetesStore = create<KubernetesState>()(
   persist(
     (set, get) => ({
-      selectedClusterId: null,
-      lastNamespace: null,
+      selectedClusterId: MOCK_MODE ? 1 : null,
+      lastNamespace: MOCK_MODE ? 'default' : null,
 
       setSelectedCluster: (id: number | null) => {
         set({ selectedClusterId: id, lastNamespace: null });
