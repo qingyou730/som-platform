@@ -181,7 +181,7 @@ Plans:
 **Plans**: 3 plans (Wave 1: 10-01, 10-02; Wave 2: 10-03)
 
 Plans:
-- [ ] 10-01-PLAN.md — K8s Infrastructure (store, API, layout, routes)
+- [x] 10-01-PLAN.md — K8s Infrastructure (store, API, layout, routes)
 - [ ] 10-02-PLAN.md — Workload List Pages (overview, pods, deployments, services, configmaps, secrets)
 - [ ] 10-03-PLAN.md — Detail Pages + HPA + LogViewer (pod/deployment detail, HPA detail/edit, LogViewer modal)
 
@@ -200,7 +200,7 @@ Plans:
 | 7. Data Models + Kubeconfig | v1.2 | 5/5 | Complete   | 2026-04-27 |
 | 8. Workload Service Layer | v1.2 | 2/2 | Complete | 2026-04-27 |
 | 9. HPA Management | v1.2 | 3/3 | Complete   | 2026-04-27 |
-| 10. Frontend Integration | v1.2 | 0/3 | Not started | - |
+| 10. Frontend Integration | v1.2 | 1/3 | In Progress|  |
 
 ---
 
