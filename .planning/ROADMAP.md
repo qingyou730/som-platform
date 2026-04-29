@@ -270,7 +270,7 @@ Plans:
 **Plans**: 1 plan (17-01)
 
 Plans:
-- [ ] 17-01-PLAN.md — User list page (UsersPage.tsx) with Tabs + Table, PendingUsersPage redirect, route registration, menu update
+- [x] 17-01-PLAN.md — User list page (UsersPage.tsx) with Tabs + Table, PendingUsersPage redirect, route registration, menu update
 
 **UI hint**: yes
 
@@ -296,7 +296,7 @@ Plans:
 | 14. Announcement UI & Ops Menu | v1.3 | 2/2 | Complete | 2026-04-29 |
 | 15. Backend API Extension | v1.4 | 1/1 | Complete | 2026-04-29 |
 | 16. Frontend Hooks & Components | v1.4 | 3/3 | Complete    | 2026-04-29 |
-| 17. User List Page & Routes | v1.4 | 1/1 | Not started | - |
+| 17. User List Page & Routes | v1.4 | 1/1 | Complete    | 2026-04-29 |
 
 ---
 
