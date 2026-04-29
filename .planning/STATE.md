@@ -4,7 +4,7 @@ milestone: v1.4
 milestone_name: 用户管理 UI 改进
 status: verifying
 stopped_at: Completed 15-01-PLAN.md
-last_updated: "2026-04-29T08:52:45.642Z"
+last_updated: "2026-04-29T08:54:39.557Z"
 last_activity: 2026-04-29
 progress:
   total_phases: 3
@@ -23,8 +23,8 @@ progress:
 
 ## Current Position
 
-Phase: 15 (backend-api-extension) — EXECUTING
-Plan: 1 of 1
+Phase: 16
+Plan: Not started
 Status: Phase complete — ready for verification
 Last activity: 2026-04-29
 

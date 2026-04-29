@@ -231,7 +231,7 @@ Plans:
 **Plans**: 1 plan (15-01)
 
 Plans:
-- [ ] 15-01-PLAN.md — Backend API: GET /roles and GET /users/:id/approval-records
+- [x] 15-01-PLAN.md — Backend API: GET /roles and GET /users/:id/approval-records
 
 #### Phase 16: Frontend Hooks & Components
 **Goal**: 提供用户管理 UI 所需的 hooks 和可复用组件
@@ -286,7 +286,7 @@ Plans:
 | 13. Announcement Backend | v1.3 | 2/2 | Complete | 2026-04-29 |
 | 13.1 Announcement Frontend | v1.3 | 2/2 | Complete | 2026-04-29 |
 | 14. Announcement UI & Ops Menu | v1.3 | 2/2 | Complete | 2026-04-29 |
-| 15. Backend API Extension | v1.4 | 1/1 | In progress | - |
+| 15. Backend API Extension | v1.4 | 1/1 | Complete    | 2026-04-29 |
 | 16. Frontend Hooks & Components | v1.4 | 0/TBD | Not started | - |
 | 17. User List Page & Routes | v1.4 | 0/TBD | Not started | - |
 
