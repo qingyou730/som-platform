@@ -12,9 +12,9 @@
 
 ## Current State
 
-**v1.3 用户管理与注册审批 — SHIPPED 2026-04-28**
+**v1.3 用户管理与注册审批 — SHIPPED 2026-04-29**
 
-All requirements implemented: user registration approval, 24h JWT, refresh token rotation, admin role assignment, announcement system with dashboard banner and admin CRUD.
+All requirements implemented: user registration approval, 24h JWT, refresh token rotation, admin role assignment, announcement system with dashboard banner and admin CRUD, pending users frontend (USER-02/USER-03 前后端完整实现).
 
 **Next Milestone Goals:** 待规划
 
@@ -225,6 +225,7 @@ This document evolves at phase transitions and milestone boundaries.
 - 用户注册审批：Status=pending/approved/rejected，管理员审批后用户方可登录 *(Phase 11)*
 - 24h JWT + Refresh Token：httpOnly cookie，Redis撤销支持，角色变更Casbin缓存失效 *(Phase 11)*
 - 用户管理API：ListPendingUsers/ApproveUser/RejectUser，AssignRoleWithCacheInvalidation *(Phase 12)*
+- 用户审批前端：PendingUsersPage + usePendingUsers hook，Table+Modal审批/拒绝 *(Phase 12.1)*
 - 公告系统后端：Announcement + UserAnnouncementRead models，AnnouncementService CRUD *(Phase 13)*
 - 公告前端：AnnouncementBanner（优先级颜色+urgent弹窗），管理页面（列表+弹窗编辑）*(Phase 13)*
 
@@ -235,4 +236,4 @@ This document evolves at phase transitions and milestone boundaries.
 - BULK-01: 批量角色分配
 
 ---
-*Last updated: 2026-04-28 — v1.3 milestone shipped*
+*Last updated: 2026-04-29 — v1.3 milestone shipped (phase 12.1 补全用户审批前端)*
