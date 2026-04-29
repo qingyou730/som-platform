@@ -12,16 +12,16 @@
 
 ### User Status Display (USER-STATUS)
 
-- [ ] **USER-STATUS-01**: Each user row displays a color-coded status badge (approved=green Tag, rejected=red Tag, pending=yellow/gold Tag)
+- [x] **USER-STATUS-01**: Each user row displays a color-coded status badge (approved=green Tag, rejected=red Tag, pending=yellow/gold Tag)
 
 ### Role Assignment (ROLE-ASSIGN)
 
-- [ ] **ROLE-ASSIGN-01**: Each user row has an "Authorize Role" action button that opens a role assignment modal
-- [ ] **ROLE-ASSIGN-02**: Role assignment modal displays a role Select dropdown (populated from GET /roles), pre-selects current role, and confirms assignment via API
+- [x] **ROLE-ASSIGN-01**: Each user row has an "Authorize Role" action button that opens a role assignment modal
+- [x] **ROLE-ASSIGN-02**: Role assignment modal displays a role Select dropdown (populated from GET /roles), pre-selects current role, and confirms assignment via API
 
 ### Approval History (APPROVAL-HIST)
 
-- [ ] **APPROVAL-HIST-01**: Admin can view a user's approval history records (action/admin/time/reason) via a side Drawer
+- [x] **APPROVAL-HIST-01**: Admin can view a user's approval history records (action/admin/time/reason) via a side Drawer
 - [ ] **APPROVAL-HIST-02**: Approval records are preserved and never deleted when status changes
 
 ## v2 Requirements
@@ -59,10 +59,10 @@
 |-------------|-------|--------|
 | USER-LIST-01 | Phase 17 | Pending |
 | USER-LIST-02 | Phase 17 | Pending |
-| USER-STATUS-01 | Phase 16 | Pending |
-| ROLE-ASSIGN-01 | Phase 16 | Pending |
-| ROLE-ASSIGN-02 | Phase 15, 16 | Pending |
-| APPROVAL-HIST-01 | Phase 15, 16 | Pending |
+| USER-STATUS-01 | Phase 16 | Complete |
+| ROLE-ASSIGN-01 | Phase 16 | Complete |
+| ROLE-ASSIGN-02 | Phase 15, 16 | Complete |
+| APPROVAL-HIST-01 | Phase 15, 16 | Complete |
 | APPROVAL-HIST-02 | Phase 17 | Pending |
 
 **Coverage:**
