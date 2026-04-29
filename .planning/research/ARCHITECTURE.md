@@ -1,556 +1,407 @@
-# Architecture Research: v1.3 User Management & Registration Approval
+# Architecture Research: v1.4 用户管理 UI 改进
 
-**Domain:** User Authentication & Administration
-**Project:** SOM-Platform (Smart Operations Management Platform)
-**Milestone:** v1.3 用户管理与注册审批
-**Researched:** 2026-04-28
-**Confidence:** HIGH (based on existing codebase analysis; patterns verified against current implementation)
+**Domain:** 运维平台用户管理与审批增强
+**Project:** SOM-Platform
+**Milestone:** v1.4 用户管理 UI 改进
+**Researched:** 2026-04-29
+**Confidence:** HIGH
 
 ---
 
 ## Executive Summary
 
-v1.3 adds user registration approval workflow, admin user role management, 24-hour sessions, and system announcements to the existing SOM-Platform. The architecture integrates seamlessly with the existing JWT+Casbin+GORM stack by extending the User model with approval status, creating a new Announcement model, and adding role-based permission policies for admin-only approval actions.
+v1.4 在现有 v1.3 用户注册审批流程基础上进行 UI 增强，核心目标是扩展用户列表（展示所有用户而非仅待审批）、增加角色授权弹窗、以及展示审批历史。现有架构已具备完善的 JWT 认证、Casbin RBAC 权限控制、Refresh Token 轮换、UserApprovalRecord 审计日志等基础设施，仅需扩展前端页面和少量后端 API。
 
-**Key architectural decisions:**
-1. Add `status` field to User model (`pending`, `approved`, `rejected`) instead of boolean `isActive` alone
-2. New `Announcement` model for system-wide announcements with admin CRUD
-3. JWT timeout configurable to 24h via config, no code changes required
-4. Existing Casbin RBAC extended with admin-only policies for approval endpoints
-
----
-
-## System Overview
-
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                           Frontend (React)                          │
-├─────────────────────────────────────────────────────────────────────┤
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐             │
-│  │ LoginPage    │  │ AdminUserPg  │  │AnnouncePage │             │
-│  │ (pending     │  │ (approve/    │  │ (view/create│             │
-│  │  blocked)    │  │  assign role)│  │  announce)  │             │
-│  └──────┬───────┘  └──────┬───────┘  └──────┬───────┘             │
-├─────────┴──────────────────┴──────────────────┴─────────────────────┤
-│                         API Layer (Gin)                              │
-├─────────────────────────────────────────────────────────────────────┤
-│  ┌──────────────────────────────────────────────────────────────┐   │
-│  │              AuthController + UserController                  │   │
-│  │  - Register (pending)  - ApproveUser  - ListAnnouncements   │   │
-│  │  - Login (check status) - RejectUser  - CreateAnnouncement  │   │
-│  │  - AssignRole          - ListUsers   - UpdateAnnouncement  │   │
-│  └──────────────────────────────────────────────────────────────┘   │
-├─────────────────────────────────────────────────────────────────────┤
-│                       Service Layer                                  │
-├──────────────────────┬──────────────────────┬────────────────────────┤
-│   AuthService       │   UserService       │  AnnouncementService  │
-│  - Register (pending)│  - Approve/Reject   │  - CRUD operations    │
-│  - Login (status chk)│  - List (with filter)│  - ListActive        │
-│  - 24h JWT config    │  - AssignRole       │                       │
-└──────────────────────┴──────────────────────┴────────────────────────┘
-        │                      │                      │
-├───────┴──────────────────────┴──────────────────────┴────────────────┤
-│                        Model Layer                                   │
-├─────────────────────────────────────────────────────────────────────┤
-│  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐     │
-│  │ User            │  │ Announcement    │  │ Role            │     │
-│  │ (extend status) │  │ (new)           │  │ (existing)      │     │
-│  └─────────────────┘  └─────────────────┘  └─────────────────┘     │
-└─────────────────────────────────────────────────────────────────────┘
-```
-
-### Component Responsibilities
-
-| Component | Responsibility | Implementation |
-|-----------|----------------|----------------|
-| `models.User` | Extended with `status` field | GORM model modification |
-| `models.Announcement` | System announcements | New MySQL model |
-| `services.AuthService` | Registration (pending), Login (status check) | Modify existing |
-| `services.UserService` | Approve/reject, list with filters | Extend existing |
-| `services.AnnouncementService` | Announcement CRUD | New service |
-| `controllers.AuthController` | Register/Login handlers | Modify existing |
-| `controllers.UserController` | Admin user management | Extend existing |
-| `controllers.AnnouncementController` | Announcement CRUD | New controller |
-| `routes/announcement.go` | Announcement routes | New file |
-| `middleware/casbin.go` | Admin-only policies | Extend existing |
-| `config/config.go` | JWT 24h timeout | No change needed |
+**关键发现：**
+1. `UserApprovalRecord` 表已存在且记录审批历史（approve/reject），但缺少查询接口
+2. `UserService.List()` 已支持 status 过滤参数，前端可直接复用
+3. `AssignRoleWithCacheInvalidation()` 已实现角色分配 + Casbin 缓存失效
+4. 缺少角色列表 API 端点，角色授权弹窗需要此接口
+5. 缺少审批历史查询接口（按 userId 查询 UserApprovalRecord + Admin 信息）
 
 ---
 
-## Recommended Project Structure
+## 现有架构分析
+
+### 后端组件关系
 
 ```
-som-platform/
-├── models/
-│   ├── user.go               # Add status field: pending/approved/rejected
-│   ├── announcement.go       # NEW: Announcement model
-│   └── init.go               # AutoMigrate Announcement{}
-├── services/
-│   ├── auth_service.go       # Modify: Register sets status=pending
-│   ├── user_service.go       # Extend: Approve/Reject/ListPending/ListByStatus
-│   └── announcement_svc.go   # NEW: Announcement CRUD service
-├── controllers/
-│   ├── auth_controller.go    # Modify: Register returns pending status
-│   ├── user_controller.go    # Extend: Approve/Reject handlers
-│   └── announcement_ctrl.go  # NEW: Announcement HTTP handlers
-├── routes/
-│   ├── auth.go               # No changes needed
-│   ├── user.go               # Extend: Add approve/reject routes
-│   ├── announcement.go       # NEW: Announcement route registration
-│   └── router.go             # Add announcement routes
-└── middleware/
-    └── casbin.go             # Add admin-only policies for approval
+routes/user.go
+    ├── GET  /users              → UserController.List()      ← 已支持 status 过滤
+    ├── GET  /users/:id         → UserController.GetByID()
+    ├── PUT  /users/:id         → UserController.Update()
+    ├── DELETE /users/:id       → UserController.Delete()
+    ├── POST /users/assign-role → UserController.AssignRole()
+    │
+    ├── GET  /pending-users     → UserController.GetPendingUsers() ← 仅返回 pending
+    ├── POST /pending-users/:id/approve → UserController.ApproveUser()
+    └── POST /pending-users/:id/reject  → UserController.RejectUser()
 
-frontend/src/
-├── pages/
-│   ├── Login/                # Modify: Show "pending approval" message
-│   ├── Register/             # No logic change
-│   └── Admin/
-│       ├── UserManagement/   # NEW: List users, approve/reject, assign role
-│       └── Announcements/     # NEW: Create/view announcements
-├── api/
-│   ├── auth.ts               # No changes
-│   ├── users.ts              # Extend: approve/reject endpoints
-│   └── announcements.ts      # NEW: Announcement API client
-└── stores/
-    └── authStore.ts          # Update: Handle pending status
+services/user_service.go
+    ├── List(page, pageSize, status)              ← 支持 status 过滤
+    ├── ListPendingUsers()                        ← 仅返回 pending
+    ├── GetByID(id)                               ← 预加载 Role
+    ├── ApproveUser(userID, adminID)              ← 事务: 更新status + 创建审批记录
+    ├── RejectUser(userID, adminID, reason)       ← 事务: 更新status + 创建审批记录
+    └── AssignRoleWithCacheInvalidation(userID, roleID) ← 角色分配 + Casbin缓存失效
 ```
 
----
+### 数据模型
 
-## New Components vs Modified Components
-
-### New Components (v1.3)
-
-| Component | File | Purpose |
-|-----------|------|---------|
-| Announcement model | `models/announcement.go` | Title, content, author, publish_time, is_active |
-| AnnouncementService | `services/announcement_svc.go` | CRUD + ListActive |
-| AnnouncementController | `controllers/announcement_ctrl.go` | HTTP handlers |
-| Announcement routes | `routes/announcement.go` | Route registration |
-| Frontend API | `frontend/src/api/announcements.ts` | API client |
-| Frontend pages | `frontend/src/pages/Admin/Announcements/*` | Admin UI |
-| Frontend store | Extend `authStore` or new `announcementStore` | State management |
-
-### Modified Components (v1.3)
-
-| Component | Change |
-|-----------|--------|
-| `models/user.go` | Add `Status string` field: `pending`, `approved`, `rejected`; rename `IsActive` usage to `Status` |
-| `models/init.go` | Add `AutoMigrate(&Announcement{})` |
-| `services/auth_service.go` | Register() sets `Status: "pending"`, Login() checks `Status == "approved"` |
-| `services/user_service.go` | Add Approve(), Reject(), ListPending(), ListByStatus() |
-| `controllers/auth_controller.go` | Register() returns status; Login() handles pending rejection |
-| `controllers/user_controller.go` | Add Approve(), Reject() handlers |
-| `routes/user.go` | Add `POST /users/approve`, `POST /users/reject`, `GET /users/pending` |
-| `middleware/casbin.go` | Add policies for announcement management (admin only) |
-| `routes/router.go` | Add `RegisterAnnouncementRoutes(v1, announcementCtrl, jwtMiddleware, casbinSvc)` |
-| `frontend/pages/Login/` | Show "account pending approval" message when login fails with pending status |
-
----
-
-## Data Models
-
-### Modified: User Model
-
+**models/user.go**
 ```go
-// models/user.go
 type User struct {
     ID        uint           `gorm:"primaryKey" json:"id"`
-    Email     string         `gorm:"type:varchar(255);uniqueIndex;not null" json:"email"`
-    Username  string         `gorm:"type:varchar(100);not null" json:"username"`
-    Password  string         `gorm:"type:varchar(255);not null" json:"-"`
+    Email     string         `gorm:"uniqueIndex" json:"email"`
+    Username  string         `gorm:"not null" json:"username"`
+    Password  string         `gorm:"not null" json:"-"`
     RoleID    uint           `gorm:"index" json:"roleId"`
-    Role      Role           `gorm:"foreignKey:RoleID" json:"role"`
-    Status    string         `gorm:"type:varchar(20);default:'pending'" json:"status"` // NEW: pending/approved/rejected
+    Role      Role           `gorm:"foreignKey:RoleID" json:"role"`    // 预加载
+    Status    UserStatus     `json:"status"`   // pending/approved/rejected
     CreatedAt time.Time      `json:"createdAt"`
     UpdatedAt time.Time      `json:"updatedAt"`
-    DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`
 }
-
-// Constants
-const (
-    UserStatusPending   = "pending"
-    UserStatusApproved  = "approved"
-    UserStatusRejected  = "rejected"
-)
 ```
 
-### New: Announcement Model
-
+**models/user_approval.go**
 ```go
-// models/announcement.go
-package models
-
-import (
-    "time"
-
-    "gorm.io/gorm"
-)
-
-type Announcement struct {
-    ID        uint           `gorm:"primaryKey" json:"id"`
-    Title     string         `gorm:"type:varchar(255);not null" json:"title"`
-    Content   string         `gorm:"type:text;not null" json:"content"`
-    AuthorID  uint           `gorm:"index" json:"authorId"`
-    Author    User           `gorm:"foreignKey:AuthorID" json:"author"`
-    IsActive  bool           `gorm:"default:true" json:"isActive"` // Soft hide vs delete
-    Priority  int            `gorm:"default:0" json:"priority"`   // Higher = more important
-    CreatedAt time.Time      `json:"createdAt"`
-    UpdatedAt time.Time      `json:"updatedAt"`
-    DeletedAt gorm.DeletedAt `gorm:"index" json:"-"`
+type UserApprovalRecord struct {
+    ID        uint      `gorm:"primaryKey" json:"id"`
+    UserID    uint      `gorm:"index" json:"userId"`
+    Action    string    `json:"action"`      // "approve" or "reject"
+    Reason    string    `json:"reason"`      // 拒绝原因
+    AdminID   uint      `gorm:"index" json:"adminId"`
+    CreatedAt time.Time `json:"createdAt"`
 }
+```
+
+**models/role.go**
+```go
+type Role struct {
+    ID          uint           `gorm:"primaryKey" json:"id"`
+    Name        string         `gorm:"uniqueIndex" json:"name"`
+    Description string         `json:"description"`
+    CreatedAt   time.Time      `json:"createdAt"`
+    UpdatedAt   time.Time      `json:"updatedAt"`
+}
+```
+
+### 前端架构
+
+```
+frontend/src/
+├── pages/Operations/
+│   └── PendingUsersPage.tsx    ← 待扩展为完整用户列表
+├── hooks/
+│   └── usePendingUsers.ts     ← 需扩展为 useUsers
+├── stores/
+│   └── authStore.ts           ← Zustand auth 状态
+└── api/client.ts              ← Axios + TanStack Query 集成
 ```
 
 ---
 
-## API Design
+## v1.4 扩展点分析
 
-### Authentication
+### 1. 用户列表扩展（PendingUsersPage → UsersPage）
 
-| Method | Endpoint | Purpose | Auth |
-|--------|----------|---------|------|
-| `POST` | `/api/v1/auth/register` | Register (status=pending) | None |
-| `POST` | `/api/v1/auth/login` | Login (checks status) | None |
-| `GET` | `/api/v1/auth/me` | Get current user | JWT |
+**现状：** `PendingUsersPage.tsx` 仅展示 `status=pending` 用户
 
-**Registration Request/Response:**
+**目标：** 展示所有用户，支持状态过滤 tabs
+
+**Backend 变更：**
+- 现有 `GET /users?status=` 已支持，无需新增端点
+- 需新增 `GET /users/:id/approval-records` 查询审批历史
+
+**Frontend 变更：**
+- 重命名 `PendingUsersPage.tsx` 为 `UsersPage.tsx` 或新增 `UsersPage.tsx`
+- 使用 `useUsers(status)` hook，支持 `?status=` 参数
+- 路由改为 `/operations/users`
+
+**Data Flow:**
+```
+Frontend: UsersPage(status) → GET /users?status=pending
+Backend:  UserController.List() → UserService.List() → GORM Where(status)
+```
+
+### 2. 角色授权弹窗
+
+**需求：** 每个用户行有"授权角色"按钮，点击弹窗选择角色
+
+**Backend 变更：**
+- 新增 `GET /roles` 端点返回所有角色（Role 模型已存在）
+- 现有 `POST /users/assign-role` 已实现角色分配
+
+**Frontend 变更：**
+- 新增 `RoleAssignmentModal.tsx` 组件
+- 新增 `useRoles` hook 获取角色列表
+- 新增 `useAssignRole` mutation 更新用户角色
+
+**Data Flow:**
+```
+Frontend: 点击"授权角色" → 打开 RoleAssignmentModal
+                                    ↓
+                              useRoles() 获取角色列表
+                                    ↓
+                         用户选择角色后 useAssignRole() 提交
+                                    ↓
+Backend: POST /users/assign-role { userId, roleId }
+              ↓
+        UserService.AssignRoleWithCacheInvalidation()
+              ↓
+        GORM Update + CasbinSvc.InvalidateCache()
+```
+
+**RoleAssignmentModal 设计：**
+```tsx
+interface RoleAssignmentModalProps {
+  user: User;
+  open: boolean;
+  onClose: () => void;
+  onSuccess: () => void;  // 刷新用户列表
+}
+
+// 使用 Ant Design Modal + Select
+// - 当前角色显示为默认值
+// - 提交时调用 POST /users/assign-role
+```
+
+### 3. 审批历史展示
+
+**现状：** `ApproveUser()` 和 `RejectUser()` 已创建 `UserApprovalRecord`，但无查询接口
+
+**需求：** 用户行展示审批时间/审批人，点击展开显示历史
+
+**Backend 变更：**
+- 新增 `GET /users/:id/approval-records` 返回该用户的审批历史
+- 需要 JOIN UserApprovalRecord + User 获取审批人名字
+
+**审批历史数据结构：**
+```go
+type ApprovalRecordWithAdmin struct {
+    ID        uint      `json:"id"`
+    UserID    uint      `json:"userId"`
+    Action    string    `json:"action"`
+    Reason    string    `json:"reason"`
+    AdminID   uint      `json:"adminId"`
+    AdminName string    `json:"adminName"`    // JOIN User 表获取审批人名字
+    CreatedAt time.Time `json:"createdAt"`
+}
+```
+
+**Frontend 变更：**
+- 用户 Table 新增"状态"列（Ant Design Tag: approved=green, rejected=red, pending=yellow）
+- 新增 `ApprovalHistoryDrawer.tsx` 展示审批详情
+- 新增 `useApprovalHistory(userId)` hook
+
+**Data Flow:**
+```
+Frontend: 点击用户行"审批历史"
+              ↓
+    useApprovalHistory(userId) → GET /users/:id/approval-records
+              ↓
+    返回 [{ action, reason, adminName, createdAt }, ...]
+              ↓
+    渲染到 Drawer 中
+```
+
+### 4. 菜单入口变更
+
+**现状：** MainLayout.tsx 硬编码 `pending-users` 路由
+
+**变更：**
+- 将 `/operations/pending-users` 改为 `/operations/users`
+- 或者保留 `/operations/pending-users` 但指向新的 UsersPage
+
+---
+
+## 新增 API 端点
+
+| 端点 | 方法 | 说明 | 权限 |
+|------|------|------|------|
+| `/roles` | GET | 获取所有角色列表 | admin |
+| `/users/:id/approval-records` | GET | 获取用户审批历史 | admin |
+
+**角色列表响应示例：**
 ```json
-// POST /api/v1/auth/register
-// Request:
-{ "email": "...", "username": "...", "password": "..." }
-
-// Response (201):
 {
-  "code": 201,
-  "message": "registration pending approval",
-  "data": { "user": { "id": 1, "email": "...", "status": "pending" } }
+  "code": 0,
+  "message": "success",
+  "data": [
+    { "id": 1, "name": "admin", "description": "管理员" },
+    { "id": 2, "name": "operator", "description": "运维人员" },
+    { "id": 3, "name": "viewer", "description": "只读用户" }
+  ]
 }
 ```
 
-**Login Response (Pending User):**
+**审批历史响应示例：**
 ```json
-// POST /api/v1/auth/login
-// Response (401):
 {
-  "code": 401,
-  "message": "account pending approval",
-  "data": null
-}
-```
-
-### User Management (Admin)
-
-| Method | Endpoint | Purpose | Auth |
-|--------|----------|---------|------|
-| `GET` | `/api/v1/users` | List all users (optional `?status=pending`) | JWT + Admin |
-| `GET` | `/api/v1/users/pending` | List pending users | JWT + Admin |
-| `GET` | `/api/v1/users/:id` | Get user by ID | JWT + Admin |
-| `PUT` | `/api/v1/users/:id` | Update user (except status) | JWT + Admin |
-| `DELETE` | `/api/v1/users/:id` | Delete user | JWT + Admin |
-| `POST` | `/api/v1/users/:id/approve` | Approve pending user | JWT + Admin |
-| `POST` | `/api/v1/users/:id/reject` | Reject pending user | JWT + Admin |
-| `POST` | `/api/v1/users/assign-role` | Assign role to user | JWT + Admin |
-
-**Approval Request/Response:**
-```json
-// POST /api/v1/users/:id/approve
-// Response (200):
-{ "code": 200, "message": "user approved", "data": null }
-
-// POST /api/v1/users/:id/reject
-// Request (optional):
-{ "reason": "invalid email domain" }
-// Response (200):
-{ "code": 200, "message": "user rejected", "data": null }
-```
-
-### Announcements
-
-| Method | Endpoint | Purpose | Auth |
-|--------|----------|---------|------|
-| `GET` | `/api/v1/announcements` | List active announcements | JWT |
-| `GET` | `/api/v1/announcements/all` | List all (admin) | JWT + Admin |
-| `GET` | `/api/v1/announcements/:id` | Get announcement | JWT |
-| `POST` | `/api/v1/announcements` | Create announcement | JWT + Admin |
-| `PUT` | `/api/v1/announcements/:id` | Update announcement | JWT + Admin |
-| `DELETE` | `/api/v1/announcements/:id` | Delete announcement | JWT + Admin |
-
-**Announcement Schema:**
-```json
-// GET /api/v1/announcements
-{
-  "code": 200,
-  "data": {
-    "list": [
-      {
-        "id": 1,
-        "title": "System Maintenance",
-        "content": "Scheduled maintenance on 2026-05-01",
-        "priority": 1,
-        "author": { "id": 1, "username": "admin" },
-        "isActive": true,
-        "createdAt": "2026-04-28T10:00:00Z"
-      }
-    ],
-    "total": 1
-  }
-}
-```
-
----
-
-## Service Layer Changes
-
-### Modified: AuthService
-
-```go
-// services/auth_service.go
-
-func (s *AuthService) Register(email, username, password string) (*models.User, error) {
-    // ... existing email check ...
-
-    user := &models.User{
-        Email:    email,
-        Username: username,
-        Status:   models.UserStatusPending, // CHANGED: Was IsActive:true
+  "code": 0,
+  "message": "success",
+  "data": [
+    {
+      "id": 1,
+      "userId": 5,
+      "action": "approve",
+      "reason": "",
+      "adminId": 1,
+      "adminName": "admin",
+      "createdAt": "2026-04-28T10:00:00Z"
+    },
+    {
+      "id": 2,
+      "userId": 5,
+      "action": "reject",
+      "reason": "测试拒绝",
+      "adminId": 1,
+      "adminName": "admin",
+      "createdAt": "2026-04-28T09:00:00Z"
     }
-    // ... password setting and role assignment ...
-}
-
-// Login unchanged - LocalProvider.Authenticate already checks IsActive
-// But we need to add status check in AuthController.Login
-```
-
-### New: AnnouncementService
-
-```go
-// services/announcement_svc.go
-package services
-
-import (
-    "som-platform/models"
-
-    "gorm.io/gorm"
-)
-
-type AnnouncementService struct {
-    db *gorm.DB
-}
-
-func NewAnnouncementService(db *gorm.DB) *AnnouncementService {
-    return &AnnouncementService{db: db}
-}
-
-func (s *AnnouncementService) Create(title, content string, authorID uint, priority int) (*models.Announcement, error) {
-    announcement := &models.Announcement{
-        Title:    title,
-        Content:  content,
-        AuthorID: authorID,
-        Priority: priority,
-        IsActive: true,
-    }
-    if err := s.db.Create(announcement).Error; err != nil {
-        return nil, err
-    }
-    return announcement, nil
-}
-
-func (s *AnnouncementService) ListActive(page, pageSize int) ([]models.Announcement, int64, error) {
-    var announcements []models.Announcement
-    var total int64
-
-    query := s.db.Model(&models.Announcement{}).Where("is_active = ?", true)
-    query.Count(&total)
-    query.Preload("Author").Order("priority DESC, created_at DESC").Offset((page-1)*pageSize).Limit(pageSize).Find(&announcements)
-
-    return announcements, total, nil
-}
-
-func (s *AnnouncementService) ListAll(page, pageSize int) ([]models.Announcement, int64, error) {
-    var announcements []models.Announcement
-    var total int64
-
-    s.db.Model(&models.Announcement{}).Count(&total)
-    s.db.Preload("Author").Order("created_at DESC").Offset((page-1)*pageSize).Limit(pageSize).Find(&announcements)
-
-    return announcements, total, nil
-}
-
-func (s *AnnouncementService) GetByID(id uint) (*models.Announcement, error) {
-    var announcement models.Announcement
-    if err := s.db.Preload("Author").First(&announcement, id).Error; err != nil {
-        return nil, err
-    }
-    return &announcement, nil
-}
-
-func (s *AnnouncementService) Update(id uint, updates map[string]interface{}) error {
-    return s.db.Model(&models.Announcement{}).Where("id = ?", id).Updates(updates).Error
-}
-
-func (s *AnnouncementService) Delete(id uint) error {
-    return s.db.Delete(&models.Announcement{}, id).Error
+  ]
 }
 ```
 
 ---
 
-## Session Configuration (24h)
+## 组件清单
 
-No code changes required if using config.yaml. The JWT timeout is already configurable:
+### 新增组件
 
-```yaml
-# config.yaml
-jwt:
-  secret: "your-secret-key"
-  timeout: 1440    # 24 hours in minutes (24 * 60)
-  maxrefresh: 168  # 7 days in hours (7 * 24)
-```
+| 组件 | 位置 | 说明 |
+|------|------|------|
+| `RoleAssignmentModal.tsx` | `frontend/src/components/` | 角色授权弹窗 |
+| `ApprovalHistoryDrawer.tsx` | `frontend/src/components/` | 审批历史抽屉 |
+| `StatusTag.tsx` | `frontend/src/components/` | 状态标签组件 |
+| `useRoles.ts` | `frontend/src/hooks/` | 获取角色列表 |
+| `useAssignRole.ts` | `frontend/src/hooks/` | 分配角色 mutation |
+| `useApprovalHistory.ts` | `frontend/src/hooks/` | 获取审批历史 |
+| `useUsers.ts` | `frontend/src/hooks/` | 获取用户列表（扩展自 usePendingUsers） |
 
-If `Timeout` is set to 1440, the `AuthMiddleware` in `middleware/jwt.go` will automatically use 24h:
+### 修改组件
 
-```go
-// middleware/jwt.go
-Timeout: time.Minute * time.Duration(cfg.Timeout),  // 1440 minutes = 24 hours
-```
-
-**Frontend:** Update login response to show "token expires in 24 hours" in UI if needed.
-
----
-
-## Casbin RBAC Extension
-
-Add policies for announcement management:
-
-```go
-// middleware/casbin.go - seedDefaultPolicies()
-
-// Announcement policies (admin only)
-e.AddPolicy("admin", "/api/v1/announcements", "GET")        // List all
-e.AddPolicy("admin", "/api/v1/announcements/all", "GET")     // List all (admin view)
-e.AddPolicy("admin", "/api/v1/announcements", "POST")        // Create
-e.AddPolicy("admin", "/api/v1/announcements/:id", "PUT")    // Update
-e.AddPolicy("admin", "/api/v1/announcements/:id", "DELETE")  // Delete
-
-// Regular users can only view active announcements
-e.AddPolicy("viewer", "/api/v1/announcements", "GET")        // List active only
-e.AddPolicy("operator", "/api/v1/announcements", "GET")     // List active only
-```
-
-User approval policies:
-```go
-// middleware/casbin.go - seedDefaultPolicies()
-
-// Admin user management policies
-e.AddPolicy("admin", "/api/v1/users/pending", "GET")        // List pending users
-e.AddPolicy("admin", "/api/v1/users/:id/approve", "POST")   // Approve user
-e.AddPolicy("admin", "/api/v1/users/:id/reject", "POST")     // Reject user
-```
+| 组件 | 变更 |
+|------|------|
+| `PendingUsersPage.tsx` | 重构为 UsersPage，支持全部用户 + 状态过滤 |
+| `MainLayout.tsx` | 菜单项 `/operations/pending-users` 改为 `/operations/users` |
+| `App.tsx` | 路由 `/operations/pending-users` 改为 `/operations/users` |
 
 ---
 
-## Integration Points
+## 数据库变更
 
-### External Services
-None - this milestone is self-contained within the existing stack.
+**无需数据库迁移。**
 
-### Internal Boundaries
-
-| Boundary | Communication | Notes |
-|----------|---------------|-------|
-| `controllers` -> `services` | Dependency injection | `NewAnnouncementService(db)` |
-| `routes` -> `controllers` | Gin router | `RegisterAnnouncementRoutes(v1, ctrl, jwtMW, casbin)` |
-| `services` -> `models` | GORM queries | Standard CRUD patterns |
-| `frontend` -> `backend` | REST API | JWT token in Authorization header |
-
-### Shared Components Reused
-
-| Existing Component | How Used |
-|-------------------|----------|
-| `middleware/jwt.go` | JWT validation unchanged |
-| `middleware/casbin.go` | Extended with new policies |
-| `middleware/cors.go` | No changes needed |
-| `pkg/response/response.go` | Standard `{code, message, data}` format |
-| `models/user.go` pattern | Follow same pattern for Announcement |
-| `services/user_service.go` pattern | Follow same pattern for AnnouncementService |
+`UserApprovalRecord` 表已在 v1.3 创建，用于记录每次审批操作。v1.4 只需新增查询接口，无需表结构变更。
 
 ---
 
-## Build Order
+## 建议构建顺序
 
+### Phase 1: 后端 API 扩展
+1. 新增 `RoleService.ListAll()` 和 `GET /roles` 端点
+2. 新增 `UserService.GetApprovalRecords(userID)` 和 `GET /users/:id/approval-records` 端点
+
+**理由：** 后端 API 先行，前端开发依赖这些接口进行调试
+
+### Phase 2: 前端 Hooks
+1. 实现 `useRoles()` hook
+2. 实现 `useApprovalHistory(userId)` hook
+3. 扩展 `useUsers()` 支持 `status` 参数（当前 `usePendingUsers` 仅服务 pending 用户）
+
+**理由：** Hooks 是连接 API 和组件的桥梁
+
+### Phase 3: UI 组件
+1. `StatusTag.tsx` - 状态标签（green/red/yellow）
+2. `RoleAssignmentModal.tsx` - 角色授权弹窗
+3. `ApprovalHistoryDrawer.tsx` - 审批历史抽屉
+
+**理由：** 通用组件，可在多个页面复用
+
+### Phase 4: 用户列表页面
+1. 重构 `PendingUsersPage.tsx` → `UsersPage.tsx`
+2. Table 列：ID/Email/用户名/角色/状态/注册时间/操作
+3. 状态过滤 tabs：全部 / 待审批 / 已通过 / 已拒绝
+4. 操作列：根据状态显示不同按钮
+
+**理由：** 主体页面，其他组件在此整合
+
+### Phase 5: 路由和菜单
+1. 更新 `App.tsx` 路由配置
+2. 更新 `MainLayout.tsx` 菜单配置
+3. 权限控制：Casbin 策略 `/api/v1/users` GET 需 admin 角色（已存在）
+
+---
+
+## 关键集成点
+
+### 1. TanStack Query 缓存策略
+```typescript
+// 角色列表：很少变化，可长时间缓存
+useQuery({
+  queryKey: ['roles'],
+  queryFn: () => apiClient.get('/roles'),
+  staleTime: Infinity,  // 角色列表几乎不变
+});
+
+// 用户列表：根据 status 缓存
+useQuery({
+  queryKey: ['users', status],
+  queryFn: () => apiClient.get('/users', { params: { status } }),
+});
+
+// 审批历史：按 userId 缓存
+useQuery({
+  queryKey: ['approval-records', userId],
+  queryFn: () => apiClient.get(`/users/${userId}/approval-records`),
+});
 ```
-Phase 1: Data Models
-  ├── models/announcement.go              # NEW
-  ├── models/user.go                      # MODIFY: Add status field
-  └── models/init.go                      # MODIFY: AutoMigrate Announcement{}
 
-Phase 2: Service Layer
-  ├── services/announcement_svc.go         # NEW: CRUD + ListActive
-  ├── services/user_service.go            # MODIFY: Add Approve/Reject/ListPending
-  └── services/auth_service.go            # MODIFY: Register sets pending
-
-Phase 3: Controller & Routes
-  ├── controllers/announcement_ctrl.go     # NEW
-  ├── controllers/user_controller.go      # MODIFY: Add Approve/Reject
-  ├── controllers/auth_controller.go      # MODIFY: Login checks status
-  ├── routes/announcement.go             # NEW
-  ├── routes/user.go                     # MODIFY: Add approve/reject/pending routes
-  └── routes/router.go                   # MODIFY: Register announcement routes
-
-Phase 4: Middleware
-  └── middleware/casbin.go               # MODIFY: Add announcement + approval policies
-
-Phase 5: Frontend Integration
-  ├── api/announcements.ts               # NEW
-  ├── pages/Admin/UserManagement/        # NEW: List, approve, reject, assign role
-  ├── pages/Admin/Announcements/         # NEW: CRUD announcements
-  ├── pages/Login/                       # MODIFY: Show pending message
-  └── stores/                            # MODIFY: Handle pending status
+### 2. 角色变更后的缓存失效
+```typescript
+// useAssignRole 成功后刷新用户列表
+const useAssignRole = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ userId, roleId }) =>
+      apiClient.post('/users/assign-role', { userId, roleId }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+    },
+  });
+};
 ```
 
-### Phase Dependencies
-
-```
-Phase 1 (Models)
-    │
-    ▼
-Phase 2 (Services) ──────── Phase 4 (Middleware)
-    │                           │
-    ▼                           │
-Phase 3 (Controllers/Routes) ◄───┘
-    │
-    ▼
-Phase 5 (Frontend)
+### 3. Ant Design Table 行展开
+```tsx
+<Table
+  expandable={{
+    expandedRowRender: (record) => (
+      <ApprovalHistoryDrawer userId={record.id} />
+    ),
+  }}
+/>
 ```
 
 ---
 
-## Anti-Patterns to Avoid
+## 风险与注意事项
 
-### Anti-Pattern 1: Boolean isActive for Registration Status
+### 1. 审批历史与用户状态同步
+**问题：** `UserApprovalRecord` 记录的是每次审批操作，但用户 `status` 字段也会变化
+**设计决策：** 审批历史展示每次操作记录（可有多条），用户当前状态以 `User.status` 为准
 
-**What people do:** Use `IsActive = true/false` to represent both "approved" and "registration pending".
+### 2. 角色分配权限控制
+**现状：** Casbin 策略已包含 `/users/assign-role` 为 admin 专属
+**确认：** 无需额外权限控制
 
-**Why it's wrong:** Cannot distinguish between "rejected" and "not yet approved". No audit trail for rejections.
+### 3. 审批历史是否需要分页
+**决策：** 审批历史通常较少（用户生命周期内审批次数有限），暂不分页，直接返回列表
 
-**Do this instead:** Use `Status` string field with values `pending/approved/rejected`.
-
-### Anti-Pattern 2: Deleting Rejected Users
-
-**What people do:** Delete user record on rejection.
-
-**Why it's wrong:** Loses audit trail; same email could re-register immediately.
-
-**Do this instead:** Keep rejected users with `Status = rejected`; admin can view in user list.
-
-### Anti-Pattern 3: Announcement Deletion for Temporary Messages
-
-**What people do:** DELETE announcement when it expires.
-
-**Why it's wrong:** Loses history; cannot reference past announcements.
-
-**Do this instead:** Use `IsActive = false` for soft hide; keep record for audit.
+### 4. 前端状态管理
+**决策：** 使用 TanStack Query 管理所有远程数据，Zustand authStore 保持不变
+**理由：** 与现有模式一致，减少复杂度
 
 ---
 
@@ -558,38 +409,38 @@ Phase 5 (Frontend)
 
 **Confidence Level:** HIGH (verified against existing codebase patterns)
 
-- Existing `models/user.go` - User model structure
-- Existing `models/role.go` - Role model pattern
-- Existing `services/auth_service.go` - Auth service pattern
-- Existing `services/user_service.go` - User service pattern
-- Existing `middleware/jwt.go` - JWT middleware with configurable timeout
-- Existing `middleware/casbin.go` - RBAC policy pattern
-- Existing `routes/router.go` - Route registration pattern
+- `models/user_approval.go` — UserApprovalRecord 数据模型
+- `models/user.go` — User 数据模型和 UserStatus 枚举
+- `models/role.go` — Role 数据模型
+- `services/user_service.go` — List/ApproveUser/RejectUser/AssignRoleWithCacheInvalidation 实现
+- `controllers/user_controller.go` — API handlers
+- `routes/user.go` — 路由定义（含 Casbin 权限）
+- `services/casbin_service.go` — RBAC 策略和缓存失效机制
+- `frontend/src/pages/Operations/PendingUsersPage.tsx` — 现有审批页面实现
+- `frontend/src/hooks/usePendingUsers.ts` — 现有 hooks 实现
+- `frontend/src/layouts/MainLayout.tsx` — 菜单结构
+- `frontend/src/types/index.ts` — User/Role 类型定义
+- `frontend/src/api/client.ts` — Axios 配置
+
+---
+
+## Confidence Assessment
+
+| Area | Confidence | Notes |
+|------|------------|-------|
+| Backend API | HIGH | UserService 已有 List(status) 和完整的审批流程 |
+| Data Model | HIGH | UserApprovalRecord 已存在，无需新增表 |
+| Frontend Patterns | HIGH | 使用现有 TanStack Query + Ant Design 模式 |
+| Integration | HIGH | AssignRoleWithCacheInvalidation 已验证 |
+| Build Order | MEDIUM | 建议顺序基于依赖分析，实际可能调整 |
 
 ---
 
 ## Gaps to Address
 
-1. **Email Notification:** Registration approval currently is manual with no email sent. Future: Integrate email service (SMTP or企微 webhook) for approval notifications.
+1. **邮件通知：** 审批通过/拒绝后发送邮件（已在 v1.4 Out of Scope，延期至后续版本）
+2. **批量角色分配：** 一次为多个用户分配角色（延期至后续版本）
+3. **LDAP 集成：** LDAP 认证（延期至后续版本）
 
-2. **Rejection Reason:** While API accepts rejection reason, no storage mechanism exists. Future: Add `rejection_reason` field to User model.
-
-3. **Announcement Expiration:** No scheduled expiration for announcements. Future: Add `expires_at` field if timed announcements needed.
-
-4. **Audit Trail:** Registration approvals should be audited. Future: Extend `AuditLog` model with `UserApproval` event type.
-
-5. **LDAP Integration:** v1.3 focuses on local auth. Future LDAP integration should bypass registration approval flow.
-
----
-
-## v1.3 Roadmap Implications
-
-Based on this architecture research:
-
-1. **Phase 1 (Models)** must complete before any service changes - no parallel work possible
-2. **Phase 4 (Casbin)** can start after Phase 1 since it only adds policies
-3. **Phase 5 (Frontend)** should start after Phase 3 API endpoints are defined
-4. **JWT 24h configuration** is purely config change - no code work needed
-
-*Architecture research for: v1.3 User Management & Registration Approval*
-*Researched: 2026-04-28*
+*Architecture research for: v1.4 用户管理 UI 改进*
+*Researched: 2026-04-29*

@@ -1131,3 +1131,343 @@ Phase 3 (Frontend Integration) — Without visibility, admins won't process appr
 *Updated: 2026-04-22 (SSH/script execution pitfalls)*
 *Updated: 2026-04-27 (K8s multi-cluster management pitfalls)*
 *Updated: 2026-04-28 (User Management v1.3 pitfalls)*
+
+---
+
+## Critical Pitfalls: User Management UI Improvements (v1.4)
+
+### Pitfall 36: Expanding PendingUsersPage Breaks Existing Approval Workflow
+
+**What goes wrong:** The existing `PendingUsersPage` at `/operations/pending-users` is tightly coupled to pending-only data. When you rename/repurpose it to show all users, the approval action buttons (Approve/Reject) will appear for non-pending users, causing API errors when clicking them.
+
+**Why it happens:** The current UI assumes all rows in the table are `status=pending`. The `usePendingUsers` hook queries `/pending-users` endpoint which only returns pending users. Columns include Approve/Reject action buttons that call `/pending-users/:id/approve` and `/pending-users/:id/reject` APIs.
+
+**Consequences:**
+- Clicking "Approve" on an already-approved user returns 500 error ("user not found or not pending")
+- Reject button appears for approved/rejected users where it should not
+- The meaning of the page becomes confusing to admins
+
+**Prevention:**
+1. Create a new `UsersPage.tsx` component for the full user list (recommended)
+2. Keep `PendingUsersPage.tsx` as-is for pending-only view
+3. Or add conditional rendering: only show Approve/Reject buttons when `status === 'pending'`
+4. Add status filter tabs to differentiate views
+
+**Warning signs:**
+```tsx
+// Dangerous pattern:
+const columns = [
+  // ... all columns including action buttons
+  // No status check before rendering action buttons
+]
+```
+
+**Phase to address:** User list page creation phase.
+
+---
+
+### Pitfall 37: Role Assignment Modal Shows Wrong User's Data
+
+**What goes wrong:** When rapidly clicking "Authorize Role" buttons on different rows, the modal sometimes shows or modifies the wrong user due to stale closure over row data.
+
+**Why it happens:** React state updates are asynchronous. If you store `selectedUserId` in a single state variable and a user clicks a button on row 5 while the modal for row 3 is still opening, race conditions occur.
+
+**Consequences:**
+- Admin assigns wrong role to wrong user
+- Audit log shows incorrect actions
+- Difficult to debug due to timing sensitivity
+
+**Prevention:**
+1. Use a modal pattern where the selected user data is passed directly to the modal component
+2. Pass `user={rowData}` prop instead of just `userId`
+3. Use functional state updates
+
+**Warning signs:**
+```tsx
+// Dangerous pattern:
+const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
+const openModal = (id: number) => setSelectedUserId(id); // Just ID, not full object
+
+// Safe pattern:
+const [selectedUser, setSelectedUser] = useState<User | null>(null);
+const openModal = (user: User) => setSelectedUser(user); // Full object
+```
+
+**Phase to address:** Role assignment modal implementation.
+
+---
+
+### Pitfall 38: Approval History Endpoint Missing
+
+**What goes wrong:** The `UserApprovalRecord` model exists and records are created during approve/reject, but no API endpoint retrieves this history.
+
+**Why it happens:** The v1.3 implementation created the approval record model and service methods but only exposed endpoints for creating records (via approve/reject actions), not for reading history.
+
+**Consequences:**
+- Frontend cannot display approval history even if UI is built
+- The "show approval time, approver info" requirement cannot be met
+- Need backend work after frontend is done
+
+**Prevention:**
+1. **Phase 12 (Backend) must include:** `GET /users/:id/approval-history` endpoint
+2. Backend returns: `{ list: UserApprovalRecord[], total: number }`
+3. Frontend should not be started until this endpoint exists
+
+**Warning signs:**
+```go
+// Warning sign: Model exists but no query method
+type UserApprovalRecord struct { ... }
+
+// No corresponding method in user_service.go:
+// - GetApprovalHistory(userID uint) ([]UserApprovalRecord, error)
+```
+
+**Phase to address:** Backend phase before frontend work begins.
+
+---
+
+### Pitfall 39: Casbin Cache Not Invalidated After Role Assignment
+
+**What goes wrong:** After assigning a role via the new UI, the user still has old permissions until their JWT expires or they re-login.
+
+**Why it happens:** The `AssignRoleWithCacheInvalidation` method exists in `UserService` and is called by `AssignRole` controller. However, if the frontend doesn't handle the response correctly or if there are multiple backend instances without shared cache invalidation signals, old permissions persist.
+
+**Consequences:**
+- User with new role cannot access new resources
+- User with old role still has access to resources they should not
+- Admin frustration and potential security issue
+
+**Prevention:**
+1. Verify `POST /users/assign-role` response handling in frontend
+2. Ensure `AssignRoleWithCacheInvalidation` (not plain `AssignRole`) is called
+3. Consider invalidating the specific user's Casbin policy, not entire cache
+4. For multi-instance deployments: use Redis pub/sub for cache invalidation across instances
+
+**Current code check:**
+```go
+// user_controller.go line 74 - this is correct
+if err := ctrl.svc.AssignRoleWithCacheInvalidation(req.UserID, req.RoleID); err != nil {
+```
+
+**Phase to address:** Integration phase - verify correct backend method is called.
+
+---
+
+### Pitfall 40: Missing Role List API for Frontend
+
+**What goes wrong:** The role assignment modal needs to show available roles, but no frontend hook or API endpoint exists for listing roles.
+
+**Why it happens:** Roles are referenced in User model but there's no `RoleService.List()` or frontend hook `useRoles()`.
+
+**Consequences:**
+- Role dropdown in modal has no options
+- Must hardcode roles in frontend (bad) or add backend endpoint (scope creep)
+
+**Prevention:**
+1. Backend: Add `GET /roles` endpoint returning `[{ id, name, description }]`
+2. Frontend: Create `useRoles()` hook before building role assignment modal
+3. Or: if roles are static, add them to a constants file
+
+**Phase to address:** Backend phase before frontend modal work.
+
+---
+
+### Pitfall 41: Pagination State Collisions
+
+**What goes wrong:** When switching between "All Users" and "Pending Users" tabs, pagination state from the previous view persists, causing empty pages or incorrect counts.
+
+**Why it happens:** TanStack Query caches by `queryKey`. If both views use similar keys like `['users', page, pageSize]` without differentiating the filter, cached data from one view appears in another.
+
+**Prevention:**
+```tsx
+// useUsers for all users
+queryKey: ['users', 'all', page, pageSize]
+
+// usePendingUsers keeps existing key
+queryKey: ['pending-users', page, pageSize]
+```
+
+**Phase to address:** User list page implementation.
+
+---
+
+### Pitfall 42: Approval History Modal/page Not Accessible from User List
+
+**What goes wrong:** The requirement "show approval time, approver info" suggests clicking on a user shows their history, but no such interaction is defined.
+
+**Why it happens:** Scope is ambiguous - is it a tooltip on hover? A separate page? A modal?
+
+**Prevention:**
+1. Add a "History" button/action in the user list row
+2. Opens a modal showing `UserApprovalRecord` for that user
+3. Or: Click on user email/username navigates to user detail page with history tab
+
+**Phase to address:** UI design phase - define interaction pattern.
+
+---
+
+### Pitfall 43: No Loading State for Role Assignment
+
+**What goes wrong:** After clicking "Authorize Role", the button shows no loading indicator while the API call is in flight, leading to double-clicks.
+
+**Why it happens:** The mutation's `isPending` state is not connected to the button's `loading` prop.
+
+**Prevention:**
+```tsx
+<Button
+  type="primary"
+  loading={assignRoleMutation.isPending}
+  onClick={() => assignRoleMutation.mutate(selectedRoleId)}
+>
+  Confirm
+</Button>
+```
+
+**Phase to address:** Role assignment modal implementation.
+
+---
+
+### Pitfall 44: Missing Authorization Check for Role Assignment Endpoint
+
+**What goes wrong:** Non-admin users can access the user list and attempt to assign roles if they guess the API endpoint, because the frontend hides the button but the backend doesn't enforce admin-only access.
+
+**Why it happens:** The `/users/assign-role` endpoint uses the generic `CasbinMiddleware` which may not have explicit policy for this endpoint, or the policy allows non-admins.
+
+**Prevention:**
+1. Verify Casbin policy exists:
+```go
+e.AddPolicy("admin", "/api/v1/users/assign-role", "POST")
+```
+2. Verify middleware applies to this route (currently in routes/user.go line 15: `users.Use(middleware.CasbinMiddleware(casbinSvc))`)
+3. Add explicit admin-only check as done in pending-users routes (lines 27-35)
+
+**Phase to address:** Backend security verification phase.
+
+---
+
+### Pitfall 45: Large Approval History Query Performance
+
+**What goes wrong:** Approval history for a user with many approval attempts (or all users) returns too many records, causing slow page loads or timeouts.
+
+**Why it happens:** `UserApprovalRecord` is not paginated in current design. For a busy system with many registrations, this could be hundreds of records.
+
+**Prevention:**
+1. Add pagination to approval history: `GET /users/:id/approval-history?page=1&pageSize=20`
+2. Add `UserID` index on `user_approval_records` table (already has `gorm:"index"`)
+3. Consider showing only last N records by default with "show more" option
+
+**Phase to address:** Backend implementation of approval history endpoint.
+
+---
+
+## Moderate Pitfalls: User Management UI Improvements (v1.4)
+
+### Pitfall 46: Status Badge Colors Inconsistent Across UI
+
+**What goes wrong:** The requirement says "approved=green, rejected=red, pending=yellow" but existing UI elsewhere may use different conventions, causing visual inconsistency.
+
+**Why it happens:** No design system document specifying color semantics. Different components may use ad-hoc colors.
+
+**Prevention:**
+1. Define `STATUS_COLORS` constant:
+```tsx
+const STATUS_COLORS = {
+  approved: 'green',
+  rejected: 'red',
+  pending: 'gold', // Ant Design uses 'gold' not 'yellow'
+} as const;
+```
+2. Apply consistently to `Tag` or `Badge` components
+
+**Phase to address:** UI implementation phase.
+
+---
+
+### Pitfall 47: Menu Navigation Doesn't Include Full User List
+
+**What goes wrong:** The navigation menu at `MainLayout.tsx` has "用户审批" under Operations, but no entry point for the new full user list page.
+
+**Why it happens:** The current menu is hardcoded with specific routes. Adding a new page requires adding a menu item.
+
+**Prevention:**
+1. Add new menu item under Operations or as separate top-level item
+2. Or add tab/filter within existing PendingUsersPage
+
+**Current menu structure (MainLayout.tsx lines 42-48):**
+```tsx
+const operationsMenu = {
+  key: 'operations',
+  children: [
+    // ...
+    { key: '/operations/pending-users', label: '用户审批' },
+    // No full user list
+  ],
+};
+```
+
+**Phase to address:** Navigation/menu update phase.
+
+---
+
+## Phase-Specific Warnings (v1.4)
+
+| Phase Topic | Likely Pitfall | Mitigation |
+|-------------|---------------|------------|
+| Backend: Approval history endpoint | Missing endpoint (Pitfall 38) | Add `GET /users/:id/approval-history` before frontend starts |
+| Backend: Role list endpoint | Missing endpoint (Pitfall 40) | Add `GET /roles` endpoint or define static constants |
+| Frontend: New user list page | Breaks existing workflow (Pitfall 36) | Create separate component, don't modify PendingUsersPage |
+| Frontend: Role assignment modal | Race condition (Pitfall 37) | Pass full user object to modal |
+| Integration: Role assignment | Cache not invalidated (Pitfall 39) | Verify `AssignRoleWithCacheInvalidation` is called |
+| Integration: Permissions | Non-admin access (Pitfall 44) | Verify Casbin policy for `assign-role` endpoint |
+| UI: Navigation | No entry point (Pitfall 47) | Add menu item for full user list |
+
+---
+
+## Pitfall-to-Phase Mapping (User Management v1.4)
+
+| Pitfall | Prevention Phase | Verification |
+|---------|------------------|--------------|
+| Expanding pending page breaks workflow | Create new UsersPage component | Non-pending users show no action buttons |
+| Role modal race condition | Pass full user object | Rapid clicking doesn't assign wrong role |
+| Missing approval history API | Backend first | API returns history before UI starts |
+| Casbin cache not invalidated | Backend verification | Role change takes effect immediately |
+| Missing role list API | Backend or constants | Modal dropdown has all roles |
+| Pagination state collision | Query key differentiation | Switching views doesn't corrupt pagination |
+| Missing authorization | Casbin policy check | Non-admin gets 403 on assign-role |
+| Approval history performance | Pagination | Large history loads quickly with pagination |
+
+---
+
+## "Looks Done But Isn't" Checklist (v1.4)
+
+- [ ] **User list page:** Created as separate component, not repurposed PendingUsersPage
+- [ ] **Status badges:** Green/red/gold colors applied consistently
+- [ ] **Role assignment modal:** Full user object passed, not just ID
+- [ ] **Approval history endpoint:** `GET /users/:id/approval-history` returns paginated data
+- [ ] **Role list endpoint:** `GET /roles` exists or roles defined as constants
+- [ ] **Casbin policy:** `assign-role` endpoint restricted to admin role
+- [ ] **Cache invalidation:** Role change uses `AssignRoleWithCacheInvalidation`
+- [ ] **Loading states:** Buttons show loading during API calls
+- [ ] **Navigation:** Full user list accessible from menu
+
+---
+
+## Recovery Strategies (v1.4)
+
+| Pitfall | Recovery Cost | Recovery Steps |
+|---------|---------------|---------------|
+| Wrong user role assigned | MEDIUM | Re-assign correct role, audit log review |
+| Approval history not displaying | LOW | Add missing backend endpoint |
+| Non-admin accessed role assignment | HIGH | Audit who attempted, verify 403 returned |
+| Cache not invalidated | MEDIUM | Manual cache invalidation, force logout affected users |
+
+---
+
+## Sources
+
+- Codebase analysis: `models/user.go`, `models/user_approval.go`, `models/role.go`
+- Codebase analysis: `services/user_service.go`, `controllers/user_controller.go`
+- Codebase analysis: `frontend/src/pages/Operations/PendingUsersPage.tsx`
+- Codebase analysis: `frontend/src/hooks/usePendingUsers.ts`
+- Codebase analysis: `services/casbin_service.go`
+- LOW confidence: External web search unavailable, findings based on existing codebase patterns and general React/Golang best practices

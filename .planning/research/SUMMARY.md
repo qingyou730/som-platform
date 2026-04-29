@@ -1,20 +1,17 @@
 # Project Research Summary
 
-**Project:** SOM-Platform (Smart Operations Management Platform)
-**Domain:** Internal Ops Platform User Management
-**Milestone:** v1.3 用户管理与注册审批
-**Researched:** 2026-04-28
-**Confidence:** MEDIUM (based on existing codebase patterns and training knowledge; web verification blocked)
-
----
+**Project:** SOM-Platform v1.4 - User Management UI Improvements
+**Domain:** Admin Dashboard - User Management Module
+**Researched:** 2026-04-29
+**Confidence:** MEDIUM
 
 ## Executive Summary
 
-SOM-Platform v1.3 adds user registration approval workflow, admin user role management, 24-hour sessions, and system announcements to the existing platform. The research confirms this is a data model and business logic change requiring minimal new technology -- the existing JWT+Casbin+GORM stack already supports all requirements. The critical architectural decision is adding a `Status` field to the User model (`pending`/`approved`/`rejected`) instead of relying on boolean `IsActive`, and creating a new Announcement model for system-wide broadcasts.
+v1.4 adds four UI improvements to the existing user management module: full user list display (all statuses), color-coded status badges, role assignment dialog, and approval history view. The backend already has most capabilities (UserService with status filter, AssignRoleWithCacheInvalidation, UserApprovalRecord model), requiring only two new API endpoints. Frontend uses existing stack patterns (Ant Design v5 Table/Modal/Drawer, TanStack Query v5).
 
-Key risks identified: (1) JWT security architecture requires proper refresh token handling, not just extending JWT expiry to 24h; (2) Casbin policy cache must be invalidated on every role change; (3) registration must not issue JWT before approval. These security pitfalls are addressable in Phase 1 if caught early.
+The recommended approach prioritizes **backend API first**, as two critical endpoints are missing (GET /roles, GET /users/:id/approval-records). Frontend implementation then builds hooks, reusable components, and finally the page. The primary risk is expanding PendingUsersPage in place (Pitfall 36) — the solution is creating a separate UsersPage component rather than modifying the existing approval workflow page.
 
-**Recommended approach:** Extend existing User model with status enum, create Announcement model, add admin-only API endpoints, extend Casbin policies, and implement frontend admin UI. JWT 24h session is a configuration change only -- no code modifications needed if viper is properly bound.
+Key pitfalls to avoid: missing approval history API (Pitfall 38), missing role list API (Pitfall 40), role assignment modal race condition (Pitfall 37), and Casbin cache not invalidated after role change (Pitfall 39).
 
 ---
 
@@ -22,139 +19,147 @@ Key risks identified: (1) JWT security architecture requires proper refresh toke
 
 ### Recommended Stack
 
-**Summary from STACK.md:** No new backend libraries required for v1.3. The existing technology stack already covers all requirements through configuration changes and model extensions.
+v1.4 requires **minimal additions** to existing project stack. All UI requirements are met by Ant Design v5 components already in package.json.
 
 **Core technologies:**
-- **Gin v1.10.x + appleboy/gin-jwt/v2:** Existing JWT middleware with configurable `MaxRefresh` supports 24h session without code changes
-- **GORM v2:** Extend User model with status field, create Announcement model
-- **Casbin v2:** Add admin-only policies for approval and announcement endpoints
-- **Ant Design v5:** Existing frontend components (Table, Modal, Select, Tag) cover all UI needs
-- **MySQL 8.0:** Announcement storage, User status field
+- **Ant Design v5** — Status badges (Tag), role assignment (Modal+Form+Select), approval history (Drawer+Timeline) — already in project
+- **TanStack Query v5** — Data fetching with `useQuery`/`useMutation` patterns — already in project
+- **Gin v1.10.x** — New backend endpoints — already in project
+- **GORM v2** — Association preload for User+Role, UserApprovalRecord queries — already in project
 
-**Key configuration change:** `jwt.timeout: 1440` (24h) in config.yaml -- no code change required.
+**New endpoints required:**
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `/roles` | GET | List all roles for dropdown |
+| `/users/:id/approval-records` | GET | Get user's approval history |
+
+**New frontend hooks required:**
+- `useRoles()` — Fetch role list
+- `useUsers(status)` — Extended from usePendingUsers, supports status filter
+- `useApprovalHistory(userId)` — Fetch approval records
 
 ### Expected Features
 
-**Summary from FEATURES.md:** User management features are well-understood internal tool patterns with clear MVP scope.
-
 **Must have (table stakes):**
-- **Registration Approval Workflow:** New users register with `pending` status; admin approves before login
-- **Pending Registrations Queue:** Admin page listing pending users with Approve/Reject actions
-- **Admin User List View:** Enhanced user list with status filter, pagination, role display
-- **Role Assignment UI:** Simple dropdown/dialog to assign role to a user
-- **24-Hour Session Config:** Change JWT timeout to 24 hours via config
-- **Basic Announcements:** Create/list announcements; show banner on dashboard
+- Full user list with pagination and status filter tabs
+- Color-coded status badges (approved=green, rejected=red, pending=gold)
+- Role assignment dialog with role dropdown and confirmation
+- Approval history display via drawer showing action/actor/time/reason
 
 **Should have (competitive):**
-- **Registration Rejection Reason:** Add rejection reason field; show on login page
-- **Announcement Pinning:** Pin important announcements to top
-- **User Last Login Tracking:** Track and display last login time
+- Real-time status update via SSE — **defer to v2**
+- Batch role assignment — **defer to v2 (BULK-01)**
+- Role change audit log — **defer to v2**
 
 **Defer (v2+):**
-- Bulk Role Assignment
-- User Audit Trail (full)
-- Session Activity Log
-- Email Integration for notifications
+- LDAP sync integration (LDAP-01 pending)
+- Email notifications on approval/rejection
+- User deletion capability
+
+**MVP implementation priority:**
+1. Status Badges — simplest, highest visual impact, uses existing API
+2. Full User List — core requirement, uses existing filtered endpoint
+3. Role Assignment Dialog — requires GET /roles endpoint
+4. Approval History — requires GET /users/:id/approval-records endpoint
 
 ### Architecture Approach
 
-**Summary from ARCHITECTURE.md:** v1.3 integrates seamlessly with the existing stack by extending the User model, creating a new Announcement model, and adding role-based permission policies. The architecture follows the established project patterns: models -> services -> controllers -> routes -> middleware -> frontend.
+v1.4 extends the existing v1.3 user registration approval architecture. The `UserApprovalRecord` model exists and is created during approve/reject actions, but no query API exists. `UserService.List()` supports status filtering. `AssignRoleWithCacheInvalidation()` handles role assignment with Casbin cache invalidation.
 
 **Major components:**
-1. **models/user.go** -- Add `Status` field (`pending`/`approved`/`rejected`); deprecate `IsActive` usage
-2. **models/announcement.go** -- New model: title, content, author, priority, isActive, timestamps
-3. **services/auth_service.go** -- Modify: Register sets `Status: pending`; Login checks `Status == approved`
-4. **services/user_service.go** -- Extend: Add Approve(), Reject(), ListPending(), ListByStatus()
-5. **services/announcement_svc.go** -- New: Announcement CRUD + ListActive
-6. **middleware/casbin.go** -- Add admin-only policies for approval and announcement endpoints
-7. **frontend/pages/Admin/** -- New pages: UserManagement (approve/reject/assign role), Announcements (CRUD)
-
-**Build order:** Models (Phase 1) -> Services (Phase 2) -> Controllers/Routes (Phase 3) -> Middleware (Phase 4) -> Frontend (Phase 5)
+1. **Backend API Layer** — Two new endpoints (roles list, approval history) + existing user management endpoints
+2. **Service Layer** — `UserService`, `RoleService`, `CasbinService` (unchanged except new list methods)
+3. **Frontend Hooks** — `useUsers`, `useRoles`, `useApprovalHistory` following TanStack Query v5 patterns
+4. **UI Components** — `StatusBadge`, `RoleAssignmentModal`, `ApprovalHistoryDrawer` as reusable components
+5. **Page Component** — `UsersPage` (new, not repurposed PendingUsersPage)
 
 ### Critical Pitfalls
 
-**Top 5 from PITFALLS.md (v1.3 specific):**
+1. **Expanding PendingUsersPage breaks existing workflow (Pitfall 36)** — Clicking "Approve" on non-pending users causes API errors. **Prevention:** Create new `UsersPage.tsx` component, keep `PendingUsersPage.tsx` unchanged.
 
-1. **Pending Users Bypass Authorization (Pitfall 23):** Registration must NOT issue JWT before admin approval. Add `user_status` to JWT claims and check `user.Status == "active"` in auth middleware for all protected endpoints.
+2. **Role assignment modal race condition (Pitfall 37)** — Storing only `userId` in state causes wrong user data on rapid clicks. **Prevention:** Pass full user object `user={rowData}` to modal, not just ID.
 
-2. **Casbin Policy Cache Not Invalidated on Role Change (Pitfall 24):** After role assignment, call `e.InvalidateCache()` then `e.LoadPolicy()`. Wrap role assignment in a service function that always invalidates cache.
+3. **Approval history endpoint missing (Pitfall 38)** — Model exists but no query API. **Prevention:** Backend API first, frontend cannot build without this endpoint.
 
-3. **Long-Lived JWT Without Refresh Token (Pitfall 25):** 24h JWT without refresh is a security risk. Implement refresh token pattern: short-lived access token (15-30min) + refresh token in httpOnly cookie with Redis storage for revocation.
+4. **Casbin cache not invalidated after role assignment (Pitfall 39)** — User retains old permissions. **Prevention:** Verify `POST /users/assign-role` calls `AssignRoleWithCacheInvalidation()` (not plain `AssignRole`).
 
-4. **JWT Stored in localStorage XSS Risk (Pitfall 29):** Store JWT in httpOnly cookie (not localStorage). Use `Secure` and `SameSite` flags.
-
-5. **Race Condition in Multi-Admin Approval (Pitfall 27):** Use database transaction with `SELECT ... FOR UPDATE` for status changes. Check `status = 'pending'` before approving.
+5. **Missing role list API (Pitfall 40)** — Modal has no roles to display. **Prevention:** Add `GET /roles` endpoint before frontend modal work.
 
 ---
 
 ## Implications for Roadmap
 
-Based on research, suggested phase structure for v1.3:
+Based on research, suggested phase structure follows **backend-first** approach to avoid frontend blocking on missing APIs.
 
-### Phase 1: Auth Foundation & Data Models
-**Rationale:** Must establish User status field and auth middleware behavior before any feature work. Cannot parallelize -- data model precedes all other changes.
-
-**Delivers:**
-- User model with `Status` field (`pending`/`approved`/`rejected`)
-- Announcement model with title, content, author, priority, isActive
-- Database migration
-- JWT 24h configuration
-- Auth middleware checking `user.Status == "active"` on all protected endpoints
-- Casbin cache invalidation on role change
-
-**Addresses:** Pitfalls 23, 24, 25, 29
-
-**Avoids:** Registration issuing JWT before approval
-
----
-
-### Phase 2: Backend Services & User Management API
-**Rationale:** After data models are stable, implement business logic and admin API endpoints.
+### Phase 1: Backend API Extension
+**Rationale:** Frontend cannot start without two critical endpoints (GET /roles, GET /users/:id/approval-records). Building backend first enables parallel frontend development.
 
 **Delivers:**
-- AuthService: Register sets pending, Login checks approved status
-- UserService: Approve(), Reject(), ListPending(), ListByStatus()
-- AnnouncementService: Full CRUD + ListActive
-- Admin-only API endpoints with proper authorization
-- IDOR prevention (validate target user vs current user)
-- Transactional status changes with race condition protection
-- Audit logging for all user mutations
+- `GET /roles` endpoint returning `[{ id, name, description }]`
+- `GET /users/:id/approval-records` endpoint returning paginated approval history with admin name JOIN
 
-**Uses:** Stack elements from Phase 1
-**Implements:** Pitfall 27 (race condition), Pitfall 26 (IDOR), Pitfall 31 (audit log)
+**Avoids:** Pitfall 38 (missing approval history API), Pitfall 40 (missing role list API)
 
----
-
-### Phase 3: Frontend Integration
-**Rationale:** Frontend depends on stable API contracts from Phase 2.
+### Phase 2: Frontend Hooks
+**Rationale:** Hooks are the bridge between API and components. Need these ready before UI component development.
 
 **Delivers:**
-- Admin UserManagement page (pending queue, approve/reject, role assignment)
-- Admin Announcements page (create/view/edit/delete)
-- Login page showing "pending approval" or "rejected" status
-- Announcement banner on dashboard
-- Pending count badge in admin navigation
+- `useRoles()` hook with `staleTime: Infinity` cache strategy
+- `useUsers(status)` extending usePendingUsers with status filter
+- `useApprovalHistory(userId)` hook
+- `useAssignRole()` mutation with query invalidation
 
-**Avoids:** Pitfall 33 (no notification), Pitfall 34 (rejection without reason), Pitfall 35 (pending not visible)
+**Avoids:** Pitfall 41 (pagination state collision by using distinct query keys)
 
----
+### Phase 3: UI Components
+**Rationale:** Reusable components can be developed in parallel and tested independently.
+
+**Delivers:**
+- `StatusBadge.tsx` — color-coded status tag (green/red/gold)
+- `RoleAssignmentModal.tsx` — modal with Select, loading state, passes full user object
+- `ApprovalHistoryDrawer.tsx` — Timeline-based history display
+
+**Avoids:** Pitfall 37 (race condition by passing full user object), Pitfall 43 (no loading state by connecting `isPending` to button loading)
+
+### Phase 4: User List Page
+**Rationale:** Main page that integrates all components. Must be new component, not modified PendingUsersPage.
+
+**Delivers:**
+- `UsersPage.tsx` — Table with columns: Email, Username, Role, Status (badge), CreatedAt, Actions
+- Status filter tabs: All / Pending / Approved / Rejected
+- Expandable row or Drawer for approval history
+- "Authorize Role" button in actions column
+
+**Avoids:** Pitfall 36 (existing approval workflow preserved)
+
+### Phase 5: Routes and Menu Integration
+**Rationale:** Final integration to make the feature accessible.
+
+**Delivers:**
+- `App.tsx` route configuration for `/operations/users`
+- `MainLayout.tsx` menu item addition
+- Verify Casbin policy for `assign-role` endpoint is admin-only
+
+**Avoids:** Pitfall 44 (missing authorization check), Pitfall 47 (no menu entry)
 
 ### Phase Ordering Rationale
 
-1. **Auth Foundation first:** Security pitfalls (23, 24, 25, 29) must be resolved in foundational layer, not retrofitted
-2. **Data models before services:** Model changes drive service interface design
-3. **Backend before frontend:** API contracts must be stable before frontend integration
-4. **Middleware last on backend:** Casbin policies can be added once all routes are defined
+- **Backend first:** Frontend development blocked by missing APIs. Two endpoints must exist before UI work starts.
+- **Hooks second:** Clean API contract needed before component development. Hooks also enable parallel frontend/backend development.
+- **Components third:** Reusable, testable in isolation. Can mock API calls.
+- **Page fourth:** Integration of components. Can use mocked hooks initially.
+- **Routes last:** Feature complete, just need entry point.
 
 ### Research Flags
 
 Phases likely needing deeper research during planning:
-- **Phase 1:** JWT refresh token architecture -- current 24h JWT approach is risky; need to decide between simple 24h JWT vs proper refresh token pattern
-- **Phase 3:** Frontend notification strategy -- email integration deferred but login page status display needs clarity
+- **Phase 1 (Backend):** Standard CRUD patterns, but verify Casbin policy for new endpoints
 
 Phases with standard patterns (skip research-phase):
-- **Phase 2:** User management API -- well-documented, follows existing project patterns
-- **Announcement CRUD:** Standard REST patterns already established in project
+- **Phase 2 (Hooks):** TanStack Query patterns well-established in project
+- **Phase 3 (Components):** Ant Design patterns documented and verified
+- **Phase 4 (Page):** Table + filter tabs pattern exists in codebase
+- **Phase 5 (Routes):** Simple routing, no research needed
 
 ---
 
@@ -162,44 +167,40 @@ Phases with standard patterns (skip research-phase):
 
 | Area | Confidence | Notes |
 |------|------------|-------|
-| Stack | MEDIUM | Based on existing project patterns; no new libraries needed; web verification blocked |
-| Features | MEDIUM | Feature set is standard internal tool patterns; competitive analysis based on training knowledge |
-| Architecture | HIGH | Verified against existing codebase patterns; build order logical |
-| Pitfalls | MEDIUM | Identified from auth security best practices; some patterns require validation in implementation |
+| Stack | HIGH | All requirements met by existing stack; no new libraries |
+| Features | MEDIUM | Based on established Ant Design patterns + codebase analysis; web verification unavailable at research time |
+| Architecture | HIGH | Verified against existing codebase patterns; UserService and models already exist |
+| Pitfalls | MEDIUM | Based on codebase analysis and general best practices; web search unavailable |
 
 **Overall confidence:** MEDIUM
 
 ### Gaps to Address
 
-1. **JWT Security Architecture Decision:** Current research recommends refresh token pattern but v1.3 scope may only extend JWT expiry. Need decision: implement proper refresh token now or accept 24h JWT risk with mitigation?
-
-2. **Email Notification:** Not in v1.3 scope but user notification on approval/rejection affects UX. Need clarification: show status on login only, or implement basic email?
-
-3. **Rejection Reason Storage:** API accepts rejection reason but no storage mechanism. Future: add `rejection_reason` field to User model.
-
-4. **Audit Trail:** All user mutations should be logged for compliance. Currently deferred to v1.3.x but affects Phase 2 implementation decisions.
+- **Approval history pagination:** Not specified if pagination required. User lifecycle has limited approvals; consider showing last 10 by default.
+- **Notification system:** Approval/rejection email notifications not in v1.4 scope but will be needed for complete UX.
+- **Menu entry point:** Navigation structure needs clarification — separate "User Management" menu item or tab within existing "Pending Users"?
 
 ---
 
 ## Sources
 
 ### Primary (HIGH confidence)
-- Existing `models/user.go` -- User model structure verified in codebase
-- Existing `services/auth_service.go` -- Auth service pattern verified
-- Existing `middleware/jwt.go` -- JWT middleware with configurable timeout verified
-- Existing `middleware/casbin.go` -- RBAC policy pattern verified
+- `models/user_approval.go` — UserApprovalRecord data model
+- `models/user.go` — User and UserStatus enum
+- `services/user_service.go` — List(), AssignRoleWithCacheInvalidation() methods
+- `routes/user.go` — Existing endpoint patterns
+- `frontend/src/pages/Operations/PendingUsersPage.tsx` — Existing UI patterns
+- `frontend/src/hooks/usePendingUsers.ts` — Existing hook patterns
 
 ### Secondary (MEDIUM confidence)
-- STACK.md -- Technology recommendations based on existing project dependencies
-- FEATURES.md -- Feature landscape based on internal tool best practices
-- ARCHITECTURE.md -- Component design based on existing project conventions
-- PITFALLS.md -- Pitfalls identified from auth security literature (OWASP, JWT best practices)
+- Ant Design v5 documentation — Table, Modal, Drawer, Tag, Timeline component APIs
+- TanStack Query v5 documentation — useQuery, useMutation patterns
+- Existing project patterns verified via codebase analysis
 
 ### Tertiary (LOW confidence)
-- Competitor feature analysis -- Based on training knowledge, not verified against actual products
-- Email notification patterns -- Deferred feature, not implemented in current scope
+- External web search unavailable; findings based on established patterns and codebase analysis
 
 ---
 
-*Research completed: 2026-04-28*
+*Research completed: 2026-04-29*
 *Ready for roadmap: yes*
