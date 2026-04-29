@@ -12,9 +12,9 @@
 
 ## Current State
 
-**v1.4 用户管理 UI 改进 — 2/3 phases shipped**
+**v1.4 用户管理 UI 改进 — SHIPPED 2026-04-29**
 
-Phase 15 (Backend API) + Phase 16 (Frontend Hooks & Components) complete. Phase 17 (User List Page) pending.
+Phase 15 (Backend API) + Phase 16 (Frontend Hooks & Components) + Phase 17 (User List Page) complete.
 
 **v1.3 用户管理与注册审批 — SHIPPED 2026-04-29**
 
@@ -263,7 +263,7 @@ This document evolves at phase transitions and milestone boundaries.
 
 ---
 
-### v1.4 用户管理 UI 改进 (In Progress)
+### v1.4 用户管理 UI 改进 (Milestone Completed)
 
 **Goal:** 完善用户管理界面，增加角色授权功能和审批历史保留
 
@@ -280,12 +280,13 @@ This document evolves at phase transitions and milestone boundaries.
 - RoleAssignmentModal: 角色授权弹窗（Form+Select）
 - ApprovalHistoryDrawer: 审批历史抽屉（Timeline+Empty）
 
-**Target features (Phase 17):**
-- 用户列表菜单栏展示所有用户（而非仅待审批）
-- 每个用户有"授权角色"按钮，点击打开角色授权弹窗
-- 审批通过/拒绝后保留记录，仅状态变更
-- 显示状态标签（approved=绿色，rejected=红色，pending=黄色）
-- 显示审批时间、审批人信息
+**Phase 17: User List Page & Routes — SHIPPED**
+- UsersPage: 完整用户列表页面，Tabs 筛选 (全部/待审批/已通过/已拒绝)，Table 分页，UserStatusBadge 状态标签
+- RoleAssignmentModal: 授权角色弹窗集成，点击"授权角色"按钮打开
+- ApprovalHistoryDrawer: 审批历史抽屉集成，点击"审批历史"按钮打开
+- PendingUsersPage: 重定向到 /operations/users
+- 路由注册: /operations/users → UsersPage
+- 导航菜单: "用户管理" (/operations/users) + "用户审批" (/operations/pending-users)
 
 **Key decisions:**
 - 用户列表从 PendingUsersPage 扩展为完整用户列表
@@ -293,4 +294,4 @@ This document evolves at phase transitions and milestone boundaries.
 - 角色授权通过弹窗选择角色
 
 ---
-*Last updated: 2026-04-29 — Phase 16 shipped, v1.4 2/3 phases complete*
+*Last updated: 2026-04-29 — Phase 17 shipped, v1.4 milestone complete*
