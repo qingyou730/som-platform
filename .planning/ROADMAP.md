@@ -292,7 +292,7 @@ Plans:
 | 13.1 Announcement Frontend | v1.3 | 2/2 | Complete | 2026-04-29 |
 | 14. Announcement UI & Ops Menu | v1.3 | 2/2 | Complete | 2026-04-29 |
 | 15. Backend API Extension | v1.4 | 1/1 | Complete | 2026-04-29 |
-| 16. Frontend Hooks & Components | v1.4 | 3/3 | Complete   | 2026-04-29 |
+| 16. Frontend Hooks & Components | v1.4 | 3/3 | Complete    | 2026-04-29 |
 | 17. User List Page & Routes | v1.4 | 0/TBD | Not started | - |
 
 ---

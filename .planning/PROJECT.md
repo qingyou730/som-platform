@@ -12,6 +12,10 @@
 
 ## Current State
 
+**v1.4 用户管理 UI 改进 — 2/3 phases shipped**
+
+Phase 15 (Backend API) + Phase 16 (Frontend Hooks & Components) complete. Phase 17 (User List Page) pending.
+
 **v1.3 用户管理与注册审批 — SHIPPED 2026-04-29**
 
 All requirements implemented: user registration approval, 24h JWT, refresh token rotation, admin role assignment, announcement system with dashboard banner and admin CRUD, pending users frontend (USER-02/USER-03 前后端完整实现).
@@ -23,6 +27,15 @@ All requirements implemented: user registration approval, 24h JWT, refresh token
 **Phase 15: Backend API Extension — SHIPPED 2026-04-29**
 - GET /roles 角色列表 API（支持 isActive 过滤）
 - GET /users/:id/approval-records 审批历史查询 API（带管理员预加载和授权控制）
+
+**Phase 16: Frontend Hooks & Components — SHIPPED 2026-04-29**
+- useRoles: 角色查询 hook，staleTime=Infinity
+- useApprovalHistory: 审批历史查询 hook，staleTime=30s
+- useUsers: 用户列表查询 hook，staleTime=1min
+- useAssignRole: 角色分配 mutation，invalidate ['users', 'pending-users']
+- UserStatusBadge: 状态标签组件（黄/绿/红）
+- RoleAssignmentModal: 角色授权弹窗（Form+Select）
+- ApprovalHistoryDrawer: 审批历史抽屉（Timeline+Empty）
 
 **Target features:**
 - 用户列表菜单栏展示所有用户（而非仅待审批）
@@ -250,11 +263,24 @@ This document evolves at phase transitions and milestone boundaries.
 
 ---
 
-### v1.4 用户管理 UI 改进 (Planning)
+### v1.4 用户管理 UI 改进 (In Progress)
 
 **Goal:** 完善用户管理界面，增加角色授权功能和审批历史保留
 
-**Target features:**
+**Phase 15: Backend API Extension — SHIPPED**
+- GET /roles 角色列表 API（支持 isActive 过滤）
+- GET /users/:id/approval-records 审批历史查询 API（带管理员预加载和授权控制）
+
+**Phase 16: Frontend Hooks & Components — SHIPPED**
+- useRoles: 角色查询 hook，staleTime=Infinity
+- useApprovalHistory: 审批历史查询 hook，staleTime=30s
+- useUsers: 用户列表查询 hook，staleTime=1min
+- useAssignRole: 角色分配 mutation，invalidate ['users', 'pending-users']
+- UserStatusBadge: 状态标签组件（黄/绿/红）
+- RoleAssignmentModal: 角色授权弹窗（Form+Select）
+- ApprovalHistoryDrawer: 审批历史抽屉（Timeline+Empty）
+
+**Target features (Phase 17):**
 - 用户列表菜单栏展示所有用户（而非仅待审批）
 - 每个用户有"授权角色"按钮，点击打开角色授权弹窗
 - 审批通过/拒绝后保留记录，仅状态变更
@@ -267,4 +293,4 @@ This document evolves at phase transitions and milestone boundaries.
 - 角色授权通过弹窗选择角色
 
 ---
-*Last updated: 2026-04-29 — v1.4 started (用户管理 UI 改进)*
+*Last updated: 2026-04-29 — Phase 16 shipped, v1.4 2/3 phases complete*
