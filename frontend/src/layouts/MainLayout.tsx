@@ -43,6 +43,7 @@ export default function MainLayout() {
             { key: '/operations/hosts', label: '主机管理' },
             { key: '/operations/scripts', label: '脚本管理' },
             { key: '/operations/executions', label: '执行历史' },
+            { key: '/operations/users', label: '用户管理' },
             { key: '/operations/pending-users', label: '用户审批' },
             { key: '/announcements', label: '系统公告' },
           ],
@@ -68,7 +69,26 @@ export default function MainLayout() {
             { key: '/kubernetes/hpa', label: '弹性伸缩' },
           ],
         };
-        setMenuItems([...items, kubernetesMenu, operationsMenu]);
+        // Deduplicate: filter out any API items whose keys match hardcoded children
+        const hardcodedKeys = new Set([
+          '/operations/credentials',
+          '/operations/hosts',
+          '/operations/scripts',
+          '/operations/executions',
+          '/operations/users',
+          '/operations/pending-users',
+          '/announcements',
+          '/kubernetes',
+          '/kubernetes/overview',
+          '/kubernetes/namespaces/:namespace/pods',
+          '/kubernetes/namespaces/:namespace/deployments',
+          '/kubernetes/namespaces/:namespace/services',
+          '/kubernetes/namespaces/:namespace/configmaps',
+          '/kubernetes/namespaces/:namespace/secrets',
+          '/kubernetes/hpa',
+        ]);
+        const filteredItems = items.filter(item => !hardcodedKeys.has(item.key));
+        setMenuItems([...filteredItems, kubernetesMenu, operationsMenu]);
       })
       .catch(() => {
         setMenuItems([
@@ -120,6 +140,8 @@ export default function MainLayout() {
               { key: '/operations/hosts', label: '主机管理' },
               { key: '/operations/scripts', label: '脚本管理' },
               { key: '/operations/executions', label: '执行历史' },
+              { key: '/operations/users', label: '用户管理' },
+              { key: '/operations/pending-users', label: '用户审批' },
               { key: '/announcements', label: '系统公告' },
             ],
           },
