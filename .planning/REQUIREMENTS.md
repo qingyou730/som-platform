@@ -57,17 +57,17 @@
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| USER-LIST-01 | Phase 1 | Pending |
-| USER-LIST-02 | Phase 1 | Pending |
-| USER-STATUS-01 | Phase 1 | Pending |
-| ROLE-ASSIGN-01 | Phase 1 | Pending |
-| ROLE-ASSIGN-02 | Phase 1 | Pending |
-| APPROVAL-HIST-01 | Phase 1 | Pending |
-| APPROVAL-HIST-02 | Phase 1 | Pending |
+| USER-LIST-01 | Phase 17 | Pending |
+| USER-LIST-02 | Phase 17 | Pending |
+| USER-STATUS-01 | Phase 16 | Pending |
+| ROLE-ASSIGN-01 | Phase 16 | Pending |
+| ROLE-ASSIGN-02 | Phase 15, 16 | Pending |
+| APPROVAL-HIST-01 | Phase 15, 16 | Pending |
+| APPROVAL-HIST-02 | Phase 17 | Pending |
 
 **Coverage:**
 - v1 requirements: 7 total
-- Mapped to phases: 0 (roadmap TBD)
+- Mapped to phases: 7/7 ✓
 - Unmapped: 0 ✓
 
 ---
