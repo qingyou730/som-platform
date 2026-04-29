@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v1.3
 milestone_name: 用户管理与注册审批
-status: in_progress
-last_updated: "2026-04-28"
+status: complete
+last_updated: "2026-04-29"
 progress:
-  total_phases: 3
-  completed_phases: 0
-  total_plans: 2
-  completed_plans: 0
+  total_phases: 14
+  completed_phases: 14
+  total_plans: 52
+  completed_plans: 52
 ---
 
 # Roadmap: SOM-Platform
@@ -200,12 +200,13 @@ Plans:
 </details>
 
 <details>
-<summary>v1.3 用户管理与注册审批 (Phases 11-13) - SHIPPED 2026-04-28</summary>
+<summary>v1.3 用户管理与注册审批 (Phases 11-13 + 12.1) - SHIPPED 2026-04-29</summary>
 
 **Milestone Goal:** 实现用户注册审批流程、延长会话时长、完善管理员后台
 
 - [x] **Phase 11: Auth Foundation & Data Models** — User status field, refresh token机制, 会话安全 (completed 2026-04-28)
 - [x] **Phase 12: User Management Backend** — 注册审批工作流, 角色分配API (completed 2026-04-28)
+- [x] **Phase 12.1: User Management Frontend (DECIMAL)** — PendingUsersPage + usePendingUsers hook (completed 2026-04-29)
 - [x] **Phase 13: Announcement & Frontend Integration** — 公告CRUD, 管理后台, Dashboard展示 (completed 2026-04-28)
 
 **Archive:** `.planning/milestones/v1.3-ROADMAP.md`
@@ -227,10 +228,11 @@ Plans:
 | 9. HPA Management | v1.2 | 3/3 | Complete | 2026-04-27 |
 | 10. Frontend Integration | v1.2 | 4/4 | Complete | 2026-04-28 |
 | 11. Auth Foundation | v1.3 | 4/4 | Complete | 2026-04-28 |
-| 12. User Management Backend | v1.3 | 3/3 | Complete    | 2026-04-28 |
-| 13. Announcement & Frontend | v1.3 | 4/4 | Complete    | 2026-04-28 |
+| 12. User Management Backend | v1.3 | 3/3 | Complete | 2026-04-28 |
+| 12.1 User Management Frontend | v1.3 | 1/1 | Complete | 2026-04-29 |
+| 13. Announcement & Frontend | v1.3 | 4/4 | Complete | 2026-04-28 |
 
 ---
 
 *Created: 2026-04-22*
-*Last updated: 2026-04-28 - Phase 11 UAT completed, 11-03/11-04 fix plans added and completed, 12-03 gap closure plan added*
+*Last updated: 2026-04-29 - v1.3 milestone shipped*
