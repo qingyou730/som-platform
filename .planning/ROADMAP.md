@@ -267,7 +267,10 @@ Plans:
   6. 用户点击"授权角色"可以修改用户角色并提交
   7. 用户可以查看任意用户的审批历史记录（操作类型、管理员、时间、原因）
   8. 审批记录在状态变更后保留，不被删除
-**Plans**: TBD
+**Plans**: 1 plan (17-01)
+
+Plans:
+- [ ] 17-01-PLAN.md — User list page (UsersPage.tsx) with Tabs + Table, PendingUsersPage redirect, route registration, menu update
 
 **UI hint**: yes
 
@@ -293,9 +296,9 @@ Plans:
 | 14. Announcement UI & Ops Menu | v1.3 | 2/2 | Complete | 2026-04-29 |
 | 15. Backend API Extension | v1.4 | 1/1 | Complete | 2026-04-29 |
 | 16. Frontend Hooks & Components | v1.4 | 3/3 | Complete    | 2026-04-29 |
-| 17. User List Page & Routes | v1.4 | 0/TBD | Not started | - |
+| 17. User List Page & Routes | v1.4 | 1/1 | Not started | - |
 
 ---
 
 *Created: 2026-04-22*
-*Last updated: 2026-04-29 - Phase 16 plans created*
+*Last updated: 2026-04-29 - Phase 17 plan created*
