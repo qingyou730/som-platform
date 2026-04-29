@@ -6,6 +6,7 @@ import (
 	"som-platform/pkg/response"
 	"som-platform/services"
 
+	jwt "github.com/appleboy/gin-jwt/v2"
 	"github.com/gin-gonic/gin"
 )
 
@@ -120,4 +121,40 @@ func (ctrl *UserController) RejectUser(c *gin.Context) {
 		return
 	}
 	response.Success(c, nil)
+}
+
+// ListRoles handles GET /roles
+// D-17: Returns all roles, supports ?isActive=true filter
+func (ctrl *UserController) ListRoles(c *gin.Context) {
+	isActive := c.Query("isActive")
+	roles, err := ctrl.svc.ListRoles(isActive)
+	if err != nil {
+		response.Error(c, 500, err.Error())
+		return
+	}
+	response.Success(c, roles)
+}
+
+// GetApprovalHistory handles GET /users/:id/approval-records
+// D-18: Response includes admin preloaded info
+// D-19: Regular users can only view their own records, admins can view any
+func (ctrl *UserController) GetApprovalHistory(c *gin.Context) {
+	targetUserID, _ := strconv.ParseUint(c.Param("id"), 10, 64)
+	currentUserID := c.MustGet("userId").(uint)
+
+	claims := jwt.ExtractClaims(c)
+	role, _ := claims["role"].(string)
+
+	// D-19: Authorization check - regular users can only view their own records
+	if role != "admin" && currentUserID != uint(targetUserID) {
+		response.Error(c, 403, "permission denied")
+		return
+	}
+
+	records, err := ctrl.svc.GetApprovalHistory(uint(targetUserID))
+	if err != nil {
+		response.Error(c, 500, err.Error())
+		return
+	}
+	response.Success(c, records)
 }

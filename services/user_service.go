@@ -114,3 +114,24 @@ func (s *UserService) RejectUser(userID, adminID uint, reason string) error {
 		return tx.Create(record).Error
 	})
 }
+
+// ListRoles returns all roles with optional isActive filtering
+// D-17: GET /roles supports isActive filtering parameter
+func (s *UserService) ListRoles(isActive string) ([]models.Role, error) {
+	var roles []models.Role
+	query := s.db.Model(&models.Role{})
+	if isActive == "true" {
+		query = query.Where("deleted_at IS NULL")
+	}
+	query.Find(&roles)
+	return roles, nil
+}
+
+// GetApprovalHistory returns approval records for a user with admin preloaded
+// D-18: Response includes admin preloaded info {id, username}
+// D-19: Authorization handled in controller (regular users see own records only)
+func (s *UserService) GetApprovalHistory(userID uint) ([]models.UserApprovalRecord, error) {
+	var records []models.UserApprovalRecord
+	err := s.db.Preload("Admin").Where("user_id = ?", userID).Order("created_at DESC").Find(&records).Error
+	return records, err
+}

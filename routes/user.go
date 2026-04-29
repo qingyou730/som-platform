@@ -19,6 +19,8 @@ func RegisterUserRoutes(rg *gin.RouterGroup, ctrl *controllers.UserController, j
 		users.PUT("/:id", ctrl.Update)
 		users.DELETE("/:id", ctrl.Delete)
 		users.POST("/assign-role", ctrl.AssignRole) // D-15: Now uses AssignRoleWithCacheInvalidation
+		users.GET("/roles", ctrl.ListRoles)        // D-17: role list with isActive filter
+		users.GET("/:id/approval-records", ctrl.GetApprovalHistory) // D-18, D-19: approval history with admin preload and authz
 	}
 
 	// Pending users routes - admin only (D-12)
