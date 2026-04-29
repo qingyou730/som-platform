@@ -21,7 +21,7 @@ progress:
 - [x] **v1.0 MVP** — Phases 1-2 (shipped 2026-04-22)
 - [x] **v1.1 自动化运维触发** — Phases 3-6 (shipped 2026-04-27)
 - [x] **v1.2 K8s 集群管理** — Phases 7-10 (shipped 2026-04-28)
-- [ ] **v1.3 用户管理与注册审批** — Phases 11-13 (planning)
+- [x] **v1.3 用户管理与注册审批** — Phases 11-13 (shipped 2026-04-28)
 
 ## Phases
 
@@ -199,7 +199,8 @@ Plans:
 
 </details>
 
-### v1.3 用户管理与注册审批 (In Planning)
+<details>
+<summary>v1.3 用户管理与注册审批 (Phases 11-13) - SHIPPED 2026-04-28</summary>
 
 **Milestone Goal:** 实现用户注册审批流程、延长会话时长、完善管理员后台
 
@@ -207,66 +208,9 @@ Plans:
 - [x] **Phase 12: User Management Backend** — 注册审批工作流, 角色分配API (completed 2026-04-28)
 - [x] **Phase 13: Announcement & Frontend Integration** — 公告CRUD, 管理后台, Dashboard展示 (completed 2026-04-28)
 
-#### Phase 11: Auth Foundation & Data Models
-**Goal**: 建立用户状态机制和完善的会话安全体系
-**Depends on**: Nothing (first phase of milestone)
-**Requirements**: AUTH-01, AUTH-02, AUTH-03, SESSION-01, SESSION-02, SESSION-03
-**Success Criteria** (what must be TRUE):
-  1. 用户注册后 `Status == "pending"`，无法登录直到管理员审批
-  2. JWT 访问令牌有效期为 24 小时
-  3. Refresh Token 机制正常工作：短期 access token + Redis 存储 refresh token 支持撤销
-  4. Refresh Token 存入 httpOnly cookie，带 Secure + SameSite 属性
-  5. 角色变更时 Casbin 策略缓存主动失效
-  6. 管理员可强制用户下线（撤销其 refresh token）
+**Archive:** `.planning/milestones/v1.3-ROADMAP.md`
 
-**Plans**: 4 plans
-
-Plans:
-- [x] 11-01-PLAN.md — Data models foundation (User Status, UserApprovalRecord, RefreshTokenService, Casbin InvalidateCache)
-- [x] 11-02-PLAN.md — Auth flow wiring (JWT 24h config, Login Status check, Refresh Token httpOnly cookie, Logout revocation, role change cache invalidation)
-- [x] 11-03-PLAN.md — Database migration gap fix (ALTER TABLE users ADD status, UserApprovalRecord AutoMigrate)
-- [x] 11-04-PLAN.md — Refresh token rotation fix (Revoke old + Generate new + setRefreshTokenCookie)
-
-**UI hint**: no
-
-#### Phase 12: User Management Backend
-**Goal**: 实现用户注册审批工作流和管理员角色分配API
-**Depends on**: Phase 11
-**Requirements**: USER-01, USER-02, USER-03, USER-04, USER-05
-**Success Criteria** (what must be TRUE):
-  1. 用户可以提交注册申请（用户名、密码、邮箱），提交后状态为 pending
-  2. 管理员可以查看待审批用户列表，支持分页
-  3. 管理员可以审批（通过/拒绝）注册申请，拒绝时可填写原因
-  4. 管理员可以查看所有已注册用户列表，支持按状态筛选（pending/approved/rejected）
-  5. 管理员可以为用户分配/变更角色（admin/operator/viewer）
-
-**Plans**: 3 plans
-
-Plans:
-- [x] 12-01-PLAN.md — User management service layer (AuthService.Register bug fix, UserService extensions, ListPendingUsers/ApproveUser/RejectUser)
-- [x] 12-02-PLAN.md — User management controller + routes (List with status filter, pending-users endpoints, AssignRole bug fix, Casbin policies)
-- [x] 12-03-PLAN.md — GAP: Fix admin user role assignment (admin@som.com has viewer role instead of admin)
-
-**UI hint**: no
-
-#### Phase 13: Announcement & Frontend Integration
-**Goal**: 公告系统完整功能和前端集成
-**Depends on**: Phase 12 (requires admin APIs stable)
-**Requirements**: ANNOUNCEMENT-01, ANNOUNCEMENT-02, ANNOUNCEMENT-03
-**Success Criteria** (what must be TRUE):
-  1. 管理员可以创建系统公告（标题、内容、优先级：normal/high/urgent）
-  2. 管理员可以查看、编辑、删除已发布的公告
-  3. 所有登录用户可以在 dashboard 看到公告横幅，按优先级排序
-
-**Plans**: 4 plans (WAVE1-2)
-
-Plans:
-- [x] 13-01-PLAN.md — Backend Models + Service (Announcement model, UserAnnouncementRead model, AnnouncementService with CRUD + GetActiveForUser + MarkAsRead)
-- [x] 13-02-PLAN.md — Backend Controller + Routes (AnnouncementController, announcement_routes.go, router.go wiring)
-- [x] 13-03-PLAN.md — Frontend Dashboard Banner (API client, hooks, AnnouncementBanner component, DashboardPage integration)
-- [x] 13-04-PLAN.md — Frontend Admin Management Page (Announcements/index.tsx, AnnouncementModal.tsx, App.tsx routes, MainLayout sidebar)
-
-**UI hint**: yes
+</details>
 
 ## Progress
 

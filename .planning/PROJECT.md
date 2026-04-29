@@ -10,22 +10,39 @@
 
 ---
 
-## Current Milestone: v1.3 用户管理与注册审批
+## Current State
 
-**Goal:** 实现用户注册审批流程、延长会话时长、完善管理员后台
+**v1.3 用户管理与注册审批 — SHIPPED 2026-04-28**
 
-**Target features:**
-- 注册审批：新用户注册→待审批状态→管理员审核→通过后方可登录
-- 站内消息：系统公告发布与展示，支持 admin/管理员操作
-- 会话延长：JWT 会话有效期延长至 24 小时
-- 角色分配后台：管理员可查看用户列表、分配/变更用户角色
+All requirements implemented: user registration approval, 24h JWT, refresh token rotation, admin role assignment, announcement system with dashboard banner and admin CRUD.
 
-### Active (Next Milestone)
+**Next Milestone Goals:** 待规划
 
-- [x] v1.3 用户管理与注册审批 — Phase 13 complete (2026-04-28)
-  - Phase 11: auth-foundation-data-models — UserStatus/Approval/RefreshToken/Casbin cache invalidation ✅
-  - Phase 12: user-management-backend — user listing, role assignment ✅
-  - Phase 13: announcement-frontend-integration — announcement banner, admin CRUD, sidebar menu ✅
+See: `.planning/milestones/v1.3-ROADMAP.md` (archived roadmap)
+
+<details>
+<summary>v1.2 K8s 集群管理 — SHIPPED 2026-04-28</summary>
+
+- v1.2 achievement: K8s cluster management with WorkloadService, HPA management, SSE log streaming
+- 详见 `.planning/milestones/v1.2-ROADMAP.md`
+
+</details>
+
+<details>
+<summary>v1.1 自动化运维触发 — SHIPPED 2026-04-27</summary>
+
+- v1.1 achievement: SSH credential management, script hosting, execution engine with WebSocket real-time logs
+- 详见 `.planning/milestones/v1.1-ROADMAP.md`
+
+</details>
+
+<details>
+<summary>v1.0 MVP — SHIPPED 2026-04-22</summary>
+
+- v1.0 achievement: Auth/JWT/Casbin, monitoring/alerts, asset management, K8s deployment
+- 详见 `.planning/milestones/v1.0-ROADMAP.md`
+
+</details>
 
 ### Out of Scope
 
@@ -65,8 +82,13 @@
 | SSE日志流 | Server-Sent Events单向推送 | ✅ v1.2 Phase 8 |
 | 统一 WorkloadService | 所有K8s资源在一个Service中 | ✅ v1.2 Phase 8 |
 
-## Tech Debt (v1.1)
+## Tech Debt
 
+**v1.3:**
+- Announcement admin routes missing from Casbin policies (inline middleware only)
+- useAnnouncementsAdmin.ts unused import (TS6133, minor)
+
+**v1.1:**
 - Circuit breaker 存在但未集成到API路由
 - Grafana URL 硬编码，应动态获取
 - SSE token 使用 query parameter（生产环境建议 cookie）
@@ -184,4 +206,33 @@ This document evolves at phase transitions and milestone boundaries.
 - LDAP 认证实现（v2）
 
 ---
-*Last updated: 2026-04-28 — v1.3 用户管理与注册审批 Phase 13 complete (announcement-frontend-integration)*
+
+### v1.3 用户管理与注册审批 Milestone Completed (2026-04-28)
+
+**Milestone:** v1.3 用户管理与注册审批 — SHIPPED
+**Duration:** 2026-04-28
+**Phases:** 3 (Auth Foundation, User Management Backend, Announcement Frontend)
+**Plans:** 11 (all completed)
+**Requirements:** 14 total, 14 satisfied
+
+**Milestone Review:**
+1. ✅ All sections reviewed — What This Is, Core Value, Tech Stack all still valid
+2. ✅ Core Value confirmed — 用户注册审批流程和公告系统完善了平台治理能力
+3. ✅ Out of Scope reasons still valid — LDAP、邮件通知等继续排除
+4. ✅ Context updated — v1.3 验证了完整的前后端分离模式
+
+**v1.3 Achievement Summary:**
+- 用户注册审批：Status=pending/approved/rejected，管理员审批后用户方可登录 *(Phase 11)*
+- 24h JWT + Refresh Token：httpOnly cookie，Redis撤销支持，角色变更Casbin缓存失效 *(Phase 11)*
+- 用户管理API：ListPendingUsers/ApproveUser/RejectUser，AssignRoleWithCacheInvalidation *(Phase 12)*
+- 公告系统后端：Announcement + UserAnnouncementRead models，AnnouncementService CRUD *(Phase 13)*
+- 公告前端：AnnouncementBanner（优先级颜色+urgent弹窗），管理页面（列表+弹窗编辑）*(Phase 13)*
+
+**Deferred to v1.4:**
+- EMAIL-01: 审批通过/拒绝后发送邮件通知
+- AUDIT-01: 完整用户操作审计日志
+- LDAP-01: LDAP 认证集成
+- BULK-01: 批量角色分配
+
+---
+*Last updated: 2026-04-28 — v1.3 milestone shipped*
