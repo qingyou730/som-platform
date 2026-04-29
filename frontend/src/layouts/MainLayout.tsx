@@ -43,6 +43,8 @@ export default function MainLayout() {
             { key: '/operations/hosts', label: '主机管理' },
             { key: '/operations/scripts', label: '脚本管理' },
             { key: '/operations/executions', label: '执行历史' },
+            { key: '/operations/pending-users', label: '用户审批' },
+            { key: '/announcements', label: '系统公告' },
           ],
         };
         const kubernetesMenu = {
