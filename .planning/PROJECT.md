@@ -16,7 +16,16 @@
 
 All requirements implemented: user registration approval, 24h JWT, refresh token rotation, admin role assignment, announcement system with dashboard banner and admin CRUD, pending users frontend (USER-02/USER-03 前后端完整实现).
 
-**Next Milestone Goals:** 待规划
+## Current Milestone: v1.4 用户管理 UI 改进
+
+**Goal:** 完善用户管理界面，增加角色授权功能和审批历史保留
+
+**Target features:**
+- 用户列表菜单栏展示所有用户（而非仅待审批）
+- 每个用户有"授权角色"按钮，点击打开角色授权弹窗
+- 审批通过/拒绝后保留记录，仅状态变更
+- 显示状态标签（approved=绿色，rejected=红色，pending=黄色）
+- 显示审批时间、审批人信息
 
 See: `.planning/milestones/v1.3-ROADMAP.md` (archived roadmap)
 
@@ -236,4 +245,22 @@ This document evolves at phase transitions and milestone boundaries.
 - BULK-01: 批量角色分配
 
 ---
-*Last updated: 2026-04-29 — v1.3 milestone shipped (phase 12.1 补全用户审批前端)*
+
+### v1.4 用户管理 UI 改进 (Planning)
+
+**Goal:** 完善用户管理界面，增加角色授权功能和审批历史保留
+
+**Target features:**
+- 用户列表菜单栏展示所有用户（而非仅待审批）
+- 每个用户有"授权角色"按钮，点击打开角色授权弹窗
+- 审批通过/拒绝后保留记录，仅状态变更
+- 显示状态标签（approved=绿色，rejected=红色，pending=黄色）
+- 显示审批时间、审批人信息
+
+**Key decisions:**
+- 用户列表从 PendingUsersPage 扩展为完整用户列表
+- UserApprovalRecord 记录保留，状态字段变更
+- 角色授权通过弹窗选择角色
+
+---
+*Last updated: 2026-04-29 — v1.4 started (用户管理 UI 改进)*

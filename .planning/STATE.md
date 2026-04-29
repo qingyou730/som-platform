@@ -1,14 +1,14 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.3
-milestone_name: milestone
-status: unknown
-last_updated: "2026-04-29T02:43:45.631Z"
+milestone: v1.4
+milestone_name: 用户管理 UI 改进
+status: defining_requirements
+last_updated: "2026-04-29T07:32:00Z"
 progress:
-  total_phases: 14
-  completed_phases: 14
-  total_plans: 52
-  completed_plans: 52
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
 ---
 
 # Project State: SOM-Platform
@@ -17,17 +17,14 @@ progress:
 
 **Core Value:** 作为运维工具的统一入口和展示中心，解决运维工具分散、缺乏统一视角、运维效率低下的问题
 
-**Current Focus:** Phase 12.1 — user-management-frontend
+**Current Focus:** Defining requirements — v1.4 用户管理 UI 改进
 
 ## Current Position
 
-Phase: 12.1 (user-management-frontend) — EXECUTING
-Plan: Not started
-**Milestone:** v1.3 用户管理与注册审批
-**Phase:** 13
-**Current Phase Number:** 13
-
-**Progress bar:** [Phase 12] — 0%
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements
+Last activity: 2026-04-29 — Milestone v1.4 started
 
 ---
 
