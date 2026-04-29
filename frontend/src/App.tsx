@@ -16,6 +16,7 @@ import HostsPage from './pages/Operations/HostsPage';
 import ScriptsPage from './pages/Operations/ScriptsPage';
 import ExecutionsPage from './pages/Operations/ExecutionsPage';
 import ExecutionDetailPage from './pages/Operations/ExecutionDetailPage';
+import PendingUsersPage from './pages/Operations/PendingUsersPage';
 import AnnouncementsPage from './pages/Announcements';
 import KubernetesPage from './pages/Kubernetes';
 import ClusterOverviewPage from './pages/Kubernetes/ClusterOverviewPage';
@@ -55,6 +56,7 @@ export default function App() {
               <Route path="operations/scripts" element={<ScriptsPage />} />
               <Route path="operations/executions" element={<ExecutionsPage />} />
               <Route path="operations/executions/:executionId" element={<ExecutionDetailPage />} />
+              <Route path="operations/pending-users" element={<PendingUsersPage />} />
               {/* Announcement routes - Phase 13 */}
               <Route path="announcements" element={<AnnouncementsPage />} />
               {/* Kubernetes routes - Phase 7 */}
