@@ -1,0 +1,49 @@
+import { Drawer, Timeline, Empty } from 'antd';
+import { useApprovalHistory } from '../hooks/useApprovalHistory';
+
+interface ApprovalHistoryDrawerProps {
+  userId: number;
+  open: boolean;
+  onClose: () => void;
+}
+
+export function ApprovalHistoryDrawer({ userId, open, onClose }: ApprovalHistoryDrawerProps) {
+  const { records, isLoading } = useApprovalHistory(userId);
+
+  const getActionText = (action: string) => {
+    return action === 'approve' ? '通过了申请' : '拒绝了申请';
+  };
+
+  const formatDate = (dateStr: string) => {
+    return new Date(dateStr).toLocaleString('zh-CN');
+  };
+
+  return (
+    <Drawer
+      title="审批历史"
+      open={open}
+      onClose={onClose}
+      width={400}
+      loading={isLoading}
+    >
+      {records.length === 0 ? (
+        <Empty description="暂无审批记录" />
+      ) : (
+        <Timeline
+          items={records.map(record => ({
+            color: record.action === 'approve' ? 'green' : 'red',
+            children: (
+              <div>
+                <div>{record.admin.username} {getActionText(record.action)}</div>
+                <div className="text-gray-500 text-sm">{formatDate(record.createdAt)}</div>
+                {record.reason && (
+                  <div className="text-gray-600 text-sm mt-1">理由: {record.reason}</div>
+                )}
+              </div>
+            ),
+          }))}
+        />
+      )}
+    </Drawer>
+  );
+}
