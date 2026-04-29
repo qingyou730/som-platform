@@ -245,7 +245,12 @@ Plans:
   5. 用户可以在表格行看到彩色状态标签（approved=绿色，rejected=红色，pending=黄色）
   6. 用户可以点击"授权角色"按钮打开角色分配弹窗
   7. 用户可以在侧边抽屉中查看用户的审批历史记录
-**Plans**: TBD
+**Plans**: 3 plans (16-01, 16-02, 16-03)
+
+Plans:
+- [ ] 16-01-PLAN.md — Hooks: useRoles + useApprovalHistory
+- [ ] 16-02-PLAN.md — Hooks: useUsers + useAssignRole
+- [ ] 16-03-PLAN.md — Components: StatusBadge + RoleAssignmentModal + ApprovalHistoryDrawer
 
 **UI hint**: yes
 
@@ -286,11 +291,11 @@ Plans:
 | 13. Announcement Backend | v1.3 | 2/2 | Complete | 2026-04-29 |
 | 13.1 Announcement Frontend | v1.3 | 2/2 | Complete | 2026-04-29 |
 | 14. Announcement UI & Ops Menu | v1.3 | 2/2 | Complete | 2026-04-29 |
-| 15. Backend API Extension | v1.4 | 1/1 | Complete    | 2026-04-29 |
-| 16. Frontend Hooks & Components | v1.4 | 0/TBD | Not started | - |
+| 15. Backend API Extension | v1.4 | 1/1 | Complete | 2026-04-29 |
+| 16. Frontend Hooks & Components | v1.4 | 0/3 | Not started | - |
 | 17. User List Page & Routes | v1.4 | 0/TBD | Not started | - |
 
 ---
 
 *Created: 2026-04-22*
-*Last updated: 2026-04-29 - Phase 15 plan created*
+*Last updated: 2026-04-29 - Phase 16 plans created*
