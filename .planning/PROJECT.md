@@ -20,6 +20,10 @@ All requirements implemented: user registration approval, 24h JWT, refresh token
 
 **Goal:** 完善用户管理界面，增加角色授权功能和审批历史保留
 
+**Phase 15: Backend API Extension — SHIPPED 2026-04-29**
+- GET /roles 角色列表 API（支持 isActive 过滤）
+- GET /users/:id/approval-records 审批历史查询 API（带管理员预加载和授权控制）
+
 **Target features:**
 - 用户列表菜单栏展示所有用户（而非仅待审批）
 - 每个用户有"授权角色"按钮，点击打开角色授权弹窗
