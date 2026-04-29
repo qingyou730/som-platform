@@ -228,7 +228,10 @@ Plans:
   1. 前端可以调用 GET /roles 获取所有角色列表，用于角色授权下拉框
   2. 前端可以调用 GET /users/:id/approval-records 获取指定用户的审批历史记录
   3. 审批历史记录包含操作类型(admin/时间/原因)，关联管理员名称
-**Plans**: TBD
+**Plans**: 1 plan (15-01)
+
+Plans:
+- [ ] 15-01-PLAN.md — Backend API: GET /roles and GET /users/:id/approval-records
 
 #### Phase 16: Frontend Hooks & Components
 **Goal**: 提供用户管理 UI 所需的 hooks 和可复用组件
@@ -283,11 +286,11 @@ Plans:
 | 13. Announcement Backend | v1.3 | 2/2 | Complete | 2026-04-29 |
 | 13.1 Announcement Frontend | v1.3 | 2/2 | Complete | 2026-04-29 |
 | 14. Announcement UI & Ops Menu | v1.3 | 2/2 | Complete | 2026-04-29 |
-| 15. Backend API Extension | v1.4 | 0/TBD | Not started | - |
+| 15. Backend API Extension | v1.4 | 1/1 | In progress | - |
 | 16. Frontend Hooks & Components | v1.4 | 0/TBD | Not started | - |
 | 17. User List Page & Routes | v1.4 | 0/TBD | Not started | - |
 
 ---
 
 *Created: 2026-04-22*
-*Last updated: 2026-04-29 - v1.4 roadmap created*
+*Last updated: 2026-04-29 - Phase 15 plan created*
