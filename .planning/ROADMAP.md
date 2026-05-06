@@ -272,7 +272,7 @@ Plans:
 | 15. Backend API Extension | v1.4 | 1/1 | Complete | 2026-04-29 |
 | 16. Frontend Hooks & Components | v1.4 | 3/3 | Complete    | 2026-04-29 |
 | 17. User List Page & Routes | v1.4 | 1/1 | Complete    | 2026-04-29 |
-| 18. Prometheus 配置管理 | v1.5 | 2/2 | Complete   | 2026-05-06 |
+| 18. Prometheus 配置管理 | v1.5 | 2/2 | Complete    | 2026-05-06 |
 
 ---
 
