@@ -1,16 +1,17 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Tabs, Table, Button } from 'antd';
-import { UserStatusBadge } from '../../components/UserStatusBadge';
+import { StatusBadge } from '../../components/UserStatusBadge';
 import { RoleAssignmentModal } from '../../components/RoleAssignmentModal';
 import { ApprovalHistoryDrawer } from '../../components/ApprovalHistoryDrawer';
 import { useUsers } from '../../hooks/useUsers';
 import { useRoles } from '../../hooks/useRoles';
 import type { User } from '../../types';
 
-const { Tab } = Tabs;
-
 export default function UsersPage() {
-  const [activeTab, setActiveTab] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
+  const [searchParams] = useSearchParams();
+  const initialTab = searchParams.get('tab') as 'all' | 'pending' | 'approved' | 'rejected' | null;
+  const [activeTab, setActiveTab] = useState<'all' | 'pending' | 'approved' | 'rejected'>(initialTab || 'all');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
@@ -27,7 +28,7 @@ export default function UsersPage() {
       title: '状态',
       dataIndex: 'status',
       key: 'status',
-      render: (status: string) => <UserStatusBadge status={status as 'pending' | 'approved' | 'rejected'} />
+      render: (status: string) => <StatusBadge status={status as 'pending' | 'approved' | 'rejected'} />
     },
     {
       title: '角色',
@@ -57,13 +58,14 @@ export default function UsersPage() {
       <h1 className="text-2xl font-semibold mb-6">用户管理</h1>
       <Tabs
         activeKey={activeTab}
-        onChange={(k) => { setActiveTab(k as any); setPage(1); }}
-      >
-        <Tab key="all" tab="全部" />
-        <Tab key="pending" tab="待审批" />
-        <Tab key="approved" tab="已通过" />
-        <Tab key="rejected" tab="已拒绝" />
-      </Tabs>
+        onChange={(k) => { setActiveTab(k as typeof activeTab); setPage(1); }}
+        items={[
+          { key: 'all', label: '全部' },
+          { key: 'pending', label: '待审批' },
+          { key: 'approved', label: '已通过' },
+          { key: 'rejected', label: '已拒绝' },
+        ]}
+      />
       <Table
         columns={columns}
         dataSource={users}

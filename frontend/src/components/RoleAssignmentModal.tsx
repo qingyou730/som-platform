@@ -4,7 +4,7 @@ import type { User, Role } from '../types/index';
 import { useAssignRole } from '../hooks/useAssignRole';
 
 interface RoleAssignmentModalProps {
-  user: User;
+  user?: User | null;
   roles: Role[];
   open: boolean;
   onClose: () => void;
@@ -16,12 +16,13 @@ export function RoleAssignmentModal({ user, roles, open, onClose, onSuccess }: R
   const assignRole = useAssignRole();
 
   useEffect(() => {
-    if (open) {
+    if (open && user) {
       form.setFieldsValue({ roleId: user.roleId });
     }
-  }, [open, user.roleId, form]);
+  }, [open, user, form]);
 
   const handleSubmit = async () => {
+    if (!user) return;
     try {
       const values = await form.validateFields();
       await assignRole.mutateAsync({ userId: user.id, roleId: values.roleId });
@@ -30,6 +31,8 @@ export function RoleAssignmentModal({ user, roles, open, onClose, onSuccess }: R
       message.error('操作失败，请稍后重试');
     }
   };
+
+  if (!user) return null;
 
   return (
     <Modal
@@ -46,7 +49,7 @@ export function RoleAssignmentModal({ user, roles, open, onClose, onSuccess }: R
           label="角色"
           rules={[{ required: true, message: '请选择角色' }]}
         >
-          <Select placeholder="请选择角色" defaultValue={user.roleId}>
+          <Select placeholder="请选择角色" defaultValue={user?.roleId}>
             {roles.map(role => (
               <Select.Option key={role.id} value={role.id}>
                 {role.name}

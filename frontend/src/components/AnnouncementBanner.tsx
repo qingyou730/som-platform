@@ -72,7 +72,7 @@ export function AnnouncementBanner() {
               closable={config.closable}
               showIcon
               icon={<NotificationOutlined />}
-              message={
+              title={
                 <span style={{ borderLeft: `4px solid ${config.color}`, paddingLeft: 8, display: 'inline-block' }}>
                   <Tag color={config.tagColor}>{config.label}</Tag>
                   {announcement.title}
@@ -95,7 +95,7 @@ export function AnnouncementBanner() {
               closable={false} // D-04: cannot be closed, but shows modal on click
               showIcon
               icon={<NotificationOutlined />}
-              message={
+              title={
                 <span
                   style={{ borderLeft: `4px solid ${config.color}`, paddingLeft: 8, display: 'inline-block', cursor: 'pointer' }}
                   onClick={() => handleUrgentAcknowledge(announcement)}

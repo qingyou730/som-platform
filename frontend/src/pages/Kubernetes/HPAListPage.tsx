@@ -1,4 +1,4 @@
-import { Table, Tag, Skeleton, message } from 'antd';
+import { Table, Tag, Skeleton } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -12,7 +12,6 @@ export default function HPAListPage() {
   const {
     data: hpas = [],
     isLoading,
-    error,
   } = useQuery({
     queryKey: ['hpas', selectedClusterId, selectedNamespace],
     queryFn: () => k8sApi.listHPAs(selectedClusterId!, selectedNamespace || undefined),
@@ -51,7 +50,7 @@ export default function HPAListPage() {
       width: 200,
       render: (name: string, record: HPAResponse) => (
         <Link
-          to={`/kubernetes/namespaces/${record.namespace}/hpa/${name}`}
+          to={`/kubernetes/workloads/namespaces/${record.namespace}/hpa/${name}`}
           className="text-blue-500 hover:text-blue-600"
         >
           {name}

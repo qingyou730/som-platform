@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Modal, Form, Input, Tag, Button, message, Space } from 'antd';
-import { CheckCircleOutlined, CloseCircleOutlined, LoadingOutlined } from '@ant-design/icons';
+import { CheckCircleOutlined, CloseCircleOutlined } from '@ant-design/icons';
 import { useMutation } from '@tanstack/react-query';
 import { clusterApi, type CreateClusterRequest, type HealthResult } from '../../api/kubernetes';
 
@@ -107,7 +107,7 @@ export default function ClusterFormModal({ isOpen, onClose, onSuccess }: Cluster
       title="添加集群"
       width={520}
       footer={null}
-      destroyOnClose
+      destroyOnHidden
     >
       <Form
         form={form}

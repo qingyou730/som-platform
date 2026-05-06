@@ -13,7 +13,7 @@ const k8sApi = axios.create({
   baseURL: '/api/v1',
   timeout: 10000,
   headers: { 'Content-Type': 'application/json' },
-  validateStatus: (status) => {
+  validateStatus: (_status) => {
     // Treat all 4xx/5xx as valid so axios doesn't throw/reject
     // We handle errors manually in the response interceptor
     return true;
@@ -45,7 +45,6 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
-    const url = originalRequest?.url || '';
 
     // Don't retry if: already retried, no token exists, or it's the refresh/login endpoint itself
     const skipRetry =

@@ -1,7 +1,7 @@
 import { Tabs, Table, Card, Tag, Descriptions, Button, Skeleton, message, Collapse } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useQuery } from '@tanstack/react-query';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
 import { useKubernetesStore } from '../../stores/kubernetesStore';
 import { k8sApi } from '../../api/kubernetes';
 import { ArrowLeftOutlined, FileTextOutlined } from '@ant-design/icons';
@@ -21,14 +21,15 @@ const DEPLOYMENT_STATUS_TEXT: Record<string, string> = {
 };
 
 export default function DeploymentDetailPage() {
-  const { namespace = '', deployment = '' } = useParams<{ namespace: string; deployment: string }>();
+  const { namespace: urlNamespace = '', deployment = '' } = useParams<{ namespace: string; deployment: string }>();
+  const { selectedNamespace } = useOutletContext<{ selectedNamespace: string }>() || {};
+  const namespace = selectedNamespace || urlNamespace;
   const navigate = useNavigate();
   const selectedClusterId = useKubernetesStore((s) => s.selectedClusterId);
 
   const {
     data: deploymentDetail,
     isLoading,
-    error,
   } = useQuery({
     queryKey: ['deployment', selectedClusterId, namespace, deployment],
     queryFn: () => k8sApi.getDeployment(selectedClusterId!, namespace, deployment),
@@ -67,7 +68,6 @@ export default function DeploymentDetailPage() {
 
   // Annotations
   const annotations = dep?.metadata?.annotations || {};
-  const templateAnnotations = spec.template?.metadata?.annotations || {};
 
   // Strategy
   const strategy = spec.strategy?.type || 'RollingUpdate';

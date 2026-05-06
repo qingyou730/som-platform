@@ -13,13 +13,15 @@ import {
 } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
 import { useKubernetesStore } from '../../stores/kubernetesStore';
-import { k8sApi, type HPADetailResponse, type UpdateHPARequest } from '../../api/kubernetes';
+import { k8sApi, type UpdateHPARequest } from '../../api/kubernetes';
 import { ArrowLeftOutlined, EditOutlined, CheckOutlined, CloseOutlined } from '@ant-design/icons';
 
 export default function HPADetailPage() {
-  const { namespace = '', name = '' } = useParams<{ namespace: string; name: string }>();
+  const { namespace: urlNamespace = '', name = '' } = useParams<{ namespace: string; name: string }>();
+  const { selectedNamespace } = useOutletContext<{ selectedNamespace: string }>() || {};
+  const namespace = selectedNamespace || urlNamespace;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const selectedClusterId = useKubernetesStore((s) => s.selectedClusterId);
@@ -29,7 +31,6 @@ export default function HPADetailPage() {
   const {
     data: hpaDetail,
     isLoading,
-    error,
   } = useQuery({
     queryKey: ['hpa', selectedClusterId, namespace, name],
     queryFn: () => k8sApi.getHPA(selectedClusterId!, namespace, name),

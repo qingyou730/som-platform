@@ -4,8 +4,7 @@ import { useKubernetesStore } from '../stores/kubernetesStore';
 import { k8sApi, clusterApi } from '../api/kubernetes';
 import { useQuery } from '@tanstack/react-query';
 import { Outlet } from 'react-router-dom';
-import { Select, Skeleton, message } from 'antd';
-import { LoadingOutlined } from '@ant-design/icons';
+import { Select } from 'antd';
 import type { Cluster } from '../api/kubernetes';
 
 export default function K8sLayout() {

@@ -1,21 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import apiClient from '../api/client';
 
-interface User {
-  id: number;
-  email: string;
-  username: string;
-  status: string;
-  createdAt: string;
-}
-
-interface PendingUsersResponse {
-  list: User[];
-  total: number;
-  page: number;
-  pageSize: number;
-}
-
 export function usePendingUsers(page = 1, pageSize = 20) {
   const { data, isLoading, refetch } = useQuery({
     queryKey: ['pending-users', page, pageSize],

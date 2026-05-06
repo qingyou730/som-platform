@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { announcementApi, type Announcement, type CreateAnnouncementRequest } from '../api/announcement';
+import { announcementApi, type CreateAnnouncementRequest } from '../api/announcement';
 
 // Hook for admin list (paginated)
 export function useAnnouncements(page = 1, pageSize = 20) {

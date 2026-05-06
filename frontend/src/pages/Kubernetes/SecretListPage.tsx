@@ -1,7 +1,7 @@
-import { Table, Tag, Skeleton, message } from 'antd';
+import { Table, Tag } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useQuery } from '@tanstack/react-query';
-import { useParams } from 'react-router-dom';
+import { useOutletContext } from 'react-router-dom';
 import { useKubernetesStore } from '../../stores/kubernetesStore';
 import { k8sApi, type SecretResponse } from '../../api/kubernetes';
 
@@ -13,16 +13,15 @@ const SECRET_TYPE_COLORS: Record<string, string> = {
 };
 
 export default function SecretListPage() {
-  const { namespace = '' } = useParams<{ namespace: string }>();
+  const { selectedNamespace } = useOutletContext<{ selectedNamespace: string }>();
   const selectedClusterId = useKubernetesStore((s) => s.selectedClusterId);
 
   const {
     data,
     isLoading,
-    error,
   } = useQuery({
-    queryKey: ['secrets', selectedClusterId, namespace],
-    queryFn: () => k8sApi.listSecrets(selectedClusterId!, namespace || ''),
+    queryKey: ['secrets', selectedClusterId, selectedNamespace],
+    queryFn: () => k8sApi.listSecrets(selectedClusterId!, selectedNamespace),
     enabled: !!selectedClusterId,
   });
 

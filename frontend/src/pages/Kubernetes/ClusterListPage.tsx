@@ -5,19 +5,13 @@ import { PlusOutlined, DeleteOutlined } from '@ant-design/icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { clusterApi, type Cluster } from '../../api/kubernetes';
 
-interface ClusterListPageProps {
-  isModalOpen: boolean;
-  onClose: () => void;
-  onSuccess: () => void;
-}
-
-export default function ClusterListPage({ isModalOpen, onClose, onSuccess }: ClusterListPageProps) {
+export default function ClusterListPage({ onSuccess }: { onSuccess: () => void }) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
 
   const queryClient = useQueryClient();
 
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['clusters', page, pageSize],
     queryFn: () => clusterApi.list(page, pageSize),
   });
@@ -44,15 +38,6 @@ export default function ClusterListPage({ isModalOpen, onClose, onSuccess }: Clu
         await deleteMutation.mutateAsync(record.id);
       },
     });
-  };
-
-  const handleModalClose = () => {
-    onClose();
-  };
-
-  const handleModalSuccess = () => {
-    onSuccess();
-    onClose();
   };
 
   const columns: TableColumnsType<Cluster> = [

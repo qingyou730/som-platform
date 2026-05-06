@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { Modal, Form, Input, Select, Switch, DatePicker } from 'antd';
+import { Modal, Form, Input, Select, Switch, DatePicker, message } from 'antd';
+import dayjs from 'dayjs';
 import type { Announcement, CreateAnnouncementRequest } from '../../api/announcement';
 import { useCreateAnnouncement, useUpdateAnnouncement } from '../../hooks/useAnnouncementsAdmin';
 
@@ -27,8 +28,8 @@ export function AnnouncementModal({ open, onClose, editingAnnouncement, onSucces
           content: editingAnnouncement.content,
           priority: editingAnnouncement.priority,
           isPinned: editingAnnouncement.isPinned,
-          startTime: editingAnnouncement.startTime ? new Date(editingAnnouncement.startTime) : null,
-          expiredAt: editingAnnouncement.expiredAt ? new Date(editingAnnouncement.expiredAt) : null,
+          startTime: editingAnnouncement.startTime ? dayjs(editingAnnouncement.startTime) : null,
+          expiredAt: editingAnnouncement.expiredAt ? dayjs(editingAnnouncement.expiredAt) : null,
         });
       } else {
         form.resetFields();
@@ -62,8 +63,8 @@ export function AnnouncementModal({ open, onClose, editingAnnouncement, onSucces
         await createMutation.mutateAsync(data);
       }
       onSuccess();
-    } catch {
-      // Form validation error - do nothing
+    } catch (error) {
+      message.error('提交失败，请重试');
     }
   };
 

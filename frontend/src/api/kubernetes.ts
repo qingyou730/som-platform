@@ -277,7 +277,12 @@ export const k8sApi = {
 
   listNamespaces: async (clusterId: number): Promise<string[]> => {
     const response = await apiClient.get(`/k8s/clusters/${clusterId}/namespaces`);
-    return response.data.data;
+    const data = response.data.data;
+    // Handle array of NamespaceResponse objects: extract name field
+    if (Array.isArray(data) && data.length > 0 && typeof data[0] === 'object') {
+      return data.map((ns: { name: string }) => ns.name);
+    }
+    return data || [];
   },
 
   // Pods

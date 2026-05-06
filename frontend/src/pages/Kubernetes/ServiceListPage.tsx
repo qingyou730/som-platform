@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Table, Input, Tag, Skeleton, message } from 'antd';
+import { Table, Input, Tag } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useQuery } from '@tanstack/react-query';
-import { useParams } from 'react-router-dom';
+import { useOutletContext } from 'react-router-dom';
 import { useKubernetesStore } from '../../stores/kubernetesStore';
 import { k8sApi, type ServiceResponse } from '../../api/kubernetes';
 
@@ -13,17 +13,16 @@ const SERVICE_TYPE_COLORS: Record<string, string> = {
 };
 
 export default function ServiceListPage() {
-  const { namespace = '' } = useParams<{ namespace: string }>();
+  const { selectedNamespace } = useOutletContext<{ selectedNamespace: string }>();
   const selectedClusterId = useKubernetesStore((s) => s.selectedClusterId);
   const [labelSelector, setLabelSelector] = useState('');
 
   const {
     data,
     isLoading,
-    error,
   } = useQuery({
-    queryKey: ['services', selectedClusterId, namespace],
-    queryFn: () => k8sApi.listServices(selectedClusterId!, namespace || ''),
+    queryKey: ['services', selectedClusterId, selectedNamespace],
+    queryFn: () => k8sApi.listServices(selectedClusterId!, selectedNamespace),
     enabled: !!selectedClusterId,
   });
 

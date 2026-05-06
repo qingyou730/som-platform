@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Table, Button, Input, Tag, Skeleton, message } from 'antd';
+import { Table, Button, Input, Tag } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useQuery } from '@tanstack/react-query';
-import { useParams, Link } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import { useKubernetesStore } from '../../stores/kubernetesStore';
 import { k8sApi, type PodResponse } from '../../api/kubernetes';
 
@@ -25,7 +25,7 @@ const POD_STATUS_TEXT: Record<string, string> = {
 const PAGE_SIZE = 20;
 
 export default function PodListPage() {
-  const { namespace = '' } = useParams<{ namespace: string }>();
+  const { selectedNamespace } = useOutletContext<{ selectedNamespace: string }>();
   const selectedClusterId = useKubernetesStore((s) => s.selectedClusterId);
   const [labelSelector, setLabelSelector] = useState('');
   const [continueToken, setContinueToken] = useState<string | undefined>();
@@ -33,11 +33,10 @@ export default function PodListPage() {
   const {
     data,
     isLoading,
-    error,
   } = useQuery({
-    queryKey: ['pods', selectedClusterId, namespace, continueToken, labelSelector],
+    queryKey: ['pods', selectedClusterId, selectedNamespace, continueToken, labelSelector],
     queryFn: () =>
-      k8sApi.listPods(selectedClusterId!, namespace || '', {
+      k8sApi.listPods(selectedClusterId!, selectedNamespace, {
         limit: PAGE_SIZE,
         continueToken,
         labelSelector: labelSelector || undefined,
@@ -54,7 +53,7 @@ export default function PodListPage() {
       key: 'name',
       width: 240,
       render: (name: string) => (
-        <Link to={`/kubernetes/namespaces/${namespace}/pods/${name}`} className="text-blue-500 hover:text-blue-600">
+        <Link to={`/kubernetes/workloads/namespaces/${selectedNamespace || 'default'}/pods/${name}`} className="text-blue-500 hover:text-blue-600">
           {name}
         </Link>
       ),

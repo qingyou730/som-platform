@@ -2,13 +2,13 @@ import { Drawer, Timeline, Empty } from 'antd';
 import { useApprovalHistory } from '../hooks/useApprovalHistory';
 
 interface ApprovalHistoryDrawerProps {
-  userId: number;
+  userId?: number | null;
   open: boolean;
   onClose: () => void;
 }
 
 export function ApprovalHistoryDrawer({ userId, open, onClose }: ApprovalHistoryDrawerProps) {
-  const { records, isLoading } = useApprovalHistory(userId);
+  const { records, isLoading } = useApprovalHistory(userId || 0);
 
   const getActionText = (action: string) => {
     return action === 'approve' ? '通过了申请' : '拒绝了申请';
@@ -30,7 +30,7 @@ export function ApprovalHistoryDrawer({ userId, open, onClose }: ApprovalHistory
         <Empty description="暂无审批记录" />
       ) : (
         <Timeline
-          items={records.map(record => ({
+          items={records.map((record: { id: number; action: string; createdAt: string; reason?: string; admin: { username: string } }) => ({
             color: record.action === 'approve' ? 'green' : 'red',
             children: (
               <div>

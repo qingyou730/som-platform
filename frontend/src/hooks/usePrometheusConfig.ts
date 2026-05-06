@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { prometheusConfigApi, type PrometheusConfig, type CreatePrometheusConfigRequest } from '../api/prometheusConfig';
+import { prometheusConfigApi, type CreatePrometheusConfigRequest } from '../api/prometheusConfig';
 
 // Hook for listing configs
 export function usePrometheusConfigs() {

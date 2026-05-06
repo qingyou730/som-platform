@@ -10,7 +10,7 @@ export function useAssignRole() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ userId, roleId }: AssignRoleRequest) =>
-      apiClient.post(`/users/${userId}/role`, { roleId }),
+      apiClient.post('/users/assign-role', { userId, roleId }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
       queryClient.invalidateQueries({ queryKey: ['pending-users'] });

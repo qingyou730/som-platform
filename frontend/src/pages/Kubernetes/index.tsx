@@ -20,8 +20,6 @@ export default function KubernetesPage() {
   return (
     <div className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
       <ClusterListPage
-        isModalOpen={isModalOpen}
-        onClose={handleCloseModal}
         onSuccess={handleOpenModal}
       />
       <ClusterFormModal

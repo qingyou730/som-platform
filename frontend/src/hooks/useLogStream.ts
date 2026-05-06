@@ -11,7 +11,7 @@ interface UseLogStreamOptions {
   follow?: boolean;
 }
 
-interface LogLine {
+export interface LogLine {
   timestamp?: string;
   content: string;
   isStderr?: boolean;

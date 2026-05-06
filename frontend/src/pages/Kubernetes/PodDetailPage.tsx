@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Tabs, Table, Card, Tag, Descriptions, Button, Skeleton, message, Collapse } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useQuery } from '@tanstack/react-query';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
 import { useKubernetesStore } from '../../stores/kubernetesStore';
 import { k8sApi } from '../../api/kubernetes';
 import LogViewer from '../../components/kubernetes/LogViewer';
@@ -25,7 +25,9 @@ const POD_STATUS_TEXT: Record<string, string> = {
 };
 
 export default function PodDetailPage() {
-  const { namespace = '', pod = '' } = useParams<{ namespace: string; pod: string }>();
+  const { namespace: urlNamespace = '', pod = '' } = useParams<{ namespace: string; pod: string }>();
+  const { selectedNamespace } = useOutletContext<{ selectedNamespace: string }>() || {};
+  const namespace = selectedNamespace || urlNamespace;
   const navigate = useNavigate();
   const selectedClusterId = useKubernetesStore((s) => s.selectedClusterId);
   const [logViewerOpen, setLogViewerOpen] = useState(false);
@@ -33,7 +35,6 @@ export default function PodDetailPage() {
   const {
     data: podDetail,
     isLoading,
-    error,
   } = useQuery({
     queryKey: ['pod', selectedClusterId, namespace, pod],
     queryFn: () => k8sApi.getPod(selectedClusterId!, namespace, pod),

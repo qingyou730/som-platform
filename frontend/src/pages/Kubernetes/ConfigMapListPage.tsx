@@ -1,22 +1,20 @@
-import { useState } from 'react';
-import { Table, Input, Skeleton, message } from 'antd';
+import { Table } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useQuery } from '@tanstack/react-query';
-import { useParams } from 'react-router-dom';
+import { useOutletContext } from 'react-router-dom';
 import { useKubernetesStore } from '../../stores/kubernetesStore';
 import { k8sApi, type ConfigMapResponse } from '../../api/kubernetes';
 
 export default function ConfigMapListPage() {
-  const { namespace = '' } = useParams<{ namespace: string }>();
+  const { selectedNamespace } = useOutletContext<{ selectedNamespace: string }>();
   const selectedClusterId = useKubernetesStore((s) => s.selectedClusterId);
 
   const {
     data,
     isLoading,
-    error,
   } = useQuery({
-    queryKey: ['configmaps', selectedClusterId, namespace],
-    queryFn: () => k8sApi.listConfigMaps(selectedClusterId!, namespace || ''),
+    queryKey: ['configmaps', selectedClusterId, selectedNamespace],
+    queryFn: () => k8sApi.listConfigMaps(selectedClusterId!, selectedNamespace),
     enabled: !!selectedClusterId,
   });
 

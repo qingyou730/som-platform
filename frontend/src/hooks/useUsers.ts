@@ -7,21 +7,6 @@ interface UseUsersOptions {
   pageSize?: number;
 }
 
-interface UsersResponse {
-  list: User[];
-  total: number;
-  page: number;
-  pageSize: number;
-}
-
-interface User {
-  id: number;
-  email: string;
-  username: string;
-  status: string;
-  createdAt: string;
-}
-
 export function useUsers({ status, page = 1, pageSize = 20 }: UseUsersOptions = {}) {
   const { data, isLoading, refetch } = useQuery({
     queryKey: ['users', { status, page, pageSize }],

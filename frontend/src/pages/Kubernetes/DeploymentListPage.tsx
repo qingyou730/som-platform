@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Table, Input, Tag, Skeleton, message } from 'antd';
+import { Table, Input, Tag } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useQuery } from '@tanstack/react-query';
-import { useParams, Link } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import { useKubernetesStore } from '../../stores/kubernetesStore';
 import { k8sApi, type DeploymentResponse } from '../../api/kubernetes';
 
@@ -21,18 +21,17 @@ const DEPLOYMENT_STATUS_TEXT: Record<string, string> = {
 };
 
 export default function DeploymentListPage() {
-  const { namespace = '' } = useParams<{ namespace: string }>();
+  const { selectedNamespace } = useOutletContext<{ selectedNamespace: string }>();
   const selectedClusterId = useKubernetesStore((s) => s.selectedClusterId);
   const [labelSelector, setLabelSelector] = useState('');
 
   const {
     data,
     isLoading,
-    error,
   } = useQuery({
-    queryKey: ['deployments', selectedClusterId, namespace, labelSelector],
+    queryKey: ['deployments', selectedClusterId, selectedNamespace, labelSelector],
     queryFn: () =>
-      k8sApi.listDeployments(selectedClusterId!, namespace || '', {
+      k8sApi.listDeployments(selectedClusterId!, selectedNamespace, {
         labelSelector: labelSelector || undefined,
       }),
     enabled: !!selectedClusterId,
@@ -47,7 +46,7 @@ export default function DeploymentListPage() {
       key: 'name',
       width: 200,
       render: (name: string) => (
-        <Link to={`/kubernetes/namespaces/${namespace}/deployments/${name}`} className="text-blue-500 hover:text-blue-600">
+        <Link to={`/kubernetes/workloads/namespaces/${selectedNamespace || 'default'}/deployments/${name}`} className="text-blue-500 hover:text-blue-600">
           {name}
         </Link>
       ),
