@@ -5,9 +5,9 @@ milestone_name: null
 status: planning
 last_updated: "2026-05-06"
 progress:
-  total_phases: 17
+  total_phases: 18
   completed_phases: 17
-  total_plans: 57
+  total_plans: 59
   completed_plans: 57
 ---
 
@@ -229,6 +229,26 @@ Plans:
 
 </details>
 
+<details>
+<summary>v1.5 监控增强 (Phase 18) - PLANNING</summary>
+
+**Milestone Goal:** 监控看板 Prometheus 链接配置入口，支持多环境配置
+
+### Phase 18: Prometheus 配置管理
+**Goal**: 为监控看板添加 Prometheus 链接配置功能，支持多环境管理
+**Requirements**: PROMETHEUS-01, PROMETHEUS-02, PROMETHEUS-03
+**Success Criteria** (what must be TRUE):
+  1. 用户可以添加/编辑/删除 Prometheus 链接配置
+  2. 支持多环境配置（dev/staging/prod 等）
+  3. 配置后监控看板能正确显示监控数据
+**Plans**: 2 plans (WAVE1-2)
+
+Plans:
+- [ ] 18-01-PLAN.md — Backend: PrometheusConfig model, service, controller, routes
+- [ ] 18-02-PLAN.md — Frontend: PrometheusConfigPage, modal, integration
+
+</details>
+
 ## Progress
 
 | Phase | Milestone | Plans Complete | Status | Completed |
@@ -252,8 +272,9 @@ Plans:
 | 15. Backend API Extension | v1.4 | 1/1 | Complete | 2026-04-29 |
 | 16. Frontend Hooks & Components | v1.4 | 3/3 | Complete    | 2026-04-29 |
 | 17. User List Page & Routes | v1.4 | 1/1 | Complete    | 2026-04-29 |
+| 18. Prometheus 配置管理 | v1.5 | 0/2 | Planning    | — |
 
 ---
 
 *Created: 2026-04-22*
-*Last updated: 2026-05-06 - v1.4 milestone complete*
+*Last updated: 2026-05-06 - Phase 18 plans added*
