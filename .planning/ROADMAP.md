@@ -1,14 +1,14 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.4
-milestone_name: 用户管理 UI 改进
+milestone: null
+milestone_name: null
 status: planning
-last_updated: "2026-04-29"
+last_updated: "2026-05-06"
 progress:
   total_phases: 17
-  completed_phases: 14
-  total_plans: 52
-  completed_plans: 52
+  completed_phases: 17
+  total_plans: 57
+  completed_plans: 57
 ---
 
 # Roadmap: SOM-Platform
@@ -22,7 +22,7 @@ progress:
 - [x] **v1.1 自动化运维触发** — Phases 3-6 (shipped 2026-04-27)
 - [x] **v1.2 K8s 集群管理** — Phases 7-10 (shipped 2026-04-28)
 - [x] **v1.3 用户管理与注册审批** — Phases 11-14 (shipped 2026-04-29)
-- [ ] **v1.4 用户管理 UI 改进** — Phases 15-17 (in progress)
+- [x] **v1.4 用户管理 UI 改进** — Phases 15-17 (shipped 2026-05-06)
 
 ## Phases
 
@@ -216,63 +216,18 @@ Plans:
 
 </details>
 
-### v1.4 用户管理 UI 改进 (In Progress)
+<details>
+<summary>v1.4 用户管理 UI 改进 (Phases 15-17) - SHIPPED 2026-05-06</summary>
 
 **Milestone Goal:** 完善用户管理界面，增加角色授权功能和审批历史保留
 
-#### Phase 15: Backend API Extension
-**Goal**: 提供角色列表和审批历史查询 API
-**Depends on**: Phase 14
-**Requirements**: ROLE-ASSIGN-02, APPROVAL-HIST-01
-**Success Criteria** (what must be TRUE):
-  1. 前端可以调用 GET /roles 获取所有角色列表，用于角色授权下拉框
-  2. 前端可以调用 GET /users/:id/approval-records 获取指定用户的审批历史记录
-  3. 审批历史记录包含操作类型(admin/时间/原因)，关联管理员名称
-**Plans**: 1 plan (15-01)
+- [x] **Phase 15: Backend API Extension** — GET /roles + GET /users/:id/approval-records (completed 2026-04-29)
+- [x] **Phase 16: Frontend Hooks & Components** — useRoles + useUsers + useAssignRole + useApprovalHistory hooks; UserStatusBadge + RoleAssignmentModal + ApprovalHistoryDrawer (completed 2026-04-29)
+- [x] **Phase 17: User List Page & Routes** — UsersPage with Tabs + Table, /operations/users route, 用户管理 menu (completed 2026-04-29)
 
-Plans:
-- [x] 15-01-PLAN.md — Backend API: GET /roles and GET /users/:id/approval-records
+**Archive:** `.planning/milestones/v1.4-ROADMAP.md`
 
-#### Phase 16: Frontend Hooks & Components
-**Goal**: 提供用户管理 UI 所需的 hooks 和可复用组件
-**Depends on**: Phase 15
-**Requirements**: USER-STATUS-01, ROLE-ASSIGN-01, ROLE-ASSIGN-02, APPROVAL-HIST-01
-**Success Criteria** (what must be TRUE):
-  1. 开发者可以使用 useRoles hook 获取角色列表（缓存策略: staleTime Infinity）
-  2. 开发者可以使用 useUsers(status) hook 获取用户列表，支持状态筛选
-  3. 开发者可以使用 useApprovalHistory(userId) hook 获取审批记录
-  4. 开发者可以使用 useAssignRole mutation hook 进行角色分配
-  5. 用户可以在表格行看到彩色状态标签（approved=绿色，rejected=红色，pending=黄色）
-  6. 用户可以点击"授权角色"按钮打开角色分配弹窗
-  7. 用户可以在侧边抽屉中查看用户的审批历史记录
-**Plans**: 3 plans (16-01, 16-02, 16-03)
-
-Plans:
-- [x] 16-01-PLAN.md — Hooks: useRoles + useApprovalHistory
-- [x] 16-02-PLAN.md — Hooks: useUsers + useAssignRole
-- [x] 16-03-PLAN.md — Components: StatusBadge + RoleAssignmentModal + ApprovalHistoryDrawer
-
-**UI hint**: yes
-
-#### Phase 17: User List Page & Routes
-**Goal**: 集成完整用户列表页面，替换仅显示待审批用户的页面
-**Depends on**: Phase 16
-**Requirements**: USER-LIST-01, USER-LIST-02, USER-STATUS-01, ROLE-ASSIGN-01, ROLE-ASSIGN-02, APPROVAL-HIST-01, APPROVAL-HIST-02
-**Success Criteria** (what must be TRUE):
-  1. 用户可以在导航菜单中访问"用户管理"页面
-  2. 用户可以查看所有用户的分页列表（而非仅待审批用户）
-  3. 用户可以通过状态标签筛选用户（All / Pending / Approved / Rejected）
-  4. 每行用户记录显示彩色状态标签
-  5. 每行用户记录有"授权角色"操作按钮
-  6. 用户点击"授权角色"可以修改用户角色并提交
-  7. 用户可以查看任意用户的审批历史记录（操作类型、管理员、时间、原因）
-  8. 审批记录在状态变更后保留，不被删除
-**Plans**: 1 plan (17-01)
-
-Plans:
-- [x] 17-01-PLAN.md — User list page (UsersPage.tsx) with Tabs + Table, PendingUsersPage redirect, route registration, menu update
-
-**UI hint**: yes
+</details>
 
 ## Progress
 
@@ -301,4 +256,4 @@ Plans:
 ---
 
 *Created: 2026-04-22*
-*Last updated: 2026-04-29 - Phase 17 plan created*
+*Last updated: 2026-05-06 - v1.4 milestone complete*
