@@ -9,6 +9,7 @@ import RegisterPage from './pages/RegisterPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import DashboardPage from './pages/DashboardPage';
 import MonitoringDashboard from './pages/Monitoring';
+import PrometheusConfigPage from './pages/Monitoring/components/PrometheusConfigPage';
 import AlertListPage from './pages/Monitoring/alerts';
 import AssetOverview from './pages/Assets';
 import CredentialsPage from './pages/Operations/CredentialsPage';
@@ -48,6 +49,7 @@ export default function App() {
               <Route index element={<DashboardPage />} />
               <Route path="monitoring" element={<MonitoringDashboard />} />
               <Route path="monitoring/alerts" element={<AlertListPage />} />
+              <Route path="monitoring/configs" element={<PrometheusConfigPage />} />
               <Route path="assets" element={<AssetOverview />} />
               <Route path="assets/servers" element={<AssetOverview />} />
               <Route path="assets/services" element={<AssetOverview />} />
@@ -62,9 +64,11 @@ export default function App() {
               {/* Announcement routes - Phase 13 */}
               <Route path="announcements" element={<AnnouncementsPage />} />
               {/* Kubernetes routes - Phase 7 */}
-              <Route path="kubernetes" element={<K8sLayout />}>
+              <Route path="kubernetes">
                 <Route index element={<KubernetesPage />} />
                 <Route path="overview" element={<ClusterOverviewPage />} />
+              </Route>
+              <Route path="kubernetes/workloads" element={<K8sLayout />}>
                 <Route path="namespaces/:namespace/pods" element={<PodListPage />} />
                 <Route path="namespaces/:namespace/pods/:pod" element={<PodDetailPage />} />
                 <Route path="namespaces/:namespace/deployments" element={<DeploymentListPage />} />

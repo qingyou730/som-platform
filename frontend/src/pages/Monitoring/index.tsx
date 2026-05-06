@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Select, Tag, Space } from 'antd';
+import { Select, Tag, Space, Button } from 'antd';
 import { MetricCard } from './components/MetricCard';
 import { GrafanaPanel } from './components/GrafanaPanel';
 import { useMetrics } from './hooks/useMetrics';
+import { useNavigate } from 'react-router-dom';
 
 const ENV_OPTIONS = [
   { value: 'dev', label: '开发环境' },
@@ -13,6 +14,7 @@ const ENV_OPTIONS = [
 export default function MonitoringDashboard() {
   const [env, setEnv] = useState<'dev' | 'staging' | 'prod'>('prod');
   const { summary, isLoading, isLive } = useMetrics(env);
+  const navigate = useNavigate();
 
   const getMetricStatus = (value: number, warningThreshold = 70, criticalThreshold = 90) => {
     if (value >= criticalThreshold) return 'critical';
@@ -38,6 +40,9 @@ export default function MonitoringDashboard() {
           <Tag color={isLive ? 'green' : 'gray'}>
             {isLive ? '实时更新已连接' : '实时更新已断开'}
           </Tag>
+          <Button type="link" onClick={() => navigate('/monitoring/configs')}>
+            配置 Prometheus
+          </Button>
         </Space>
       </div>
 
