@@ -288,10 +288,20 @@ This document evolves at phase transitions and milestone boundaries.
 - 路由注册: /operations/users → UsersPage
 - 导航菜单: "用户管理" (/operations/users) + "用户审批" (/operations/pending-users)
 
+**Phase 18: Prometheus Config — SHIPPED 2026-05-06**
+- PrometheusConfig model (GORM) with Environment unique constraint
+- CRUD API at /api/v1/monitoring/configs (List, Get, Create, Update, Delete)
+- PrometheusConfigService with GetByEnv for multi-environment support
+- MonitoringController integrated with database config
+- prometheusConfig.ts API client + usePrometheusConfig.ts hooks
+- PrometheusConfigModal for add/edit with form validation
+- PrometheusConfigPage at /monitoring/configs
+- "配置 Prometheus" button in monitoring dashboard header
+
 **Key decisions:**
 - 用户列表从 PendingUsersPage 扩展为完整用户列表
 - UserApprovalRecord 记录保留，状态字段变更
 - 角色授权通过弹窗选择角色
 
 ---
-*Last updated: 2026-05-06 after v1.4 milestone*
+*Last updated: 2026-05-06 after v1.4 milestone and Phase 18*
