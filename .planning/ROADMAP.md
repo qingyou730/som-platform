@@ -244,8 +244,8 @@ Plans:
 **Plans**: 2 plans (WAVE1-2)
 
 Plans:
-- [ ] 18-01-PLAN.md — Backend: PrometheusConfig model, service, controller, routes
-- [ ] 18-02-PLAN.md — Frontend: PrometheusConfigPage, modal, integration
+- [x] 18-01-PLAN.md — Backend: PrometheusConfig model, service, controller, routes
+- [x] 18-02-PLAN.md — Frontend: PrometheusConfigPage, modal, integration
 
 </details>
 
@@ -272,7 +272,7 @@ Plans:
 | 15. Backend API Extension | v1.4 | 1/1 | Complete | 2026-04-29 |
 | 16. Frontend Hooks & Components | v1.4 | 3/3 | Complete    | 2026-04-29 |
 | 17. User List Page & Routes | v1.4 | 1/1 | Complete    | 2026-04-29 |
-| 18. Prometheus 配置管理 | v1.5 | 0/2 | Planning    | — |
+| 18. Prometheus 配置管理 | v1.5 | 2/2 | Complete   | 2026-05-06 |
 
 ---
 
