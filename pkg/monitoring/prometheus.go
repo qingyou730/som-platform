@@ -46,6 +46,19 @@ func NewPrometheusClient(env string) *PrometheusClient {
 	}
 }
 
+// NewPrometheusClientFromDB creates a PrometheusClient using database configuration
+// It fetches the config from PrometheusConfigService based on the environment
+func NewPrometheusClientFromDB(env string, dbURL string) *PrometheusClient {
+	baseURL := dbURL
+	if baseURL == "" {
+		baseURL = fmt.Sprintf("http://prometheus-%s:9090", env)
+	}
+	return &PrometheusClient{
+		baseURL: baseURL,
+		client: &http.Client{Timeout: 10 * time.Second},
+	}
+}
+
 func NewPrometheusClientWithConfig(cfg config.PrometheusEnv) *PrometheusClient {
 	baseURL := cfg.URL
 	if baseURL == "" {

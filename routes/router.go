@@ -103,7 +103,8 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 		}
 
 		// Monitoring, Alerts, Assets, SSE routes
-		RegisterMonitoringRoutes(v1, jwtMiddleware)
+		RegisterMonitoringRoutes(v1, jwtMiddleware, db)
+		RegisterPrometheusConfigRoutes(v1, jwtMiddleware, db)
 		RegisterAlertRoutes(v1, db, jwtMiddleware)
 		RegisterAssetRoutes(v1, db, jwtMiddleware)
 		RegisterSSERoutes(v1, jwtMiddleware)

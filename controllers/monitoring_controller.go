@@ -5,17 +5,20 @@ import (
 
 	"som-platform/pkg/monitoring"
 	"som-platform/pkg/response"
+	"som-platform/services"
 
 	"github.com/gin-gonic/gin"
 )
 
 type MonitoringController struct {
 	prometheusClients map[string]*monitoring.PrometheusClient
+	svc                *services.PrometheusConfigService
 }
 
-func NewMonitoringController() *MonitoringController {
+func NewMonitoringController(svc *services.PrometheusConfigService) *MonitoringController {
 	return &MonitoringController{
 		prometheusClients: make(map[string]*monitoring.PrometheusClient),
+		svc:               svc,
 	}
 }
 
@@ -61,7 +64,23 @@ func (c *MonitoringController) getClient(env string) *monitoring.PrometheusClien
 	if client, ok := c.prometheusClients[env]; ok {
 		return client
 	}
-	client := monitoring.NewPrometheusClient(env)
+
+	var baseURL string
+	// Try to get config from database if service is available
+	if c.svc != nil {
+		if config, err := c.svc.GetByEnv(env); err == nil {
+			baseURL = config.URL
+		}
+	}
+
+	// Fallback to config file or default
+	if baseURL == "" {
+		client := monitoring.NewPrometheusClient(env)
+		c.prometheusClients[env] = client
+		return client
+	}
+
+	client := monitoring.NewPrometheusClientFromDB(env, baseURL)
 	c.prometheusClients[env] = client
 	return client
 }
