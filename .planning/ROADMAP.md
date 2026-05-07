@@ -1,261 +1,125 @@
----
-gsd_state_version: 1.0
-milestone: null
-milestone_name: null
-status: planning
-last_updated: "2026-05-06"
-progress:
-  total_phases: 18
-  completed_phases: 17
-  total_plans: 59
-  completed_plans: 57
----
+# Roadmap: v1.5 Kubernetes 菜单栏全面分页
 
-# Roadmap: SOM-Platform
+## Overview
 
-**Project:** 运维自动化统一入口平台
-**Core Value:** 作为运维工具的统一入口和展示中心，解决运维工具分散、缺乏统一视角的问题
-
-## Milestones
-
-- [x] **v1.0 MVP** — Phases 1-2 (shipped 2026-04-22)
-- [x] **v1.1 自动化运维触发** — Phases 3-6 (shipped 2026-04-27)
-- [x] **v1.2 K8s 集群管理** — Phases 7-10 (shipped 2026-04-28)
-- [x] **v1.3 用户管理与注册审批** — Phases 11-14 (shipped 2026-04-29)
-- [x] **v1.4 用户管理 UI 改进 + 监控增强** — Phases 15-18 (shipped 2026-05-07)
+**Milestone:** v1.5 Kubernetes 菜单栏全面分页
+**Goal:** 为所有 K8s 列表页面添加统一的后端 cursor 分页 + Ant Design Table 分页控件
+**Granularity:** coarse
+**Phases:** 4
 
 ## Phases
 
-<details>
-<summary>v1.0 MVP (Phases 1-2) - SHIPPED 2026-04-22</summary>
+- [ ] **Phase 19: Backend Pagination Infrastructure** - 共享分页类型 + WorkloadService 方法更新
+- [ ] **Phase 20: Controller Updates** - 所有 5 个资源的 limit 参数解析
+- [ ] **Phase 21: Frontend Pagination Hooks + PodListPage** - 分页 Hooks + Pod 页面升级
+- [ ] **Phase 22: Remaining Page Components** - Deployment/Service/ConfigMap/Secret/HPAListPage
 
-### Phase 1: Foundation & Auth
-**Goal**: 基础框架：项目脚手架、配置、数据库模型、认证授权
-**Plans**: 6 plans
+## Phase Details
 
-Plans:
-- [x] 01-01: Backend scaffold, config, logger, database, models
-- [x] 01-02: JWT middleware, auth endpoints, Casbin RBAC
-- [x] 01-03: Audit middleware, CORS, circuit breaker, routes, user/menu APIs
-- [x] 01-04: Frontend scaffold, API client, auth pages
-- [x] 01-05: Main layout, sidebar, dashboard, protected routes
-- [x] 01-06: Build verification, e2e test, human checkpoint
+### Phase 19: Backend Pagination Infrastructure
 
-### Phase 2: Core Platform & Production
-**Goal**: 核心平台：监控告警、资产管理、K8s部署、生产就绪
-**Plans**: 6 plans
+**Goal:** 后端 WorkloadService/HPAService 支持 limit/continue 分页，所有 List 响应使用统一分页结构
 
-Plans:
-- [x] 02-01: Prometheus metrics integration, dynamic dashboard
-- [x] 02-02: AlertManager alerts display, SSE real-time push
-- [x] 02-03: Asset management (servers, services, tags)
-- [x] 02-04: Kubernetes deployment with Helm, health checks, HPA
-- [x] 02-05: Frontend monitoring pages integration
-- [x] 02-06: Production readiness verification
+**Depends on:** Nothing
 
-</details>
+**Requirements:** BACK-01, BACK-02, DEPLOY-01, DEPLOY-02, SVC-01, SVC-02, CM-01, CM-02, SEC-01, SEC-02, HPA-01, HPA-02
 
-<details>
-<summary>v1.1 自动化运维触发 (Phases 3-6) - SHIPPED 2026-04-27</summary>
-
-**Milestone Goal:** 提供脚本托管和远程执行能力，支持 SSH 主机管理和实时日志回显
-
-### Phase 3: Data Models & Encryption Foundation
-**Goal**: 建立加密存储的数据模型层，支持 SSH 凭证、主机和脚本的持久化
-**Depends on**: Phase 2
-**Requirements**: CRED-01~04, HOST-01~04, SCRIPT-01~03
 **Success Criteria** (what must be TRUE):
-  1. 用户可以添加 SSH 密码凭证（名称+用户名+密码），密码使用 AES-256-GCM 加密存储
-  2. 用户可以添加 SSH 私钥凭证（名称+用户名+私钥内容），私钥使用 AES-256-GCM 加密存储
-  3. 用户可以查看/编辑/删除凭证列表（私钥内容不可见），凭证可被多主机共享
-  4. 用户可以添加 SSH 主机（名称+IP/主机名+端口+标签），并关联默认凭证
-  5. 用户可以测试单台主机连接，或批量测试多台主机连接状态
-  6. 用户可以上传脚本到数据库，支持 bash/sh/python3 解释器白名单
-  7. 用户可以查看/编辑/删除脚本列表
-**Plans**: 4 plans (WAVE1-4)
+1. PaginatedResponse[T] 泛型类型存在于 services/workload_types.go，包含 items, continue, remainingItemCount 字段
+2. ListDeployments(limit, continue) 接受分页参数并返回带 continue token 和 remainingItemCount 的响应
+3. ListServices(limit, continue) 接受分页参数并返回带 continue token 和 remainingItemCount 的响应
+4. ListConfigMaps(limit, continue) 接受分页参数并返回带 continue token 和 remainingItemCount 的响应
+5. ListSecrets(limit, continue) 接受分页参数并返回带 continue token 和 remainingItemCount 的响应
+6. ListHPA(limit, continue) 接受分页参数并返回带 continue token 和 remainingItemCount 的响应
 
-### Phase 4: Service Layer & SSH Client
-**Goal**: 实现 SSH 执行逻辑，支持异步任务提交和状态跟踪
-**Depends on**: Phase 3
-**Requirements**: EXEC-01, EXEC-02, EXEC-03, EXEC-07, PERM-01, PERM-02
+**Plans:** TBD
+
+### Phase 20: Controller Updates
+
+**Goal:** Controller 层正确解析 limit 查询参数并传递给 Service 层
+
+**Depends on:** Phase 19
+
+**Requirements:** DEPLOY-03 (partial), SVC-03 (partial), CM-03 (partial), SEC-03 (partial), HPA-03 (partial)
+
 **Success Criteria** (what must be TRUE):
-  1. 用户选择脚本+目标主机列表提交执行请求，API立即返回 202 + execution_id
-  2. 系统支持串行执行模式（逐台主机顺序执行）
-  3. 系统正确跟踪执行状态：pending → running → success | failed | partial
-  4. 用户可以取消正在执行的任务（发送取消信号到 SSH 会话）
-  5. 仅管理员（admin角色）可以执行脚本，普通用户仅可查看执行记录
-**Plans**: 2 plans
+1. Deployment 列表 API 接受 limit 查询参数，正确传递给 WorkloadService
+2. Service 列表 API 接受 limit 查询参数，正确传递给 WorkloadService
+3. ConfigMap 列表 API 接受 limit 查询参数，正确传递给 WorkloadService
+4. Secret 列表 API 接受 limit 查询参数，正确传递给 WorkloadService
+5. HPA 列表 API 接受 limit 查询参数，正确传递给 HPAService
 
-### Phase 5: Execution Engine & WebSocket
-**Goal**: 完整的执行引擎，支持并行执行和 WebSocket 实时日志回显
-**Depends on**: Phase 4
-**Requirements**: EXEC-04, EXEC-05, EXEC-06
+**Plans:** TBD
+
+### Phase 21: Frontend Pagination Hooks + PodListPage
+
+**Goal:** 创建可复用的分页 Hooks，PodListPage 从"加载更多"升级为标准分页控件
+
+**Depends on:** Phase 20
+
+**Requirements:** POD-01, POD-02, POD-03
+
 **Success Criteria** (what must be TRUE):
-  1. 系统支持并行执行模式（多台主机同时执行）
-  2. 用户可以查询执行历史（列表+详情），包含执行时间、目标、状态、输出摘要
-  3. 执行过程中，浏览器通过 WebSocket 接收实时输出（类似终端回显）
-**Plans**: 3 plans
+1. useK8sPaginatedList Hook 管理 continue token 状态和获取逻辑
+2. PodListPage 使用 Ant Design Table pagination 替代"加载更多"按钮
+3. PodListPage 正确显示累计加载的 items 数量
+4. PodListPage 显示"当前显示 N 条，还有 M 条可加载"文本
 
-### Phase 6: Frontend & Integration
-**Goal**: 前端 UI 集成，提供完整的自动化运维操作界面
-**Depends on**: Phase 5
-**Requirements**: (Frontend integration of all v1.1 features)
+**Plans:** TBD
+
+**UI hint:** yes
+
+### Phase 22: Remaining Page Components
+
+**Goal:** 所有 5 个剩余列表页使用标准 Ant Design Table 分页控件
+
+**Depends on:** Phase 21
+
+**Requirements:** DEPLOY-03 (partial), DEPLOY-04, SVC-03 (partial), SVC-04, CM-03 (partial), CM-04, SEC-03 (partial), SEC-04, HPA-03 (partial), HPA-04
+
 **Success Criteria** (what must be TRUE):
-  1. 用户可以在前端管理 SSH 凭证（添加/编辑/删除密码和私钥凭证）
-  2. 用户可以在前端管理 SSH 主机（添加/编辑/删除，关联凭证，测试连接）
-  3. 用户可以在前端管理脚本（上传/编辑/删除，选择解释器）
-  4. 用户可以在前端提交脚本执行（选择脚本+目标主机，选择串行/并行模式）
-  5. 用户可以在前端查看执行历史列表和详情
-  6. 用户可以在前端通过 WebSocket 实时查看执行日志
-**Plans**: 5 plans
+1. DeploymentListPage 使用 Ant Design Table 分页，显示加载进度文本
+2. ServiceListPage 使用 Ant Design Table 分页，显示加载进度文本
+3. ConfigMapListPage 使用 Ant Design Table 分页，显示加载进度文本
+4. SecretListPage 使用 Ant Design Table 分页，显示加载进度文本
+5. HPAListPage 使用 Ant Design Table 分页，显示加载进度文本
+6. 所有页面在 namespace 筛选变更时重置分页状态
 
-</details>
+**Plans:** TBD
 
-<details>
-<summary>v1.2 K8s 集群管理 (Phases 7-10) - SHIPPED 2026-04-28</summary>
-
-**Milestone Goal:** 多集群 K8s 纳管，提供统一的容器编排可视化管理入口
-
-#### Phase 7: Data Models + Kubeconfig Foundation
-**Goal**: 建立 K8s 集群接入层，支持多集群注册和加密存储
-**Depends on**: Phase 6
-**Requirements**: CLUSTER-01, CLUSTER-02, CLUSTER-03, CLUSTER-04, CLUSTER-05, SEC-01, SEC-02
-**Success Criteria** (what must be TRUE):
-  1. 用户可以上传 kubeconfig 文件添加 K8s 集群，系统使用 AES-256-GCM 加密存储 kubeconfig 内容
-  2. 用户可以为集群设置名称和标签，方便识别
-  3. 用户可以测试集群连通性（验证 API Server 可访问）
-  4. 用户可以查看已添加的集群列表，支持切换当前操作的集群
-  5. 用户可以删除已添加的集群
-  6. Kubeconfig 内容在数据库中加密存储（AES-256-GCM）
-  7. 用户只能看到自己有权限查看的集群资源（基于 Casbin RBAC）
-**Plans**: 5 plans
-
-Plans:
-- [x] 07-01-PLAN.md — Backend models, kubeconfig parser, ClusterRegistry
-- [x] 07-02-PLAN.md — ClusterService, K8sController, frontend API/store
-- [x] 07-03-PLAN.md — ClusterListPage, ClusterFormModal, routes registration
-- [x] 07-04-PLAN.md — Gap closure: GetClientset implementation, Test button (gap closure)
-- [x] 07-05-PLAN.md — Gap closure: SEC-02 Casbin RBAC for cluster visibility
-
-#### Phase 8: Workload Service Layer
-**Goal**: 提供 Workload 操作服务层，支持 Pod/Deployment/Service/ConfigMap 列表和详情
-**Depends on**: Phase 7
-**Requirements**: OVERVIEW-01, OVERVIEW-02, OVERVIEW-03, WORKLOAD-01, WORKLOAD-02, WORKLOAD-03, WORKLOAD-04, WORKLOAD-05, WORKLOAD-06, WORKLOAD-07, LOGS-01, LOGS-02, LOGS-03
-**Success Criteria** (what must be TRUE):
-  1. 用户可以查看集群基本信息（API Server 版本、节点数、Namespace 数）
-  2. 用户可以查看集群节点概览（节点名称、状态、角色、CPU/内存）
-  3. 用户可以查看集群级资源统计（Total Pods、Running/Failed/Pending）
-  4. 用户可以按 Namespace 筛选查看 Pod 列表（名称、状态、重启次数、年龄）
-  5. 用户可以查看 Pod 详情（容器列表、资源使用、事件、标签注解）
-  6. 用户可以查看 Deployment 列表（名称、命名空间、副本数、可用副本数、状态）
-  7. 用户可以查看 Deployment 详情（Pod 模板、副本数策略、更新策略）
-  8. 用户可以查看 Service 列表（名称、类型、ClusterIP、端口、关联 Pod）
-  9. 用户可以查看 ConfigMap/Secret 列表（名称、命名空间、类型、Keys 数量）
-  10. 用户可以筛选/搜索 Workload 资源（按名称、标签、Namespace）
-  11. 用户可以查看指定 Pod 的容器日志（支持多容器选择）
-  12. 用户可以指定时间范围查看历史日志（since seconds 或 since time）
-  13. 用户可以实时刷新容器日志（持续 Streaming 或手动刷新）
-**Plans**: 2 plans
-
-Plans:
-- [x] 08-01-PLAN.md — WorkloadService + types (services/workload_service.go, services/workload_types.go)
-- [x] 08-02-PLAN.md — WorkloadController + routes + SSE integration (controllers/workload_controller.go, routes/workload_routes.go, routes/router.go)
-
-#### Phase 9: HPA Management
-**Goal**: 提供 HPA 管理功能，支持查看和调整扩缩容配置
-**Depends on**: Phase 8
-**Requirements**: HPA-01, HPA-02, HPA-03, HPA-04
-**Success Criteria** (what must be TRUE):
-  1. 用户可以查看集群中所有 HPA 资源列表（名称、命名空间、最小/最大副本数、当前副本数、目标 CPU/内存）
-  2. 用户可以查看单个 HPA 的详细信息（关联的 Deployment、扩缩容条件、历史事件）
-  3. 用户可以调整 HPA 的最小/最大副本数
-  4. 用户可以调整 HPA 的目标 CPU/内存阈值
-**Plans**: 2 plans
-
-Plans:
-- [x] 09-01-PLAN.md — HPAService + types (services/hpa_service.go, services/hpa_types.go)
-- [x] 09-02-PLAN.md — HPAController + routes + router integration (controllers/hpa_controller.go, routes/hpa_routes.go, routes/router.go)
-
-#### Phase 10: Frontend Integration
-**Goal**: 前端 UI 集成，提供完整的 K8s 集群管理操作界面
-**Depends on**: Phase 9
-**Requirements**: (Frontend integration of all v1.2 K8s features)
-**Success Criteria** (what must be TRUE):
-  1. 用户可以在前端添加/编辑/删除 K8s 集群（上传 kubeconfig）
-  2. 用户可以在前端切换当前操作的集群
-  3. 用户可以在前端查看集群总览页面（节点、资源统计）
-  4. 用户可以在前端查看 Pod/Deployment/Service/ConfigMap 列表和详情
-  5. 用户可以在前端查看和搜索/筛选 Workload 资源
-  6. 用户可以在前端查看 Pod 容器日志（多容器选择、时间范围、实时刷新）
-  7. 用户可以在前端查看/调整 HPA 配置
-**Plans**: 4 plans
-
-Plans:
-- [x] 10-01-PLAN.md — K8s Infrastructure (store, API, layout, routes)
-- [x] 10-02-PLAN.md — Workload List Pages (overview, pods, deployments, services, configmaps, secrets)
-- [x] 10-03-PLAN.md — Detail Pages + HPA + LogViewer (pod/deployment detail, HPA detail/edit, LogViewer modal)
-- [x] 10-04-PLAN.md — GAP: Wire K8s route placeholders to actual components (App.tsx imports)
-
-**UI hint**: yes
-
-</details>
-
-<details>
-<summary>v1.3 用户管理与注册审批 (Phases 11-14) - SHIPPED 2026-04-29</summary>
-
-**Milestone Goal:** 实现用户注册审批流程、24小时JWT会话、角色分配和公告系统
-
-- [x] **Phase 11: Auth Foundation & Data Models** — User status field, refresh token机制, 会话安全 (completed 2026-04-28)
-- [x] **Phase 12: User Management Backend** — 注册审批工作流, 角色分配API (completed 2026-04-28)
-- [x] **Phase 12.1: User Management Frontend (DECIMAL)** — PendingUsersPage + usePendingUsers hook (completed 2026-04-29)
-- [x] **Phase 13: Announcement Backend** — Announcement CRUD, UserAnnouncementRead (completed 2026-04-29)
-- [x] **Phase 13.1: Announcement Frontend Integration** — AnnouncementBanner, admin CRUD (completed 2026-04-29)
-- [x] **Phase 14: Announcement UI & Operations Menu** — AnnouncementBanner display, Operations menu group (completed 2026-04-29)
-
-**Archive:** `.planning/milestones/v1.3-ROADMAP.md`
-
-</details>
-
-<details>
-<summary>v1.4 用户管理 UI 改进 + 监控增强 (Phases 15-18) - SHIPPED 2026-05-07</summary>
-
-**Milestone Goal:** 完善用户管理界面，增加角色授权功能和审批历史保留；监控看板 Prometheus 配置联动
-
-- [x] **Phase 15: Backend API Extension** — GET /roles + GET /users/:id/approval-records (completed 2026-04-29)
-- [x] **Phase 16: Frontend Hooks & Components** — useRoles + useUsers + useAssignRole + useApprovalHistory hooks; UserStatusBadge + RoleAssignmentModal + ApprovalHistoryDrawer (completed 2026-04-29)
-- [x] **Phase 17: User List Page & Routes** — UsersPage with Tabs + Table, /operations/users route, 用户管理 menu (completed 2026-04-29)
-- [x] **Phase 18: Prometheus 配置管理** — PrometheusConfig CRUD, 多环境配置, Grafana URL, 机器选择, PromQL 图表 (completed 2026-05-07)
-
-**Archive:** `.planning/milestones/v1.4-ROADMAP.md`
-
-</details>
-
-## Progress
-
-| Phase | Milestone | Plans Complete | Status | Completed |
-|-------|-----------|----------------|--------|-----------|
-| 1. Foundation & Auth | v1.0 | 6/6 | Complete | 2026-04-22 |
-| 2. Core Platform & Production | v1.0 | 6/6 | Complete | 2026-04-22 |
-| 3. Data Models & Encryption | v1.1 | 4/4 | Complete | 2026-04-23 |
-| 4. Service Layer & SSH Client | v1.1 | 2/2 | Complete | 2026-04-23 |
-| 5. Execution Engine & WebSocket | v1.1 | 3/3 | Complete | 2026-04-23 |
-| 6. Frontend & Integration | v1.1 | 5/5 | Complete | 2026-04-27 |
-| 7. Data Models + Kubeconfig | v1.2 | 5/5 | Complete | 2026-04-27 |
-| 8. Workload Service Layer | v1.2 | 2/2 | Complete | 2026-04-27 |
-| 9. HPA Management | v1.2 | 3/3 | Complete | 2026-04-27 |
-| 10. Frontend Integration | v1.2 | 4/4 | Complete | 2026-04-28 |
-| 11. Auth Foundation | v1.3 | 4/4 | Complete | 2026-04-28 |
-| 12. User Management Backend | v1.3 | 3/3 | Complete | 2026-04-28 |
-| 12.1 User Management Frontend | v1.3 | 5/5 | Complete | 2026-04-29 |
-| 13. Announcement Backend | v1.3 | 2/2 | Complete | 2026-04-29 |
-| 13.1 Announcement Frontend | v1.3 | 2/2 | Complete | 2026-04-29 |
-| 14. Announcement UI & Ops Menu | v1.3 | 2/2 | Complete | 2026-04-29 |
-| 15. Backend API Extension | v1.4 | 1/1 | Complete | 2026-04-29 |
-| 16. Frontend Hooks & Components | v1.4 | 3/3 | Complete    | 2026-04-29 |
-| 17. User List Page & Routes | v1.4 | 1/1 | Complete    | 2026-04-29 |
-| 18. Prometheus 配置管理 | v1.4 | 3/3 | Complete    | 2026-05-07 |
+**UI hint:** yes
 
 ---
 
-*Created: 2026-04-22*
-*Last updated: 2026-05-06 - Phase 18 plans added*
+## Progress Table
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 19. Backend Pagination Infrastructure | 0/N | Not started | - |
+| 20. Controller Updates | 0/N | Not started | - |
+| 21. Frontend Pagination Hooks + PodListPage | 0/N | Not started | - |
+| 22. Remaining Page Components | 0/N | Not started | - |
+
+## Coverage
+
+**Requirements:** 26 total
+
+| Phase | Requirements |
+|-------|--------------|
+| Phase 19 | BACK-01, BACK-02, DEPLOY-01, DEPLOY-02, SVC-01, SVC-02, CM-01, CM-02, SEC-01, SEC-02, HPA-01, HPA-02 |
+| Phase 20 | DEPLOY-03 (partial), SVC-03 (partial), CM-03 (partial), SEC-03 (partial), HPA-03 (partial) |
+| Phase 21 | POD-01, POD-02, POD-03 |
+| Phase 22 | DEPLOY-03 (partial), DEPLOY-04, SVC-03 (partial), SVC-04, CM-03 (partial), CM-04, SEC-03 (partial), SEC-04, HPA-03 (partial), HPA-04 |
+
+**Coverage:** 26/26 requirements mapped
+
+## Notes
+
+- K8s API 使用 cursor pagination (limit + continue)，非 offset 分页
+- K8s API 不返回 total count，分页控件显示"当前 X 条，未显示 M 条"
+- Pod 已有后端分页实现，只需前端升级
+- Continue token 过期处理暂不实现 (v2 范围)
+
+---
+
+*Created: 2026-05-07*

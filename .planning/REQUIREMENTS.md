@@ -75,32 +75,33 @@
 
 | REQ-ID | Phase | Description |
 |--------|-------|-------------|
-| DEPLOY-01 | TBD | Backend pagination support |
-| DEPLOY-02 | TBD | Response type |
-| DEPLOY-03 | TBD | Frontend pagination |
-| DEPLOY-04 | TBD | UX display |
-| SVC-01 | TBD | Backend pagination |
-| SVC-02 | TBD | Response type |
-| SVC-03 | TBD | Frontend pagination |
-| SVC-04 | TBD | UX display |
-| CM-01 | TBD | Backend pagination |
-| CM-02 | TBD | Response type |
-| CM-03 | TBD | Frontend pagination |
-| CM-04 | TBD | UX display |
-| SEC-01 | TBD | Backend pagination |
-| SEC-02 | TBD | Response type |
-| SEC-03 | TBD | Frontend pagination |
-| SEC-04 | TBD | UX display |
-| HPA-01 | TBD | Backend pagination |
-| HPA-02 | TBD | Response type |
-| HPA-03 | TBD | Frontend pagination |
-| HPA-04 | TBD | UX display |
-| POD-01 | TBD | Frontend upgrade |
-| POD-02 | TBD | State management |
-| POD-03 | TBD | UX display |
-| BACK-01 | TBD | Shared types |
-| BACK-02 | TBD | Type fields |
+| BACK-01 | Phase 19 | Shared PaginatedResponse[T] type |
+| BACK-02 | Phase 19 | Type fields: items, continue, remainingItemCount |
+| DEPLOY-01 | Phase 19 | Backend ListDeployments limit/continue support |
+| DEPLOY-02 | Phase 19 | DeploymentListResponse with continue + remainingItemCount |
+| DEPLOY-03 | Phase 20, 22 | Controller limit param + Frontend pagination (partial) |
+| DEPLOY-04 | Phase 22 | Frontend UX display |
+| SVC-01 | Phase 19 | Backend ListServices limit/continue support |
+| SVC-02 | Phase 19 | ServiceListResponse with continue + remainingItemCount |
+| SVC-03 | Phase 20, 22 | Controller limit param + Frontend pagination (partial) |
+| SVC-04 | Phase 22 | Frontend UX display |
+| CM-01 | Phase 19 | Backend ListConfigMaps limit/continue support |
+| CM-02 | Phase 19 | ConfigMapListResponse with continue + remainingItemCount |
+| CM-03 | Phase 20, 22 | Controller limit param + Frontend pagination (partial) |
+| CM-04 | Phase 22 | Frontend UX display |
+| SEC-01 | Phase 19 | Backend ListSecrets limit/continue support |
+| SEC-02 | Phase 19 | SecretListResponse with continue + remainingItemCount |
+| SEC-03 | Phase 20, 22 | Controller limit param + Frontend pagination (partial) |
+| SEC-04 | Phase 22 | Frontend UX display |
+| HPA-01 | Phase 19 | Backend ListHPA limit/continue support |
+| HPA-02 | Phase 19 | HPAListResponse with continue + remainingItemCount |
+| HPA-03 | Phase 20, 22 | Controller limit param + Frontend pagination (partial) |
+| HPA-04 | Phase 22 | Frontend UX display |
+| POD-01 | Phase 21 | Frontend PodListPage upgrade to standard pagination |
+| POD-02 | Phase 21 | Frontend cumulative items state management |
+| POD-03 | Phase 21 | Frontend UX display |
 
 ---
 
 *Created: 2026-05-07*
+*Updated: 2026-05-07 - Phase mappings added*
