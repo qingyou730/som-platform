@@ -12,13 +12,10 @@
 
 ## Current State
 
-**v1.5 Prometheus 配置与监控看板联动 — SHIPPED 2026-05-07**
+**v1.4 用户管理 UI 改进 + 监控增强 — SHIPPED 2026-05-07**
 
-Prometheus 配置管理：多环境配置 + Grafana URL + 机器选择器 + PromQL 查询图表展示。
-
-**v1.4 用户管理 UI 改进 — SHIPPED 2026-05-06**
-
-完整用户管理 UI：用户列表页面（支持状态筛选）、角色授权功能、审批历史保留。
+用户管理 UI：用户列表页面（支持状态筛选）、角色授权功能、审批历史保留。
+监控增强：Prometheus 配置管理 + Grafana URL + 机器选择器 + PromQL 查询图表展示。
 
 ## Current Milestone: v1.4 用户管理 UI 改进
 
@@ -304,4 +301,4 @@ This document evolves at phase transitions and milestone boundaries.
 - 角色授权通过弹窗选择角色
 
 ---
-*Last updated: 2026-05-06 after v1.4 milestone and Phase 18*
+*Last updated: 2026-05-07 after v1.4 milestone completion*

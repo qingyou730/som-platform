@@ -1,5 +1,44 @@
 # Milestones
 
+## v1.4 Prometheus 配置与监控看板联动 (Completed: 2026-05-06)
+
+**Phases completed:** 3 waves
+
+**Key accomplishments:**
+
+- PrometheusConfig model with GrafanaURL field per environment
+- PrometheusConfigService with CRUD operations and GetByEnv for environment-specific configs
+- PrometheusConfigController with JWT-protected REST endpoints
+- PrometheusConfigModal form with Grafana URL input
+- Monitoring dashboard uses configured Prometheus URLs instead of hardcoded values
+- Machine selector dropdown to filter metrics by specific instance or view all (average)
+- PromQL query panel with BarChart visualization using recharts
+- Grafana jump uses configured grafanaUrl per environment
+- Fixed URL encoding in Prometheus queries
+- Added /monitoring/instances API for machine discovery
+
+**Features:**
+- Prometheus 配置管理（多环境 URL + Grafana URL）
+- 监控看板使用配置的 Prometheus 查询
+- 机器选择器（全部平均 / 指定机器）
+- PromQL 自定义查询 + 图表展示
+- Grafana 跳转
+
+---
+
+## v1.4 用户管理 UI 改进 (Shipped: 2026-05-06)
+
+**Phases completed:** 3 phases, 5 plans, 10 tasks
+
+**Key accomplishments:**
+
+- GET /roles endpoint with isActive filtering and GET /users/:id/approval-records with admin preload and RBAC authorization
+- Two TanStack Query hooks delivered: useRoles for active roles and useApprovalHistory for per-user approval records with proper caching strategies
+- Plan:
+- Complete user list page with tab filtering (All/Pending/Approved/Rejected), role assignment modal integration, and approval history drawer - accessible via new 用户管理 menu entry
+
+---
+
 ## v1.3 用户管理与注册审批 (Shipped: 2026-04-29)
 
 **Phases completed:** 14 phases, 52 plans, 128 tasks
