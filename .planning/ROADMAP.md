@@ -54,7 +54,10 @@ Plans:
 4. Secret 列表 API 接受 limit 查询参数，正确传递给 WorkloadService
 5. HPA 列表 API 接受 limit 查询参数，正确传递给 HPAService
 
-**Plans:** TBD
+**Plans:** 1/1 plan complete
+
+Plans:
+- [x] 20-01-PLAN.md — Update 5 Controller handlers with limit/continue parsing
 
 ### Phase 21: Frontend Pagination Hooks + PodListPage
 
@@ -101,7 +104,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 19. Backend Pagination Infrastructure | 3/3 | Complete    | 2026-05-07 |
-| 20. Controller Updates | 0/N | Not started | - |
+| 20. Controller Updates | 1/1 | Not started | - |
 | 21. Frontend Pagination Hooks + PodListPage | 0/N | Not started | - |
 | 22. Remaining Page Components | 0/N | Not started | - |
 
