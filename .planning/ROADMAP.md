@@ -32,7 +32,12 @@
 5. ListSecrets(limit, continue) 接受分页参数并返回带 continue token 和 remainingItemCount 的响应
 6. ListHPA(limit, continue) 接受分页参数并返回带 continue token 和 remainingItemCount 的响应
 
-**Plans:** TBD
+**Plans:** 3 plans (19-01: PaginatedResponse[T] type, 19-02: WorkloadService List methods, 19-03: HPAService ListHPAs)
+
+Plans:
+- [ ] 19-01-PLAN.md — Create PaginatedResponse[T] generic type
+- [ ] 19-02-PLAN.md — Update WorkloadService List methods (Deployments, Services, ConfigMaps, Secrets)
+- [ ] 19-03-PLAN.md — Update HPAService ListHPAs with pagination
 
 ### Phase 20: Controller Updates
 
@@ -95,7 +100,7 @@
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 19. Backend Pagination Infrastructure | 0/N | Not started | - |
+| 19. Backend Pagination Infrastructure | 0/3 | Not started | - |
 | 20. Controller Updates | 0/N | Not started | - |
 | 21. Frontend Pagination Hooks + PodListPage | 0/N | Not started | - |
 | 22. Remaining Page Components | 0/N | Not started | - |
