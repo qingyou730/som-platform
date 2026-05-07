@@ -42,15 +42,15 @@ func (s *WorkloadService) GetClusterOverview(clusterID uint) (*ClusterOverviewRe
 		return nil, fmt.Errorf("failed to get server version: %w", err)
 	}
 
-	// Node count
-	nodes, err := client.CoreV1().Nodes().List(ctx, metav1.ListOptions{Limit: 1})
+	// Node count - list all nodes without limit to get accurate count
+	nodes, err := client.CoreV1().Nodes().List(ctx, metav1.ListOptions{})
 	if err != nil {
 		return nil, fmt.Errorf("failed to list nodes: %w", err)
 	}
 	nodeCount := len(nodes.Items)
 
-	// Namespace count
-	namespaces, err := client.CoreV1().Namespaces().List(ctx, metav1.ListOptions{Limit: 1})
+	// Namespace count - list all namespaces without limit to get accurate count
+	namespaces, err := client.CoreV1().Namespaces().List(ctx, metav1.ListOptions{})
 	if err != nil {
 		return nil, fmt.Errorf("failed to list namespaces: %w", err)
 	}
@@ -186,7 +186,13 @@ func (s *WorkloadService) ListPods(clusterID uint, namespace string, limit int, 
 		opts.LabelSelector = labelSelector
 	}
 
-	pods, err := client.CoreV1().Pods(namespace).List(ctx, *opts)
+	// Use metav1.NamespaceAll ("*") for empty namespace to list across all namespaces
+	ns := namespace
+	if ns == "" {
+		ns = metav1.NamespaceAll
+	}
+
+	pods, err := client.CoreV1().Pods(ns).List(ctx, *opts)
 	if err != nil {
 		return nil, err
 	}
@@ -270,8 +276,8 @@ func (s *WorkloadService) GetPod(clusterID uint, namespace, podName string) (*Po
 
 // ==================== Deployment Operations (WORKLOAD-03, WORKLOAD-04) ====================
 
-// ListDeployments returns deployments in a namespace
-func (s *WorkloadService) ListDeployments(clusterID uint, namespace, fieldSelector, labelSelector string) ([]DeploymentResponse, error) {
+// ListDeployments returns paginated deployments in a namespace
+func (s *WorkloadService) ListDeployments(clusterID uint, namespace, fieldSelector, labelSelector string, limit int, continueToken string) (*PaginatedResponse[DeploymentResponse], error) {
 	client, err := s.registry.GetClientset(clusterID)
 	if err != nil {
 		return nil, err
@@ -279,7 +285,17 @@ func (s *WorkloadService) ListDeployments(clusterID uint, namespace, fieldSelect
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	opts := &metav1.ListOptions{}
+	// Validate limit
+	if limit <= 0 {
+		limit = 20
+	}
+
+	opts := &metav1.ListOptions{
+		Limit: int64(limit),
+	}
+	if continueToken != "" {
+		opts.Continue = continueToken
+	}
 	if fieldSelector != "" {
 		opts.FieldSelector = fieldSelector
 	}
@@ -287,7 +303,13 @@ func (s *WorkloadService) ListDeployments(clusterID uint, namespace, fieldSelect
 		opts.LabelSelector = labelSelector
 	}
 
-	deploys, err := client.AppsV1().Deployments(namespace).List(ctx, *opts)
+	// Use metav1.NamespaceAll ("*") for empty namespace to list across all namespaces
+	ns := namespace
+	if ns == "" {
+		ns = metav1.NamespaceAll
+	}
+
+	deploys, err := client.AppsV1().Deployments(ns).List(ctx, *opts)
 	if err != nil {
 		return nil, err
 	}
@@ -308,7 +330,12 @@ func (s *WorkloadService) ListDeployments(clusterID uint, namespace, fieldSelect
 			Age:               formatAge(d.CreationTimestamp),
 		})
 	}
-	return items, nil
+
+	return &PaginatedResponse[DeploymentResponse]{
+		Items:     items,
+		Continue:  deploys.ListMeta.Continue,
+		Remaining: deploys.ListMeta.RemainingItemCount,
+	}, nil
 }
 
 // GetDeployment returns deployment details
@@ -330,8 +357,8 @@ func (s *WorkloadService) GetDeployment(clusterID uint, namespace, name string) 
 
 // ==================== Service Operations (WORKLOAD-05) ====================
 
-// ListServices returns services in a namespace
-func (s *WorkloadService) ListServices(clusterID uint, namespace, fieldSelector, labelSelector string) ([]ServiceResponse, error) {
+// ListServices returns paginated services in a namespace
+func (s *WorkloadService) ListServices(clusterID uint, namespace, fieldSelector, labelSelector string, limit int, continueToken string) (*PaginatedResponse[ServiceResponse], error) {
 	client, err := s.registry.GetClientset(clusterID)
 	if err != nil {
 		return nil, err
@@ -339,7 +366,17 @@ func (s *WorkloadService) ListServices(clusterID uint, namespace, fieldSelector,
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	opts := &metav1.ListOptions{}
+	// Validate limit
+	if limit <= 0 {
+		limit = 20
+	}
+
+	opts := &metav1.ListOptions{
+		Limit: int64(limit),
+	}
+	if continueToken != "" {
+		opts.Continue = continueToken
+	}
 	if fieldSelector != "" {
 		opts.FieldSelector = fieldSelector
 	}
@@ -347,7 +384,13 @@ func (s *WorkloadService) ListServices(clusterID uint, namespace, fieldSelector,
 		opts.LabelSelector = labelSelector
 	}
 
-	svcs, err := client.CoreV1().Services(namespace).List(ctx, *opts)
+	// Use metav1.NamespaceAll ("*") for empty namespace to list across all namespaces
+	ns := namespace
+	if ns == "" {
+		ns = metav1.NamespaceAll
+	}
+
+	svcs, err := client.CoreV1().Services(ns).List(ctx, *opts)
 	if err != nil {
 		return nil, err
 	}
@@ -373,7 +416,12 @@ func (s *WorkloadService) ListServices(clusterID uint, namespace, fieldSelector,
 			Selector:  svc.Spec.Selector,
 		})
 	}
-	return items, nil
+
+	return &PaginatedResponse[ServiceResponse]{
+		Items:     items,
+		Continue:  svcs.ListMeta.Continue,
+		Remaining: svcs.ListMeta.RemainingItemCount,
+	}, nil
 }
 
 // GetService returns service details
@@ -395,8 +443,8 @@ func (s *WorkloadService) GetService(clusterID uint, namespace, name string) (*S
 
 // ==================== ConfigMap/Secret Operations (WORKLOAD-06) ====================
 
-// ListConfigMaps returns configmaps in a namespace
-func (s *WorkloadService) ListConfigMaps(clusterID uint, namespace, fieldSelector, labelSelector string) ([]ConfigMapResponse, error) {
+// ListConfigMaps returns paginated configmaps in a namespace
+func (s *WorkloadService) ListConfigMaps(clusterID uint, namespace, fieldSelector, labelSelector string, limit int, continueToken string) (*PaginatedResponse[ConfigMapResponse], error) {
 	client, err := s.registry.GetClientset(clusterID)
 	if err != nil {
 		return nil, err
@@ -404,7 +452,17 @@ func (s *WorkloadService) ListConfigMaps(clusterID uint, namespace, fieldSelecto
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	opts := &metav1.ListOptions{}
+	// Validate limit
+	if limit <= 0 {
+		limit = 20
+	}
+
+	opts := &metav1.ListOptions{
+		Limit: int64(limit),
+	}
+	if continueToken != "" {
+		opts.Continue = continueToken
+	}
 	if fieldSelector != "" {
 		opts.FieldSelector = fieldSelector
 	}
@@ -412,7 +470,13 @@ func (s *WorkloadService) ListConfigMaps(clusterID uint, namespace, fieldSelecto
 		opts.LabelSelector = labelSelector
 	}
 
-	cms, err := client.CoreV1().ConfigMaps(namespace).List(ctx, *opts)
+	// Use metav1.NamespaceAll ("*") for empty namespace to list across all namespaces
+	ns := namespace
+	if ns == "" {
+		ns = metav1.NamespaceAll
+	}
+
+	cms, err := client.CoreV1().ConfigMaps(ns).List(ctx, *opts)
 	if err != nil {
 		return nil, err
 	}
@@ -426,11 +490,16 @@ func (s *WorkloadService) ListConfigMaps(clusterID uint, namespace, fieldSelecto
 			KeysCount: len(cm.Data) + len(cm.BinaryData),
 		})
 	}
-	return items, nil
+
+	return &PaginatedResponse[ConfigMapResponse]{
+		Items:     items,
+		Continue:  cms.ListMeta.Continue,
+		Remaining: cms.ListMeta.RemainingItemCount,
+	}, nil
 }
 
-// ListSecrets returns secrets in a namespace
-func (s *WorkloadService) ListSecrets(clusterID uint, namespace, fieldSelector, labelSelector string) ([]SecretResponse, error) {
+// ListSecrets returns paginated secrets in a namespace
+func (s *WorkloadService) ListSecrets(clusterID uint, namespace, fieldSelector, labelSelector string, limit int, continueToken string) (*PaginatedResponse[SecretResponse], error) {
 	client, err := s.registry.GetClientset(clusterID)
 	if err != nil {
 		return nil, err
@@ -438,7 +507,17 @@ func (s *WorkloadService) ListSecrets(clusterID uint, namespace, fieldSelector, 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	opts := &metav1.ListOptions{}
+	// Validate limit
+	if limit <= 0 {
+		limit = 20
+	}
+
+	opts := &metav1.ListOptions{
+		Limit: int64(limit),
+	}
+	if continueToken != "" {
+		opts.Continue = continueToken
+	}
 	if fieldSelector != "" {
 		opts.FieldSelector = fieldSelector
 	}
@@ -446,7 +525,13 @@ func (s *WorkloadService) ListSecrets(clusterID uint, namespace, fieldSelector, 
 		opts.LabelSelector = labelSelector
 	}
 
-	secrets, err := client.CoreV1().Secrets(namespace).List(ctx, *opts)
+	// Use metav1.NamespaceAll ("*") for empty namespace to list across all namespaces
+	ns := namespace
+	if ns == "" {
+		ns = metav1.NamespaceAll
+	}
+
+	secrets, err := client.CoreV1().Secrets(ns).List(ctx, *opts)
 	if err != nil {
 		return nil, err
 	}
@@ -461,7 +546,12 @@ func (s *WorkloadService) ListSecrets(clusterID uint, namespace, fieldSelector, 
 			KeysCount: len(secret.Data),
 		})
 	}
-	return items, nil
+
+	return &PaginatedResponse[SecretResponse]{
+		Items:     items,
+		Continue:  secrets.ListMeta.Continue,
+		Remaining: secrets.ListMeta.RemainingItemCount,
+	}, nil
 }
 
 // ==================== Log Streaming (LOGS-01, LOGS-02, LOGS-03) ====================
