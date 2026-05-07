@@ -67,6 +67,16 @@ type PodListResponse struct {
 	Remaining  *int64        `json:"remainingItemCount,omitempty"`
 }
 
+// PaginatedResponse represents paginated list response for all K8s resources (BACK-01, BACK-02)
+// Items: slice of resource items
+// Continue: continuation token for next page, empty string when no more pages
+// RemainingItemCount: number of remaining items after current page, nil when unknown
+type PaginatedResponse[T any] struct {
+	Items      []T    `json:"items"`
+	Continue   string `json:"continue,omitempty"`
+	Remaining  *int64 `json:"remainingItemCount,omitempty"`
+}
+
 // PodDetailResponse represents full pod details with events
 type PodDetailResponse struct {
 	Pod       *corev1.Pod   `json:"pod"`
