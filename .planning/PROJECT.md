@@ -12,7 +12,7 @@
 
 ## Current State
 
-**v1.5 Kubernetes 菜单栏全面分页 — Phase 19 COMPLETE**
+**v1.5 Kubernetes 菜单栏全面分页 — Phases 19-20 COMPLETE**
 
 为所有 K8s 列表页面添加统一的后端游标分页 + Ant Design Table 分页控件。
 
@@ -20,6 +20,10 @@
 - PaginatedResponse[T] generic type in services/workload_types.go
 - ListDeployments/Services/ConfigMaps/Secrets pagination (limit + continue token)
 - ListHPAs pagination (limit + continue token)
+
+**Phase 20: Controller Updates — SHIPPED 2026-05-07**
+- All 5 controllers (Deployments, Services, ConfigMaps, Secrets, HPAs) parse `limit` and `continue` query params
+- Controllers pass pagination params to service layer following ListPods pattern
 
 ## Current Milestone: v1.5 Kubernetes 菜单栏全面分页
 
