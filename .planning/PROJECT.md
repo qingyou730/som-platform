@@ -12,7 +12,7 @@
 
 ## Current State
 
-**v1.5 Kubernetes 菜单栏全面分页 — Phases 19-20 COMPLETE**
+**v1.5 Kubernetes 菜单栏全面分页 — Phases 19-21 COMPLETE**
 
 为所有 K8s 列表页面添加统一的后端游标分页 + Ant Design Table 分页控件。
 
@@ -25,6 +25,12 @@
 - All 5 controllers (Deployments, Services, ConfigMaps, Secrets, HPAs) parse `limit` and `continue` query params
 - Controllers pass pagination params to service layer following ListPods pattern
 
+**Phase 21: Frontend Pagination Hooks + PodListPage — SHIPPED 2026-05-07**
+- useK8sPaginatedList<T> generic hook managing continue token internally
+- PodListPage upgraded from "加载更多" button to Ant Design Table pagination
+- showTotal text: "当前显示 N-M 条，还有 R 条可加载"
+- Hook reusable for Phase 22 (Deployment/Service/ConfigMap/Secret/HPA pages)
+
 ## Current Milestone: v1.5 Kubernetes 菜单栏全面分页
 
 **Goal:** 为所有 K8s 列表页面添加统一的后端游标分页 + Ant Design Table 分页控件
@@ -35,7 +41,7 @@
 - ConfigMap 列表分页（后端 + 前端）
 - Secret 列表分页（后端 + 前端）
 - HPA 列表分页（后端 + 前端）
-- Pod 列表分页升级（加载更多 → 标准分页控件）
+- Pod 列表分页升级（加载更多 → 标准分页控件） ✅
 
 **Phase 15: Backend API Extension — SHIPPED 2026-04-29**
 - GET /roles 角色列表 API（支持 isActive 过滤）
@@ -317,4 +323,4 @@ This document evolves at phase transitions and milestone boundaries.
 - 角色授权通过弹窗选择角色
 
 ---
-*Last updated: 2026-05-07 after Phase 19 (backend pagination infrastructure) completed*
+*Last updated: 2026-05-07 after Phase 21 (frontend pagination hooks) completed*
