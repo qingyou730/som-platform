@@ -12,13 +12,18 @@
 
 ## Current State
 
-**v1.5 Kubernetes 菜单栏全面分页 — IN PROGRESS**
+**v1.5 Kubernetes 菜单栏全面分页 — Phase 19 COMPLETE**
 
-为所有 K8s 列表页面添加统一的后端 limit/offset 分页 + Ant Design Table 分页控件。
+为所有 K8s 列表页面添加统一的后端游标分页 + Ant Design Table 分页控件。
+
+**Phase 19: Backend Pagination Infrastructure — SHIPPED 2026-05-07**
+- PaginatedResponse[T] generic type in services/workload_types.go
+- ListDeployments/Services/ConfigMaps/Secrets pagination (limit + continue token)
+- ListHPAs pagination (limit + continue token)
 
 ## Current Milestone: v1.5 Kubernetes 菜单栏全面分页
 
-**Goal:** 为所有 K8s 列表页面添加统一的后端 limit/offset 分页 + Ant Design Table 分页控件
+**Goal:** 为所有 K8s 列表页面添加统一的后端游标分页 + Ant Design Table 分页控件
 
 **Target features:**
 - Deployment 列表分页（后端 + 前端）
@@ -27,8 +32,6 @@
 - Secret 列表分页（后端 + 前端）
 - HPA 列表分页（后端 + 前端）
 - Pod 列表分页升级（加载更多 → 标准分页控件）
-
-**Goal:** 完善用户管理界面，增加角色授权功能和审批历史保留
 
 **Phase 15: Backend API Extension — SHIPPED 2026-04-29**
 - GET /roles 角色列表 API（支持 isActive 过滤）
@@ -310,4 +313,4 @@ This document evolves at phase transitions and milestone boundaries.
 - 角色授权通过弹窗选择角色
 
 ---
-*Last updated: 2026-05-07 after v1.5 milestone started*
+*Last updated: 2026-05-07 after Phase 19 (backend pagination infrastructure) completed*
