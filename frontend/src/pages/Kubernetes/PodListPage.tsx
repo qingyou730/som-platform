@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Table, Button, Input, Tag } from 'antd';
+import { Table, Input, Tag } from 'antd';
 import type { TableColumnsType } from 'antd';
-import { useQuery } from '@tanstack/react-query';
 import { Link, useOutletContext } from 'react-router-dom';
 import { useKubernetesStore } from '../../stores/kubernetesStore';
 import { k8sApi, type PodResponse } from '../../api/kubernetes';
+import { useK8sPaginatedList } from '../../hooks/useK8sPaginatedList';
 
 const POD_STATUS_COLORS: Record<string, string> = {
   Running: 'green',
@@ -28,14 +28,17 @@ export default function PodListPage() {
   const { selectedNamespace } = useOutletContext<{ selectedNamespace: string }>();
   const selectedClusterId = useKubernetesStore((s) => s.selectedClusterId);
   const [labelSelector, setLabelSelector] = useState('');
-  const [continueToken, setContinueToken] = useState<string | undefined>();
-
   const {
-    data,
+    items,
     isLoading,
-  } = useQuery({
-    queryKey: ['pods', selectedClusterId, selectedNamespace, continueToken, labelSelector],
-    queryFn: () =>
+    isFetching,
+    loadMore,
+    hasMore,
+    remaining,
+    total,
+  } = useK8sPaginatedList<PodResponse>({
+    queryKey: ['pods', selectedClusterId, selectedNamespace, labelSelector],
+    queryFn: (continueToken) =>
       k8sApi.listPods(selectedClusterId!, selectedNamespace, {
         limit: PAGE_SIZE,
         continueToken,
@@ -83,8 +86,6 @@ export default function PodListPage() {
     },
   ];
 
-  const pods = data?.items || [];
-
   return (
     <div className="p-6">
       <h1 className="text-2xl font-semibold mb-6">Pods</h1>
@@ -104,23 +105,19 @@ export default function PodListPage() {
       {/* Table */}
       <Table
         columns={columns}
-        dataSource={pods}
+        dataSource={items}
         rowKey="name"
-        loading={isLoading}
-        pagination={false}
+        loading={isLoading || isFetching}
+        pagination={{
+          total,
+          pageSize: PAGE_SIZE,
+          showTotal: (total, range) => `当前显示 ${range[0]}-${range[1]} 条，还有 ${remaining} 条可加载`,
+          onChange: loadMore,
+        }}
       />
 
-      {/* Load More */}
-      {data?.continue && (
-        <div className="mt-4 text-center">
-          <Button onClick={() => setContinueToken(data.continue)} loading={isLoading}>
-            加载更多
-          </Button>
-        </div>
-      )}
-
       {/* Empty state */}
-      {pods.length === 0 && !isLoading && (
+      {items.length === 0 && !isLoading && (
         <div className="text-center text-gray-500 mt-8">
           <p className="text-lg font-medium">暂无 Pods</p>
           <p className="text-sm">当前 Namespace 下暂无 Pods</p>
