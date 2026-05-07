@@ -14,29 +14,29 @@
 
 ### Deployment 列表分页
 
-- [ ] **DEPLOY-01**: 后端 WorkloadService.ListDeployments 支持 `limit` 和 `continue` 查询参数
-- [ ] **DEPLOY-02**: 后端返回 `DeploymentListResponse{items, continue, remainingItemCount}` 统一结构
+- [x] **DEPLOY-01**: 后端 WorkloadService.ListDeployments 支持 `limit` 和 `continue` 查询参数
+- [x] **DEPLOY-02**: 后端返回 `DeploymentListResponse{items, continue, remainingItemCount}` 统一结构
 - [ ] **DEPLOY-03**: 前端 DeploymentListPage 使用 Ant Design Table `pagination` 配置
 - [ ] **DEPLOY-04**: 前端显示"当前显示 N 条，还有 M 条可加载"
 
 ### Service 列表分页
 
-- [ ] **SVC-01**: 后端 WorkloadService.ListServices 支持 `limit` 和 `continue` 查询参数
-- [ ] **SVC-02**: 后端返回 `ServiceListResponse{items, continue, remainingItemCount}` 统一结构
+- [x] **SVC-01**: 后端 WorkloadService.ListServices 支持 `limit` 和 `continue` 查询参数
+- [x] **SVC-02**: 后端返回 `ServiceListResponse{items, continue, remainingItemCount}` 统一结构
 - [ ] **SVC-03**: 前端 ServiceListPage 使用 Ant Design Table `pagination` 配置
 - [ ] **SVC-04**: 前端显示"当前显示 N 条，还有 M 条可加载"
 
 ### ConfigMap 列表分页
 
-- [ ] **CM-01**: 后端 WorkloadService.ListConfigMaps 支持 `limit` 和 `continue` 查询参数
-- [ ] **CM-02**: 后端返回 `ConfigMapListResponse{items, continue, remainingItemCount}` 统一结构
+- [x] **CM-01**: 后端 WorkloadService.ListConfigMaps 支持 `limit` 和 `continue` 查询参数
+- [x] **CM-02**: 后端返回 `ConfigMapListResponse{items, continue, remainingItemCount}` 统一结构
 - [ ] **CM-03**: 前端 ConfigMapListPage 使用 Ant Design Table `pagination` 配置
 - [ ] **CM-04**: 前端显示"当前显示 N 条，还有 M 条可加载"
 
 ### Secret 列表分页
 
-- [ ] **SEC-01**: 后端 WorkloadService.ListSecrets 支持 `limit` 和 `continue` 查询参数
-- [ ] **SEC-02**: 后端返回 `SecretListResponse{items, continue, remainingItemCount}` 统一结构
+- [x] **SEC-01**: 后端 WorkloadService.ListSecrets 支持 `limit` 和 `continue` 查询参数
+- [x] **SEC-02**: 后端返回 `SecretListResponse{items, continue, remainingItemCount}` 统一结构
 - [ ] **SEC-03**: 前端 SecretListPage 使用 Ant Design Table `pagination` 配置
 - [ ] **SEC-04**: 前端显示"当前显示 N 条，还有 M 条可加载"
 
