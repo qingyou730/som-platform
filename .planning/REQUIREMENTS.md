@@ -49,9 +49,9 @@
 
 ### Pod 列表分页升级
 
-- [ ] **POD-01**: 前端 PodListPage 将"加载更多"按钮改为 Ant Design Table 分页控件
-- [ ] **POD-02**: 前端累计加载的所有 items，保持分页状态
-- [ ] **POD-03**: 前端显示"当前显示 N 条，还有 M 条可加载"
+- [x] **POD-01**: 前端 PodListPage 将"加载更多"按钮改为 Ant Design Table 分页控件
+- [x] **POD-02**: 前端累计加载的所有 items，保持分页状态
+- [x] **POD-03**: 前端显示"当前显示 N 条，还有 M 条可加载"
 
 ---
 
