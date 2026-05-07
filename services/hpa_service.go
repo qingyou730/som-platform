@@ -22,8 +22,8 @@ func NewHPAService(registry IClusterRegistry) *HPAService {
 	return &HPAService{registry: registry}
 }
 
-// ListHPAs returns all HPAs in a namespace (HPA-01)
-func (s *HPAService) ListHPAs(clusterID uint, namespace string) ([]HPAResponse, error) {
+// ListHPAs returns paginated HPAs in a namespace (HPA-01)
+func (s *HPAService) ListHPAs(clusterID uint, namespace string, limit int, continueToken string) (*PaginatedResponse[HPAResponse], error) {
 	client, err := s.registry.GetClientset(clusterID)
 	if err != nil {
 		return nil, err
@@ -31,7 +31,25 @@ func (s *HPAService) ListHPAs(clusterID uint, namespace string) ([]HPAResponse, 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	hpas, err := client.AutoscalingV2().HorizontalPodAutoscalers(namespace).List(ctx, metav1.ListOptions{})
+	// Validate limit
+	if limit <= 0 {
+		limit = 20
+	}
+
+	opts := &metav1.ListOptions{
+		Limit: int64(limit),
+	}
+	if continueToken != "" {
+		opts.Continue = continueToken
+	}
+
+	// Use metav1.NamespaceAll ("*") for empty namespace to list across all namespaces
+	ns := namespace
+	if ns == "" {
+		ns = metav1.NamespaceAll
+	}
+
+	hpas, err := client.AutoscalingV2().HorizontalPodAutoscalers(ns).List(ctx, *opts)
 	if err != nil {
 		return nil, err
 	}
@@ -40,7 +58,12 @@ func (s *HPAService) ListHPAs(clusterID uint, namespace string) ([]HPAResponse, 
 	for _, hpa := range hpas.Items {
 		items = append(items, toHPAResponse(&hpa))
 	}
-	return items, nil
+
+	return &PaginatedResponse[HPAResponse]{
+		Items:     items,
+		Continue:  hpas.ListMeta.Continue,
+		Remaining: hpas.ListMeta.RemainingItemCount,
+	}, nil
 }
 
 // GetHPA returns HPA details with conditions and events (HPA-02)
