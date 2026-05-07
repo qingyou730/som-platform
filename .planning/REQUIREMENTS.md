@@ -42,8 +42,8 @@
 
 ### HPA 列表分页
 
-- [ ] **HPA-01**: 后端 HPAService.ListHPA 支持 `limit` 和 `continue` 查询参数
-- [ ] **HPA-02**: 后端返回 `HPAListResponse{items, continue, remainingItemCount}` 统一结构
+- [x] **HPA-01**: 后端 HPAService.ListHPA 支持 `limit` 和 `continue` 查询参数
+- [x] **HPA-02**: 后端返回 `HPAListResponse{items, continue, remainingItemCount}` 统一结构
 - [ ] **HPA-03**: 前端 HPAListPage 使用 Ant Design Table `pagination` 配置
 - [ ] **HPA-04**: 前端显示"当前显示 N 条，还有 M 条可加载"
 
@@ -57,8 +57,8 @@
 
 ## Shared Backend Types (NEW)
 
-- [ ] **BACK-01**: 创建统一的 `PaginatedResponse[T]` 类型用于所有 K8s 列表响应
-- [ ] **BACK-02**: 类型包含 `items []T`, `continue string`, `remainingItemCount *int64`
+- [x] **BACK-01**: 创建统一的 `PaginatedResponse[T]` 类型用于所有 K8s 列表响应
+- [x] **BACK-02**: 类型包含 `items []T`, `continue string`, `remainingItemCount *int64`
 
 ---
 
