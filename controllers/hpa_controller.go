@@ -2,6 +2,8 @@ package controllers
 
 import (
 	"net/http"
+	"strconv"
+
 	"som-platform/pkg/response"
 	"som-platform/services"
 
@@ -34,13 +36,17 @@ func (c *HPAController) ListHPAs(ctx *gin.Context) {
 		return
 	}
 
-	hpas, err := c.svc.ListHPAs(clusterID, namespace)
+	// Parse query parameters
+	limit, _ := strconv.Atoi(ctx.DefaultQuery("limit", "20"))
+	continueToken := ctx.Query("continue")
+
+	hpas, err := c.svc.ListHPAs(clusterID, namespace, limit, continueToken)
 	if err != nil {
 		response.Error(ctx, http.StatusInternalServerError, "failed to list HPAs: "+err.Error())
 		return
 	}
 
-	response.Success(ctx, gin.H{"items": hpas})
+	response.Success(ctx, hpas)
 }
 
 // GetHPA handles GET /api/v1/k8s/clusters/:cluster_id/namespaces/:namespace/hpas/:name

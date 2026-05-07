@@ -61,7 +61,7 @@ func (c *WorkloadController) ListNodes(ctx *gin.Context) {
 		return
 	}
 
-	response.Success(ctx, gin.H{"items": nodes})
+	response.Success(ctx, nodes)
 }
 
 // ListNamespaces handles GET /api/v1/k8s/clusters/:cluster_id/namespaces
@@ -77,7 +77,7 @@ func (c *WorkloadController) ListNamespaces(ctx *gin.Context) {
 		return
 	}
 
-	response.Success(ctx, gin.H{"items": namespaces})
+	response.Success(ctx, namespaces)
 }
 
 // ==================== Pod Endpoints (WORKLOAD-01, WORKLOAD-02) ====================
@@ -90,10 +90,7 @@ func (c *WorkloadController) ListPods(ctx *gin.Context) {
 	}
 
 	namespace := ctx.Param("namespace")
-	if namespace == "" {
-		response.Error(ctx, http.StatusBadRequest, "namespace is required")
-		return
-	}
+	// Empty namespace is allowed - service layer will interpret as NamespaceAll ("*") to list across all namespaces
 
 	// Parse query parameters
 	limit, _ := strconv.Atoi(ctx.DefaultQuery("limit", "20"))
@@ -144,21 +141,21 @@ func (c *WorkloadController) ListDeployments(ctx *gin.Context) {
 	}
 
 	namespace := ctx.Param("namespace")
-	if namespace == "" {
-		response.Error(ctx, http.StatusBadRequest, "namespace is required")
-		return
-	}
+	// Empty namespace is allowed - service layer will interpret as NamespaceAll ("*") to list across all namespaces
 
+	// Parse query parameters
+	limit, _ := strconv.Atoi(ctx.DefaultQuery("limit", "20"))
+	continueToken := ctx.Query("continue")
 	fieldSelector := ctx.Query("fieldSelector")
 	labelSelector := ctx.Query("labelSelector")
 
-	deployments, err := c.svc.ListDeployments(clusterID, namespace, fieldSelector, labelSelector)
+	deployments, err := c.svc.ListDeployments(clusterID, namespace, fieldSelector, labelSelector, limit, continueToken)
 	if err != nil {
 		response.Error(ctx, http.StatusInternalServerError, "failed to list deployments: "+err.Error())
 		return
 	}
 
-	response.Success(ctx, gin.H{"items": deployments})
+	response.Success(ctx, deployments)
 }
 
 // GetDeployment handles GET /api/v1/k8s/clusters/:cluster_id/namespaces/:namespace/deployments/:deployment
@@ -195,21 +192,21 @@ func (c *WorkloadController) ListServices(ctx *gin.Context) {
 	}
 
 	namespace := ctx.Param("namespace")
-	if namespace == "" {
-		response.Error(ctx, http.StatusBadRequest, "namespace is required")
-		return
-	}
+	// Empty namespace is allowed - service layer will interpret as NamespaceAll ("*") to list across all namespaces
 
+	// Parse query parameters
+	limit, _ := strconv.Atoi(ctx.DefaultQuery("limit", "20"))
+	continueToken := ctx.Query("continue")
 	fieldSelector := ctx.Query("fieldSelector")
 	labelSelector := ctx.Query("labelSelector")
 
-	svcs, err := c.svc.ListServices(clusterID, namespace, fieldSelector, labelSelector)
+	svcs, err := c.svc.ListServices(clusterID, namespace, fieldSelector, labelSelector, limit, continueToken)
 	if err != nil {
 		response.Error(ctx, http.StatusInternalServerError, "failed to list services: "+err.Error())
 		return
 	}
 
-	response.Success(ctx, gin.H{"items": svcs})
+	response.Success(ctx, svcs)
 }
 
 // GetService handles GET /api/v1/k8s/clusters/:cluster_id/namespaces/:namespace/services/:service
@@ -246,21 +243,21 @@ func (c *WorkloadController) ListConfigMaps(ctx *gin.Context) {
 	}
 
 	namespace := ctx.Param("namespace")
-	if namespace == "" {
-		response.Error(ctx, http.StatusBadRequest, "namespace is required")
-		return
-	}
+	// Empty namespace is allowed - service layer will interpret as NamespaceAll ("*") to list across all namespaces
 
+	// Parse query parameters
+	limit, _ := strconv.Atoi(ctx.DefaultQuery("limit", "20"))
+	continueToken := ctx.Query("continue")
 	fieldSelector := ctx.Query("fieldSelector")
 	labelSelector := ctx.Query("labelSelector")
 
-	configmaps, err := c.svc.ListConfigMaps(clusterID, namespace, fieldSelector, labelSelector)
+	configmaps, err := c.svc.ListConfigMaps(clusterID, namespace, fieldSelector, labelSelector, limit, continueToken)
 	if err != nil {
 		response.Error(ctx, http.StatusInternalServerError, "failed to list configmaps: "+err.Error())
 		return
 	}
 
-	response.Success(ctx, gin.H{"items": configmaps})
+	response.Success(ctx, configmaps)
 }
 
 // ListSecrets handles GET /api/v1/k8s/clusters/:cluster_id/namespaces/:namespace/secrets
@@ -271,21 +268,21 @@ func (c *WorkloadController) ListSecrets(ctx *gin.Context) {
 	}
 
 	namespace := ctx.Param("namespace")
-	if namespace == "" {
-		response.Error(ctx, http.StatusBadRequest, "namespace is required")
-		return
-	}
+	// Empty namespace is allowed - service layer will interpret as NamespaceAll ("*") to list across all namespaces
 
+	// Parse query parameters
+	limit, _ := strconv.Atoi(ctx.DefaultQuery("limit", "20"))
+	continueToken := ctx.Query("continue")
 	fieldSelector := ctx.Query("fieldSelector")
 	labelSelector := ctx.Query("labelSelector")
 
-	secrets, err := c.svc.ListSecrets(clusterID, namespace, fieldSelector, labelSelector)
+	secrets, err := c.svc.ListSecrets(clusterID, namespace, fieldSelector, labelSelector, limit, continueToken)
 	if err != nil {
 		response.Error(ctx, http.StatusInternalServerError, "failed to list secrets: "+err.Error())
 		return
 	}
 
-	response.Success(ctx, gin.H{"items": secrets})
+	response.Success(ctx, secrets)
 }
 
 // ==================== Log Streaming Endpoint (LOGS-01, LOGS-02, LOGS-03) ====================
