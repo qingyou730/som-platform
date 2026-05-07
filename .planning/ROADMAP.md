@@ -11,7 +11,7 @@
 
 - [x] **Phase 19: Backend Pagination Infrastructure** - 共享分页类型 + WorkloadService 方法更新 (completed 2026-05-07)
 - [x] **Phase 20: Controller Updates** - 所有 5 个资源的 limit 参数解析 (completed 2026-05-07)
-- [ ] **Phase 21: Frontend Pagination Hooks + PodListPage** - 分页 Hooks + Pod 页面升级
+- [x] **Phase 21: Frontend Pagination Hooks + PodListPage** - 分页 Hooks + Pod 页面升级 (1/1 plans complete)
 - [ ] **Phase 22: Remaining Page Components** - Deployment/Service/ConfigMap/Secret/HPAListPage
 
 ## Phase Details
@@ -73,7 +73,10 @@ Plans:
 3. PodListPage 正确显示累计加载的 items 数量
 4. PodListPage 显示"当前显示 N 条，还有 M 条可加载"文本
 
-**Plans:** TBD
+**Plans:** 1/1 plans complete
+
+Plans:
+- [x] 21-01-PLAN.md — useK8sPaginatedList hook + PodListPage upgrade
 
 **UI hint:** yes
 
@@ -105,7 +108,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 19. Backend Pagination Infrastructure | 3/3 | Complete    | 2026-05-07 |
 | 20. Controller Updates | 1/1 | Complete    | 2026-05-07 |
-| 21. Frontend Pagination Hooks + PodListPage | 0/N | Not started | - |
+| 21. Frontend Pagination Hooks + PodListPage | 1/1 | Complete    | 2026-05-07 |
 | 22. Remaining Page Components | 0/N | Not started | - |
 
 ## Coverage
