@@ -173,7 +173,8 @@ export const hostApi = {
 
   testConnection: async (id: number): Promise<{ success: boolean; error?: string }> => {
     const response = await apiClient.post(`/hosts/${id}/test`);
-    return response.data.data;
+    const data = response.data.data;
+    return { success: data.Success, error: data.Error };
   },
 };
 
