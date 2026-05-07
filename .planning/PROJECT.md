@@ -12,12 +12,21 @@
 
 ## Current State
 
-**v1.4 用户管理 UI 改进 + 监控增强 — SHIPPED 2026-05-07**
+**v1.5 Kubernetes 菜单栏全面分页 — IN PROGRESS**
 
-用户管理 UI：用户列表页面（支持状态筛选）、角色授权功能、审批历史保留。
-监控增强：Prometheus 配置管理 + Grafana URL + 机器选择器 + PromQL 查询图表展示。
+为所有 K8s 列表页面添加统一的后端 limit/offset 分页 + Ant Design Table 分页控件。
 
-## Current Milestone: v1.4 用户管理 UI 改进
+## Current Milestone: v1.5 Kubernetes 菜单栏全面分页
+
+**Goal:** 为所有 K8s 列表页面添加统一的后端 limit/offset 分页 + Ant Design Table 分页控件
+
+**Target features:**
+- Deployment 列表分页（后端 + 前端）
+- Service 列表分页（后端 + 前端）
+- ConfigMap 列表分页（后端 + 前端）
+- Secret 列表分页（后端 + 前端）
+- HPA 列表分页（后端 + 前端）
+- Pod 列表分页升级（加载更多 → 标准分页控件）
 
 **Goal:** 完善用户管理界面，增加角色授权功能和审批历史保留
 
@@ -301,4 +310,4 @@ This document evolves at phase transitions and milestone boundaries.
 - 角色授权通过弹窗选择角色
 
 ---
-*Last updated: 2026-05-07 after v1.4 milestone completion*
+*Last updated: 2026-05-07 after v1.5 milestone started*
