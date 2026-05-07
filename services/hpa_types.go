@@ -19,7 +19,9 @@ type HPAResponse struct {
 
 // HPAListResponse represents HPA list response (HPA-01)
 type HPAListResponse struct {
-	Items []HPAResponse `json:"items"`
+	Items     []HPAResponse `json:"items"`
+	Continue  string        `json:"continue,omitempty"`
+	Remaining *int64        `json:"remainingItemCount,omitempty"`
 }
 
 // ScaleTargetRef represents the target resource that HPA scales (HPA-02)
