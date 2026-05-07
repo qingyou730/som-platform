@@ -1,206 +1,145 @@
 # Project Research Summary
 
-**Project:** SOM-Platform v1.4 - User Management UI Improvements
-**Domain:** Admin Dashboard - User Management Module
-**Researched:** 2026-04-29
-**Confidence:** MEDIUM
+**Project:** SOM-Platform v1.5 - K8s List Pagination
+**Domain:** Kubernetes resource list pagination for运维平台
+**Researched:** 2026-05-07
+**Confidence:** HIGH
 
 ## Executive Summary
 
-v1.4 adds four UI improvements to the existing user management module: full user list display (all statuses), color-coded status badges, role assignment dialog, and approval history view. The backend already has most capabilities (UserService with status filter, AssignRoleWithCacheInvalidation, UserApprovalRecord model), requiring only two new API endpoints. Frontend uses existing stack patterns (Ant Design v5 Table/Modal/Drawer, TanStack Query v5).
+The v1.5 milestone adds cursor-based pagination to K8s list pages (Deployment, Service, ConfigMap, Secret, HPA). Kubernetes API uses `limit` + `continue` token pagination, fundamentally different from offset-based SQL pagination. Pods already implement this correctly; the other 5 resources return unpaginated arrays causing memory and performance issues on large namespaces. No new dependencies are required -- client-go natively supports cursor pagination via `metav1.ListOptions{Limit, Continue}`.
 
-The recommended approach prioritizes **backend API first**, as two critical endpoints are missing (GET /roles, GET /users/:id/approval-records). Frontend implementation then builds hooks, reusable components, and finally the page. The primary risk is expanding PendingUsersPage in place (Pitfall 36) — the solution is creating a separate UsersPage component rather than modifying the existing approval workflow page.
-
-Key pitfalls to avoid: missing approval history API (Pitfall 38), missing role list API (Pitfall 40), role assignment modal race condition (Pitfall 37), and Casbin cache not invalidated after role change (Pitfall 39).
-
----
+Key risks: (1) Continue tokens expire ~5 minutes causing silent failures, (2) K8s provides no total count so Ant Design Table pagination UX must be adapted, (3) Mixing frontend-only pagination with unpaginated backend breaks functionality. The recommended approach is cursor-native UI following existing Pod patterns, with a 4-phase build: backend types/services first, then controller/API layer, then frontend hooks, finally page components.
 
 ## Key Findings
 
 ### Recommended Stack
 
-v1.4 requires **minimal additions** to existing project stack. All UI requirements are met by Ant Design v5 components already in package.json.
+No new dependencies required. Backend uses existing client-go (`metav1.ListOptions` with `Limit` and `Continue` fields). Frontend uses existing Ant Design Table + TanStack Query. Response types need `Continue` and `RemainingItemCount` fields added.
 
 **Core technologies:**
-- **Ant Design v5** — Status badges (Tag), role assignment (Modal+Form+Select), approval history (Drawer+Timeline) — already in project
-- **TanStack Query v5** — Data fetching with `useQuery`/`useMutation` patterns — already in project
-- **Gin v1.10.x** — New backend endpoints — already in project
-- **GORM v2** — Association preload for User+Role, UserApprovalRecord queries — already in project
-
-**New endpoints required:**
-| Endpoint | Method | Purpose |
-|----------|--------|---------|
-| `/roles` | GET | List all roles for dropdown |
-| `/users/:id/approval-records` | GET | Get user's approval history |
-
-**New frontend hooks required:**
-- `useRoles()` — Fetch role list
-- `useUsers(status)` — Extended from usePendingUsers, supports status filter
-- `useApprovalHistory(userId)` — Fetch approval records
+- **client-go (metav1.ListOptions)** -- K8s API pagination via Limit/Continue -- already in use, native support
+- **Ant Design Table** -- pagination prop with `pageSize` and `onChange` -- adapts to cursor via continue token
+- **TanStack Query** -- queryKey includes `continueToken` for cache management -- already in use
 
 ### Expected Features
 
 **Must have (table stakes):**
-- Full user list with pagination and status filter tabs
-- Color-coded status badges (approved=green, rejected=red, pending=gold)
-- Role assignment dialog with role dropdown and confirmation
-- Approval history display via drawer showing action/actor/time/reason
+- Backend: `limit` and `continue` query parameters on all List endpoints
+- Backend: Response includes `continue` token and `remainingItemCount`
+- Frontend: Ant Design Table with "Load more" or pagination controls
+- Frontend: Continue token passed correctly in API calls
 
 **Should have (competitive):**
-- Real-time status update via SSE — **defer to v2**
-- Batch role assignment — **defer to v2 (BULK-01)**
-- Role change audit log — **defer to v2**
+- Remaining item count display ("X remaining" indicator)
+- Token expiration handling with graceful degradation
+- Filter change resets pagination state
 
 **Defer (v2+):**
-- LDAP sync integration (LDAP-01 pending)
-- Email notifications on approval/rejection
-- User deletion capability
-
-**MVP implementation priority:**
-1. Status Badges — simplest, highest visual impact, uses existing API
-2. Full User List — core requirement, uses existing filtered endpoint
-3. Role Assignment Dialog — requires GET /roles endpoint
-4. Approval History — requires GET /users/:id/approval-records endpoint
+- Offset-based pagination proxy (server-side item accumulation)
+- Infinite scroll with virtual scrolling
+- Total count estimation via separate count requests
 
 ### Architecture Approach
 
-v1.4 extends the existing v1.3 user registration approval architecture. The `UserApprovalRecord` model exists and is created during approve/reject actions, but no query API exists. `UserService.List()` supports status filtering. `AssignRoleWithCacheInvalidation()` handles role assignment with Casbin cache invalidation.
+K8s cursor-based pagination requires sequential iteration via opaque `continue` tokens. Option 1 (Cursor-Native UI) recommended: keep K8s-native pattern, adapt frontend to work with continue tokens. Do NOT implement offset-based pagination for K8s resources -- K8s API server does not support offset parameters. Build order: Backend Types -> Controller/Service Updates -> API Client -> Frontend Hooks -> Page Components.
 
 **Major components:**
-1. **Backend API Layer** — Two new endpoints (roles list, approval history) + existing user management endpoints
-2. **Service Layer** — `UserService`, `RoleService`, `CasbinService` (unchanged except new list methods)
-3. **Frontend Hooks** — `useUsers`, `useRoles`, `useApprovalHistory` following TanStack Query v5 patterns
-4. **UI Components** — `StatusBadge`, `RoleAssignmentModal`, `ApprovalHistoryDrawer` as reusable components
-5. **Page Component** — `UsersPage` (new, not repurposed PendingUsersPage)
+1. **Service Layer (workload_service.go)** -- ListXxx methods accept limit, return PaginatedListResponse with continue/remainingItemCount
+2. **Controller Layer (workload_controller.go, hpa_controller.go)** -- Parse limit query param, pass to service layer
+3. **API Client (kubernetes.ts)** -- TypeScript types for paginated responses, continue token in query params
+4. **Page Components** -- Ant Design Table with pagination prop wired to continue token state
 
 ### Critical Pitfalls
 
-1. **Expanding PendingUsersPage breaks existing workflow (Pitfall 36)** — Clicking "Approve" on non-pending users causes API errors. **Prevention:** Create new `UsersPage.tsx` component, keep `PendingUsersPage.tsx` unchanged.
+1. **Offset-based pagination on K8s** -- K8s API does not support offset; using `page`+`pageSize` requires fetching ALL items server-side. Avoid: use limit+continue only.
 
-2. **Role assignment modal race condition (Pitfall 37)** — Storing only `userId` in state causes wrong user data on rapid clicks. **Prevention:** Pass full user object `user={rowData}` to modal, not just ID.
+2. **No pagination on large namespaces** -- Deployments/Services/ConfigMaps/Secrets return all items. A namespace with 500+ resources causes memory exhaustion. Avoid: add limit=20 default to all ListXxx methods.
 
-3. **Approval history endpoint missing (Pitfall 38)** — Model exists but no query API. **Prevention:** Backend API first, frontend cannot build without this endpoint.
+3. **Continue token expiration (~5 min)** -- K8s tokens expire; user on page 2 after wait gets ExpiredToken error. Avoid: handle error explicitly, re-fetch from start with warning.
 
-4. **Casbin cache not invalidated after role assignment (Pitfall 39)** — User retains old permissions. **Prevention:** Verify `POST /users/assign-role` calls `AssignRoleWithCacheInvalidation()` (not plain `AssignRole`).
+4. **Missing total count** -- K8s provides no totalCount, only remainingItemCount on last page. Avoid: show "Showing 1-20" without total, or estimate via remaining + current count.
 
-5. **Missing role list API (Pitfall 40)** — Modal has no roles to display. **Prevention:** Add `GET /roles` endpoint before frontend modal work.
-
----
+5. **Frontend pagination without backend support** -- Ant Design sends page+pageSize; if backend returns same 20 items for all pages, page 2 shows identical data. Avoid: backend pagination first, frontend only after.
 
 ## Implications for Roadmap
 
-Based on research, suggested phase structure follows **backend-first** approach to avoid frontend blocking on missing APIs.
+Based on research, suggested phase structure:
 
-### Phase 1: Backend API Extension
-**Rationale:** Frontend cannot start without two critical endpoints (GET /roles, GET /users/:id/approval-records). Building backend first enables parallel frontend development.
+### Phase 1: Backend Pagination Infrastructure
+**Rationale:** API contract must be defined before frontend integration. Types and service layer changes are foundational.
+**Delivers:** PaginatedListResponse types, all ListXxx methods accept limit/continue, return continue token
+**Addresses:** Pitfalls 48, 49, 56 (offset pagination, no pagination, missing continue in response)
+**Avoids:** Mixing frontend-only pagination with unpaginated backend
 
-**Delivers:**
-- `GET /roles` endpoint returning `[{ id, name, description }]`
-- `GET /users/:id/approval-records` endpoint returning paginated approval history with admin name JOIN
+### Phase 2: Controller and API Client Updates
+**Rationale:** Controllers bridge HTTP params to service layer; API client must standardize request/response types.
+**Delivers:** limit query param parsing in all controllers, TypeScript types for paginated responses
+**Uses:** client-go ListOptions, PaginatedListResponse types
+**Implements:** Controller integration layer
 
-**Avoids:** Pitfall 38 (missing approval history API), Pitfall 40 (missing role list API)
+### Phase 3: Frontend Pagination Hooks and PodListPage
+**Rationale:** Create reusable pagination state management before updating 5 page components. PodListPage already has partial implementation, upgrade it first.
+**Delivers:** useK8sPaginatedList hook, PodListPage with standard Ant Design pagination
+**Avoids:** Pitfalls 50, 53, 55 (inconsistent UX, Load More breaks expectations, token not passed through)
 
-### Phase 2: Frontend Hooks
-**Rationale:** Hooks are the bridge between API and components. Need these ready before UI component development.
-
-**Delivers:**
-- `useRoles()` hook with `staleTime: Infinity` cache strategy
-- `useUsers(status)` extending usePendingUsers with status filter
-- `useApprovalHistory(userId)` hook
-- `useAssignRole()` mutation with query invalidation
-
-**Avoids:** Pitfall 41 (pagination state collision by using distinct query keys)
-
-### Phase 3: UI Components
-**Rationale:** Reusable components can be developed in parallel and tested independently.
-
-**Delivers:**
-- `StatusBadge.tsx` — color-coded status tag (green/red/gold)
-- `RoleAssignmentModal.tsx` — modal with Select, loading state, passes full user object
-- `ApprovalHistoryDrawer.tsx` — Timeline-based history display
-
-**Avoids:** Pitfall 37 (race condition by passing full user object), Pitfall 43 (no loading state by connecting `isPending` to button loading)
-
-### Phase 4: User List Page
-**Rationale:** Main page that integrates all components. Must be new component, not modified PendingUsersPage.
-
-**Delivers:**
-- `UsersPage.tsx` — Table with columns: Email, Username, Role, Status (badge), CreatedAt, Actions
-- Status filter tabs: All / Pending / Approved / Rejected
-- Expandable row or Drawer for approval history
-- "Authorize Role" button in actions column
-
-**Avoids:** Pitfall 36 (existing approval workflow preserved)
-
-### Phase 5: Routes and Menu Integration
-**Rationale:** Final integration to make the feature accessible.
-
-**Delivers:**
-- `App.tsx` route configuration for `/operations/users`
-- `MainLayout.tsx` menu item addition
-- Verify Casbin policy for `assign-role` endpoint is admin-only
-
-**Avoids:** Pitfall 44 (missing authorization check), Pitfall 47 (no menu entry)
+### Phase 4: Remaining Page Components
+**Rationale:** Deployment, Service, ConfigMap, Secret, HPAListPage follow same pattern once hooks exist.
+**Delivers:** All 5 pages with proper pagination
+**Avoids:** Pitfalls 57, 58, 59 (pagination state lost on filter, cache invalidation, field selector combined with pagination)
 
 ### Phase Ordering Rationale
 
-- **Backend first:** Frontend development blocked by missing APIs. Two endpoints must exist before UI work starts.
-- **Hooks second:** Clean API contract needed before component development. Hooks also enable parallel frontend/backend development.
-- **Components third:** Reusable, testable in isolation. Can mock API calls.
-- **Page fourth:** Integration of components. Can use mocked hooks initially.
-- **Routes last:** Feature complete, just need entry point.
+- **Backend first**: Pagination must work at API level before UI can display it correctly
+- **Types define contract**: PaginatedListResponse structure should be consistent across all resources
+- **Hooks before pages**: Reusable pagination state management reduces duplication and bugs
+- **PodListPage first**: Already has cursor pagination, just needs UI upgrade from "Load More" to Table pagination
+- **HPA last**: HPAController may use different service path, verify after other resources are working
 
 ### Research Flags
 
 Phases likely needing deeper research during planning:
-- **Phase 1 (Backend):** Standard CRUD patterns, but verify Casbin policy for new endpoints
+- **Phase 1:** HPAController verification -- HPA may use different service path than WorkloadService, needs code inspection before estimating effort
 
 Phases with standard patterns (skip research-phase):
-- **Phase 2 (Hooks):** TanStack Query patterns well-established in project
-- **Phase 3 (Components):** Ant Design patterns documented and verified
-- **Phase 4 (Page):** Table + filter tabs pattern exists in codebase
-- **Phase 5 (Routes):** Simple routing, no research needed
-
----
+- **Phase 1:** ListXxx methods with limit/continue -- well-documented K8s API pattern, existing Pod implementation to copy
+- **Phase 2:** Controller param parsing -- existing pattern in ListPods handler (lines 96-97 of workload_controller.go)
+- **Phase 3:** Ant Design Table pagination -- standard component configuration, well documented
 
 ## Confidence Assessment
 
 | Area | Confidence | Notes |
 |------|------------|-------|
-| Stack | HIGH | All requirements met by existing stack; no new libraries |
-| Features | MEDIUM | Based on established Ant Design patterns + codebase analysis; web verification unavailable at research time |
-| Architecture | HIGH | Verified against existing codebase patterns; UserService and models already exist |
-| Pitfalls | MEDIUM | Based on codebase analysis and general best practices; web search unavailable |
+| Stack | HIGH | No new dependencies, client-go + antd + tanstack query all in use |
+| Features | HIGH | Table stakes clear, MVP scope well-defined |
+| Architecture | HIGH | Cursor-native approach is K8s-recommended pattern, existing Pod implementation validates approach |
+| Pitfalls | HIGH | 10+ pitfalls documented with code patterns, Prevention strategies clear |
 
-**Overall confidence:** MEDIUM
+**Overall confidence:** HIGH
 
 ### Gaps to Address
 
-- **Approval history pagination:** Not specified if pagination required. User lifecycle has limited approvals; consider showing last 10 by default.
-- **Notification system:** Approval/rejection email notifications not in v1.4 scope but will be needed for complete UX.
-- **Menu entry point:** Navigation structure needs clarification — separate "User Management" menu item or tab within existing "Pending Users"?
-
----
+- **HPA service path**: HPAController may use HPAService instead of WorkloadService, need to verify during Phase 1 before estimating
+- **Frontend cursor-to-page adaptation**: Batch fetching with client-side pagination display is recommended approach but implementation details depend on UX review
+- **Continue token expiration UI**: How to handle gracefully -- show warning before expiration? Auto-refresh? Needs UX decision
 
 ## Sources
 
 ### Primary (HIGH confidence)
-- `models/user_approval.go` — UserApprovalRecord data model
-- `models/user.go` — User and UserStatus enum
-- `services/user_service.go` — List(), AssignRoleWithCacheInvalidation() methods
-- `routes/user.go` — Existing endpoint patterns
-- `frontend/src/pages/Operations/PendingUsersPage.tsx` — Existing UI patterns
-- `frontend/src/hooks/usePendingUsers.ts` — Existing hook patterns
+- `services/workload_service.go` (lines 163-248) -- Existing Pod pagination implementation
+- `services/workload_types.go` -- PodListResponse type structure
+- `controllers/workload_controller.go` (lines 96-97) -- ListPods limit/continue param parsing
+- `frontend/src/pages/Kubernetes/PodListPage.tsx` -- Existing "Load More" button pattern
+- Kubernetes API Concepts: https://kubernetes.io/docs/reference/using-api/api-concepts/#retrieving-large-results-sets
 
 ### Secondary (MEDIUM confidence)
-- Ant Design v5 documentation — Table, Modal, Drawer, Tag, Timeline component APIs
-- TanStack Query v5 documentation — useQuery, useMutation patterns
-- Existing project patterns verified via codebase analysis
+- client-go ListOptions documentation -- K8s API patterns via training data
+- Ant Design Table pagination -- https://ant.design/components/table
 
 ### Tertiary (LOW confidence)
-- External web search unavailable; findings based on established patterns and codebase analysis
+- Continue token expiration timing -- K8s documentation specifies ~5 minutes but exact behavior may vary by server configuration
 
 ---
 
-*Research completed: 2026-04-29*
+*Research completed: 2026-05-07*
 *Ready for roadmap: yes*

@@ -1,118 +1,115 @@
-# Feature Landscape: v1.4 用户管理 UI 改进
+# Feature Landscape: K8s List Pagination
 
-**Domain:** Admin Dashboard - User Management Module
-**Researched:** 2026-04-29
-**Confidence:** MEDIUM (based on codebase analysis + established Ant Design UI patterns)
+**Domain:** Kubernetes resource list pagination
+**Researched:** 2026-05-07
+**Confidence:** HIGH (based on client-go API patterns + existing codebase patterns)
 
-> Note: WebSearch/WebFetch verification unavailable at research time. Findings are based on established UI patterns for Ant Design-based admin dashboards and existing codebase patterns.
+> Note: External web search was unavailable at research time. Findings are based on established Kubernetes API patterns and existing codebase conventions.
 
 ## Executive Summary
 
-v1.4 adds four UI improvements to the existing user management module:
-1. Full user list (all statuses, not just pending)
-2. Role assignment dialog for each user
-3. Status badges (color-coded approved/rejected/pending)
-4. Approval history display (who approved/rejected, when, reason if rejected)
+K8s list APIs use **cursor-based pagination** (`limit` + `continue` token), fundamentally different from the offset-based pagination (`page` + `pageSize`) used for SQL-backed resources. This project already implements cursor pagination for Pods correctly, but Deployments, Services, ConfigMaps, Secrets, and HPA have no pagination and return all items.
 
-All features build on existing backend infrastructure (UserService, UserApprovalRecord model, AssignRoleWithCacheInvalidation). No new backend services required for most features.
+For UI, two patterns exist:
+1. **"Load more" button** - Uses `continue` token, shows remaining count
+2. **Standard page navigation** - Shows page numbers, requires total count estimation
+
+## Kubernetes API Pagination Fundamentals
+
+### How K8s Pagination Works
+
+The Kubernetes API uses **cursor-based pagination** via the `limit` and `continue` parameters in `metav1.ListOptions`:
+
+```go
+type ListOptions struct {
+    Limit int64  // Maximum number of items to return
+    Continue string  // Opaque token for next page
+}
+```
+
+**Response contains:**
+```go
+type PodListResponse struct {
+    Items []PodResponse
+    Continue string  // Token for next page, empty if no more
+    RemainingItemCount *int64  // Items remaining after this page
+}
+```
+
+### Key Characteristics
+
+| Aspect | Behavior | Implication |
+|--------|----------|-------------|
+| Total count | NOT returned | UI cannot show "Page X of Y" |
+| Continue token | Opaque, server-managed | Cannot construct manually, must pass through |
+| Limit behavior | Server may return fewer items | Never assume exact page size |
+| Remaining count | May be `nil` or estimate | Display "X remaining" not exact |
+| Filtering | FieldSelector + LabelSelector | Works with pagination |
+
+### Default Page Sizes
+
+| Resource Type | Typical Default | Server Max |
+|---------------|-----------------|------------|
+| Pods | 20 | 500 |
+| Deployments | 20 | 500 |
+| Services | 20 | 500 |
+| ConfigMaps | 20 | 500 |
+| Secrets | 20 | 500 |
+| HPA | 20 | 500 |
 
 ---
 
 ## Table Stakes Features
 
-Features users expect in any admin user management interface. Missing = incomplete.
+Features users expect in any production K8s dashboard.
 
-### 1. Full User List Display
+### 1. Pagination Controls
 
-| Aspect | Pattern | Complexity | Notes |
-|--------|---------|------------|-------|
-| List all users | Table with pagination | Low | Uses existing `GET /users` endpoint with `?status=` filter |
-| Filter by status | Tabs or dropdown | Low | pending / approved / rejected / all |
-| Sort options | Column click to sort | Low | Sort by email, username, createdAt, status |
-| Refresh | Manual refresh button | Low | TanStack Query `refetch()` |
+| Feature | Pattern | Complexity | Notes |
+|---------|---------|------------|-------|
+| Page size selector | Dropdown: 10/20/50/100 | Low | Ant Design `Table` pagination `pageSizeOptions` |
+| "Load more" button | Button enabled when `continue` exists | Low | PodListPage already uses this pattern |
+| Remaining count display | "X items remaining" from `remainingItemCount` | Low | Optional, improves UX |
+| Page number navigation | "Page 1, 2, 3..." for offset-style | Medium | Requires total estimation |
 
-**Existing Backend:** `UserService.List()` already supports `?status=` filter (D-14)
-**Frontend Hook Pattern:** Similar to `usePendingUsers`, create `useUsers` with status filter
+**Recommendation:** Use "Load more" pattern for K8s resources (simpler, matches API semantics)
 
-### 2. Status Badges
+### 2. API Parameters
 
-| Status | Color | Ant Design Component | Implementation |
-|--------|-------|---------------------|----------------|
-| approved | Green | `<Badge status="success">` | `status === 'approved'` |
-| rejected | Red | `<Badge status="error">` | `status === 'rejected'` |
-| pending | Yellow/Gold | `<Badge status="warning">` | `status === 'pending'` |
+| Parameter | Type | Default | Notes |
+|-----------|------|---------|-------|
+| `limit` | int | 20 | Max items per request |
+| `continue` | string | "" | Opaque pagination token |
+| `fieldSelector` | string | "" | Filter by field (e.g., `metadata.name=web-frontend`) |
+| `labelSelector` | string | "" | Filter by label (e.g., `app=web,version=v2`) |
 
-**Example column definition:**
-```tsx
-{
-  title: '状态',
-  dataIndex: 'status',
-  key: 'status',
-  render: (status: string) => {
-    const map: Record<string, { color: string; text: string }> = {
-      approved: { color: 'green', text: '已批准' },
-      rejected: { color: 'red', text: '已拒绝' },
-      pending: { color: 'gold', text: '待审批' },
-    };
-    const { color, text } = map[status] || { color: 'default', text: status };
-    return <Badge color={color} text={text} />;
-  },
+**Backend Implementation:**
+```go
+// Service layer (WorkloadService)
+func (s *WorkloadService) ListDeployments(clusterID uint, namespace, fieldSelector, labelSelector string, limit int, continueToken string) (*DeploymentListResponse, error) {
+    if limit <= 0 {
+        limit = 20
+    }
+    opts := &metav1.ListOptions{
+        Limit: int64(limit),
+    }
+    if continueToken != "" {
+        opts.Continue = continueToken
+    }
+    // ... fieldSelector, labelSelector
 }
 ```
 
-**Complexity:** Low - single column addition
+### 3. Response Format
 
-### 3. Role Assignment Dialog
-
-| Aspect | Pattern | Complexity | Notes |
-|--------|---------|------------|-------|
-| Trigger | "授权角色" button per row | Low | Opens modal |
-| Dialog content | Select dropdown with role options | Low | Need `GET /roles` endpoint |
-| Current role | Displayed as default selection | Low | Pre-populate Select |
-| Confirmation | Modal confirm/cancel | Low | Ant Design Modal |
-| Feedback | Success/error message | Low | `message.success/error` |
-
-**Dialog UX Flow:**
-1. Admin clicks "授权角色" button
-2. Modal opens showing user's current role (if any)
-3. Dropdown lists all available roles
-4. Admin selects new role, clicks confirm
-5. API call to `POST /users/assign-role`
-6. Success: close modal, show success message, refresh list
-7. Error: show error message, keep modal open
-
-**Required Backend Addition:**
-- `GET /roles` endpoint (list all roles for dropdown)
-- Currently no role listing API exists
-
-**Dialog State Structure:**
-```tsx
-interface RoleAssignmentState {
-  open: boolean;
-  userId: number | null;
-  currentRoleId: number | null;
-  selectedRoleId: number | null;
+For cursor-based pagination, response must include:
+```go
+type DeploymentListResponse struct {
+    Items []DeploymentResponse
+    Continue string `json:"continue,omitempty"`
+    RemainingItemCount *int64 `json:"remainingItemCount,omitempty"`
 }
 ```
-
-### 4. Approval History Display
-
-| Aspect | Pattern | Complexity | Notes |
-|--------|---------|------------|-------|
-| Location | Expandable row or Drawer | Medium | Drawer less disruptive for detailed content |
-| Content | Timeline with action, actor, time, reason | Medium | Link to UserApprovalRecord |
-| Empty state | "无审批记录" message | Low | Handle no history case |
-| Access | Click user row to expand OR separate "审批历史" button | Medium | Choose based on UX preference |
-
-**Approval Record Fields:**
-- `action`: "approve" or "reject"
-- `adminId`: Who performed action (need to join with User to show username)
-- `createdAt`: When action occurred
-- `reason`: Rejection reason (if reject, show; if approve, typically null/empty)
-
-**Required Backend Addition:**
-- `GET /users/:id/approval-records` endpoint
-- Currently no approval history API exists
 
 ---
 
@@ -120,62 +117,50 @@ interface RoleAssignmentState {
 
 Features that exceed expectations but are not required.
 
-### 5. Real-time Status Update
+### 4. Server-Side Total Estimation
 
 | Aspect | Implementation | Complexity |
 |--------|----------------|------------|
-| SSE for status changes | Subscribe to user status changes | High |
-| Optimistic updates | Update UI immediately, rollback on error | Medium |
+| Estimate total from remaining | `total = currentCount + remainingItemCount` | Low |
+| Show approximate total | "About X items" not exact count | Low |
+| Cache totals | Refresh on page load, not live | Medium |
 
-**Verdict:** Defer to v2. Polling with TanStack Query is sufficient for 50-200 user scale.
+**Verdict:** Low value for K8s resources where namespaces limit item counts. Skip for MVP.
 
-### 6. Batch Role Assignment
-
-| Aspect | Implementation | Complexity |
-|--------|----------------|------------|
-| Checkbox selection | Table with row selection | Medium |
-| Batch action dropdown | Apply same role to multiple users | Medium |
-
-**Verdict:** Already listed in v1.4 deferred items (BULK-01). Low priority since v1.4 MVP is single-user role assignment.
-
-### 7. Role Change Audit Log
+### 5. Infinite Scroll
 
 | Aspect | Implementation | Complexity |
 |--------|----------------|------------|
-| Track all role changes | Separate RoleChangeLog model | Medium |
-| Display in user detail | Timeline of role assignments | Medium |
+| Auto-load next page on scroll | Intersection Observer API | High |
+| Virtual scrolling | react-window for large lists | High |
 
-**Verdict:** Defer. Current UserApprovalRecord handles registration approval. Role reassignment tracking is nice-to-have.
+**Verdict:** Overkill for 50-200 user scale. "Load more" button is sufficient.
 
 ---
 
 ## Anti-Features
 
-Features explicitly NOT building for v1.4.
+Features explicitly NOT building.
 
 | Anti-Feature | Why Avoid | Instead |
 |-------------|-----------|---------|
-| Inline role editing (without modal) | No confirmation step, too risky | Modal dialog |
-| User deletion | Not in v1.4 scope, data safety concern | Defer to later phase |
-| LDAP sync | Not implemented yet | Waiting on LDAP-01 |
-| Bulk operations | BULK-01 deferred, adds complexity | Single-user flow first |
+| Offset-based pagination (`page` + `pageSize`) | Requires fetching ALL items server-side to compute offset | Use cursor-based `limit` + `continue` |
+| Total exact count | K8s API doesn't provide it | Show approximate or remaining count |
+| Client-side pagination | Loading all data then slicing in JS | Load only needed pages |
+| Infinite scroll without limit | Memory exhaustion on large namespaces | Keep "Load more" with limit |
 
 ---
 
 ## Feature Dependencies
 
 ```
-Role Assignment Dialog
-├── GET /roles (new endpoint needed)
-├── GET /users/:id (existing)
-└── POST /users/assign-role (existing)
-
-Status Badges
-└── GET /users (existing, already returns status)
-
-Approval History
-├── GET /users/:id/approval-records (new endpoint needed)
-└── UserApprovalRecord model (existing)
+K8s List Pagination
+├── Backend: WorkloadService.ListXxx() add limit/continue parameters
+├── Backend: Controllers accept ?limit= and ?continue= query params
+├── Backend: Response types include continue + remainingItemCount
+├── Frontend: Update k8sApi.listXxx() to accept limit/continue
+├── Frontend: Update Table pagination prop based on continue token
+└── Frontend: HPA list page - same pattern
 ```
 
 ---
@@ -183,48 +168,85 @@ Approval History
 ## MVP Recommendation
 
 **Priority Order:**
-1. **Status Badges** - Simplest, highest visual impact, uses existing API
-2. **Full User List** - Core requirement, uses existing filtered endpoint
-3. **Role Assignment Dialog** - Requires new GET /roles endpoint, moderate complexity
-4. **Approval History** - Requires new approval-records endpoint, expandable row pattern
+1. **Backend: Add pagination to ListDeployments, ListServices, ListConfigMaps, ListSecrets** - Add `limit` and `continue` parameters following existing Pod pattern
+2. **Frontend: Update Table components** - Replace `pagination={false}` with proper pagination using `remainingItemCount` and "Load more" button
+3. **HPA: Check and apply same pattern** - Verify HPA list has pagination, add if missing
 
-**Defer:**
-- Batch role assignment (BULK-01)
-- Real-time updates (SSE)
-- Role change audit log
+**Implementation Pattern:**
 
-**Implementation Notes:**
-- Use existing `usePendingUsers` pattern to create `useUsers` hook with status filter
-- Role dropdown needs dedicated `useRoles` hook
-- Approval history needs dedicated `useUserApprovalRecords` hook
-- Consider Drawer component for approval history (cleaner than expandable row for detailed content)
+```go
+// Backend: WorkloadService
+func (s *WorkloadService) ListDeployments(clusterID uint, namespace, fieldSelector, labelSelector string, limit int, continueToken string) (*DeploymentListResponse, error) {
+    // ... existing logic ...
+    opts := &metav1.ListOptions{
+        Limit: int64(limit),
+    }
+    if continueToken != "" {
+        opts.Continue = continueToken
+    }
+    // ... rest of implementation
+    
+    return &DeploymentListResponse{
+        Items: items,
+        Continue: deploys.ListMeta.Continue,
+        RemainingItemCount: deploys.ListMeta.RemainingItemCount,
+    }, nil
+}
+```
+
+```tsx
+// Frontend: DeploymentListPage
+const { data, isLoading, fetchNextPage, hasNextPage } = useQuery({
+    queryKey: ['deployments', selectedClusterId, selectedNamespace, continueToken, labelSelector],
+    queryFn: () => k8sApi.listDeployments(selectedClusterId!, selectedNamespace, {
+        limit: PAGE_SIZE,
+        continueToken,
+        labelSelector: labelSelector || undefined,
+    }),
+    enabled: !!selectedClusterId,
+});
+
+// In Table:
+<Table
+    pagination={{
+        pageSize: PAGE_SIZE,
+        total: data?.remainingItemCount ? data.items.length + data.remainingItemCount : undefined,
+        // OR simpler: hide total, just show continue-based pagination
+    }}
+/>
+
+// Load more button:
+{data?.continue && (
+    <Button onClick={() => setContinueToken(data.continue)} loading={isLoading}>
+        Load more ({data.remainingItemCount} remaining)
+    </Button>
+)}
+```
 
 ---
 
-## Existing Backend Inventory
+## Existing Patterns Reference
 
-| Endpoint | Status | Notes |
-|----------|--------|-------|
-| `GET /users?status=` | Exists | D-14: status filter supported |
-| `GET /users/:id` | Exists | Returns user with Role preload |
-| `POST /users/assign-role` | Exists | Uses AssignRoleWithCacheInvalidation |
-| `GET /pending-users` | Exists | Returns pending-only users |
-| `POST /pending-users/:id/approve` | Exists | Creates UserApprovalRecord |
-| `POST /pending-users/:id/reject` | Exists | Creates UserApprovalRecord with reason |
-| `GET /roles` | **Missing** | Need to create for role dropdown |
-| `GET /users/:id/approval-records` | **Missing** | Need to create for history display |
+| Resource | Current Backend | Current Frontend | Action |
+|----------|-----------------|------------------|--------|
+| Pods | `ListPods(clusterID, ns, limit, continueToken, ...)` | "Load more" button | Already correct |
+| Deployments | `ListDeployments(clusterID, ns, fieldSelector, labelSelector)` | `pagination={false}` | Add limit/continue |
+| Services | `ListServices(clusterID, ns, fieldSelector, labelSelector)` | `pagination={false}` | Add limit/continue |
+| ConfigMaps | `ListConfigMaps(clusterID, ns, fieldSelector, labelSelector)` | `pagination={false}` | Add limit/continue |
+| Secrets | `ListSecrets(clusterID, ns, fieldSelector, labelSelector)` | `pagination={false}` | Add limit/continue |
+| HPA | Need to check | Need to check | Verify/add pagination |
 
 ---
 
 ## Sources
 
-- Ant Design Badge component patterns (established, not web-verified)
-- Ant Design Modal component patterns (established, not web-verified)
-- Ant Design Drawer component patterns (established, not web-verified)
-- Existing codebase patterns from PendingUsersPage.tsx
-- Existing UserService methods in services/user_service.go
+- Kubernetes API Concepts: https://kubernetes.io/docs/reference/using-api/api-concepts/#retrieving-large-results-sets
+- client-go ListOptions: https://pkg.go.dev/k8s.io/apimachinery/pkg/apis/meta/v1#ListOptions
+- Existing Pod pagination pattern in `services/workload_service.go` lines 163-248
+- Existing frontend pattern in `frontend/src/pages/Kubernetes/PodListPage.tsx`
+- Ant Design Table pagination: https://ant.design/components/table#pagination
 
 ---
 
-*Feature research for: User Management UI Improvements v1.4*
-*Researched: 2026-04-29*
+*Feature research for: K8s List Pagination v1.5*
+*Researched: 2026-05-07*

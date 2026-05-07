@@ -1,459 +1,350 @@
-# Stack Research: User Management UI Improvements (v1.4)
+# Technology Stack: K8s List Pagination
 
-**Domain:** User list page with role assignment, status badges, approval history display
-**Project:** SOM-Platform v1.4
-**Researched:** 2026-04-29
-**Confidence:** HIGH (verified via existing project patterns and Ant Design v5 documentation)
+**Project:** SOM-Platform v1.5
+**Researched:** 2026-05-07
+**Mode:** Stack Addition Research
+**Confidence:** HIGH (based on existing codebase patterns and K8s API knowledge)
 
 ---
 
 ## Executive Summary
 
-v1.4 adds UI improvements to the existing user management system. The backend already has most capabilities (`GET /users` with status filter, role assignment endpoint, UserApprovalRecord model). The primary additions are:
-
-1. **New backend endpoints**: List all roles, get user approval history
-2. **Frontend page transformation**: Convert `PendingUsersPage` to full `UserManagementPage`
-3. **New UI patterns**: Status badges, role assignment modal, expandable approval history
-
-No new libraries required. Ant Design v5 covers all UI requirements.
+Adding pagination to K8s list pages requires changes to both backend (Gin controllers + WorkloadService) and frontend (Ant Design Table). No new Go dependencies are needed -- client-go already supports cursor-based pagination via `Limit` and `Continue` tokens. The frontend needs to adapt Ant Design Table's standard pagination controls to work with K8s cursor-based pagination.
 
 ---
 
-## Required Changes
+## 1. Backend Changes
 
-### Backend Changes
+### 1.1 No New Dependencies Required
 
-#### 1. New: List Roles Endpoint
+**Rationale:** client-go's `metav1.ListOptions` natively supports pagination via `Limit` and `Continue` fields. The K8s API server handles pagination internally. All K8s typed clients (AppsV1().Deployments(), CoreV1().Services(), etc.) accept these options.
 
-**Why needed**: Role assignment modal requires dropdown of available roles.
+Existing imports already in use:
+```go
+metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+```
+
+### 1.2 Pagination Parameters
+
+All K8s list endpoints should accept these query parameters:
+
+| Parameter | Type | Default | Description |
+|-----------|------|---------|-------------|
+| `limit` | int | 20 | Maximum items per page |
+| `continue` | string | "" | Opaque pagination token from previous response |
+
+**Note:** Unlike traditional offset-based pagination, K8s uses cursor-based pagination. There is no `offset` parameter -- you can only move forward via the `continue` token.
+
+### 1.3 Response Structure for Paginated Lists
+
+Current response types need to include pagination metadata. Create unified paginated response wrapper:
 
 ```go
-// routes/role.go — New file
-func RegisterRoleRoutes(rg *gin.RouterGroup, jwtMW *jwt.GinJWTMiddleware) {
-    roles := rg.Group("/roles")
-    roles.Use(jwtMW.MiddlewareFunc())
-    {
-        roles.GET("", ctrl.List) // Public to authenticated users (for role assignment dropdown)
-    }
+// PaginatedResponse wraps list responses with pagination info
+type PaginatedResponse struct {
+    Items     interface{} `json:"items"`
+    Total     int64       `json:"total"`      // Estimated total from RemainingItemCount
+    Continue  string      `json:"continue"`   // Opaque token for next page
+    Remaining *int64      `json:"remaining"`  // Remaining items (from API server)
 }
+```
 
-// controllers/role_controller.go
-func (ctrl *RoleController) List(c *gin.Context) {
-    roles, err := ctrl.svc.ListAll()
+**Existing pattern:** `PodListResponse` already has `Continue` and `Remaining` fields (lines 64-68 in workload_types.go). Other response types need to follow the same pattern.
+
+### 1.4 Required Backend Modifications
+
+| Resource | Current State | Change Required |
+|----------|--------------|-----------------|
+| Pod | Has `limit`+`continue` params | Already paginated, upgrade frontend UI |
+| Deployment | No pagination params | Add `limit`+`continue` to ListDeployments |
+| Service | No pagination params | Add `limit`+`continue` to ListServices |
+| ConfigMap | No pagination params | Add `limit`+`continue` to ListConfigMaps |
+| Secret | No pagination params | Add `limit`+`continue` to ListSecrets |
+| HPA | Verify HPAController | Add pagination if missing |
+
+### 1.5 Example: ListDeployments with Pagination
+
+**Current (workload_service.go:280-323):**
+```go
+func (s *WorkloadService) ListDeployments(clusterID uint, namespace, fieldSelector, labelSelector string) ([]DeploymentResponse, error) {
+    opts := &metav1.ListOptions{}
+    // ...
+    deploys, err := client.AppsV1().Deployments(ns).List(ctx, *opts)
+    // Returns []DeploymentResponse
+}
+```
+
+**With Pagination:**
+```go
+func (s *WorkloadService) ListDeployments(clusterID uint, namespace string, limit int, continueToken, fieldSelector, labelSelector string) (*DeploymentListResponse, error) {
+    if limit <= 0 {
+        limit = 20
+    }
+    opts := &metav1.ListOptions{
+        Limit: int64(limit),
+    }
+    if continueToken != "" {
+        opts.Continue = continueToken
+    }
+    if fieldSelector != "" {
+        opts.FieldSelector = fieldSelector
+    }
+    if labelSelector != "" {
+        opts.LabelSelector = labelSelector
+    }
+
+    ns := namespace
+    if ns == "" {
+        ns = metav1.NamespaceAll
+    }
+
+    deploys, err := client.AppsV1().Deployments(ns).List(ctx, *opts)
     if err != nil {
-        response.Error(c, 500, err.Error())
-        return
+        return nil, err
     }
-    response.Success(c, roles)
+
+    items := make([]DeploymentResponse, 0, len(deploys.Items))
+    for _, d := range deploys.Items {
+        replicas := int32(0)
+        if d.Spec.Replicas != nil {
+            replicas = *d.Spec.Replicas
+        }
+        items = append(items, DeploymentResponse{
+            Name:              d.Name,
+            Namespace:         d.Namespace,
+            Replicas:          replicas,
+            AvailableReplicas: d.Status.AvailableReplicas,
+            ReadyReplicas:     d.Status.ReadyReplicas,
+            Status:            getDeploymentStatus(&d),
+            Age:               formatAge(d.CreationTimestamp),
+        })
+    }
+
+    return &DeploymentListResponse{
+        Items:     items,
+        Total:     int64(len(items)) + pointer.Int64Value(deploys.ListMeta.RemainingItemCount),
+        Continue:  deploys.ListMeta.Continue,
+        Remaining: deploys.ListMeta.RemainingItemCount,
+    }, nil
 }
 ```
 
-| Method | Endpoint | Purpose | Auth |
-|--------|----------|---------|------|
-| `GET` | `/api/v1/roles` | List all roles | Authenticated |
-
-#### 2. New: User Approval History Endpoint
-
-**Why needed**: Display approval time, approver info, and rejection reason for each user.
-
-```go
-// routes/user.go — Add to existing
-users.GET("/:id/approval-history", ctrl.GetApprovalHistory)
-```
-
-```go
-// controllers/user_controller.go
-func (ctrl *UserController) GetApprovalHistory(c *gin.Context) {
-    id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
-    records, err := ctrl.svc.GetApprovalHistory(uint(id))
-    if err != nil {
-        response.Error(c, 500, err.Error())
-        return
-    }
-    response.Success(c, records)
-}
-```
-
-| Method | Endpoint | Purpose | Auth |
-|--------|----------|---------|------|
-| `GET` | `/api/v1/users/:id/approval-history` | Get user's approval records | Admin |
-
-#### 3. Extend: User List Response
-
-**Why needed**: Include `UserApprovalRecord` in user list response for inline display.
-
-The existing `GET /users` with `?status=` filter already exists. Consider adding `include=approval_history` query param or modify service to preload `UserApprovalRecord`.
+Note: Requires `k8s.io/utils/pointer` for `pointer.Int64Value()` helper.
 
 ---
 
-### Frontend Changes
+## 2. Frontend Changes
 
-#### 1. New Hooks Required
+### 2.1 No New Dependencies Required
 
-```typescript
-// hooks/useUsers.ts — Extend existing
-export function useUsers(page = 1, pageSize = 20, status?: string) {
-  const { data, isLoading, refetch } = useQuery({
-    queryKey: ['users', page, pageSize, status],
-    queryFn: () => apiClient.get('/users', { 
-      params: { page, pageSize, status } 
-    }).then(r => r.data.data),
-  });
-  return { users: data?.list || [], total: data?.total || 0, isLoading, refetch };
-}
+**Existing dependencies already cover pagination needs:**
+- `@tanstack/react-query` v5.x -- handles server-state and caching
+- `antd` v5.x -- Table component with built-in pagination
+- React state (useState) -- manages pagination UI state
 
-export function useAssignRole() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ userId, roleId }: { userId: number; roleId: number }) =>
-      apiClient.post('/users/assign-role', { userId, roleId }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
-  });
-}
+### 2.2 Ant Design Table Pagination Configuration
+
+Ant Design Table's `pagination` prop supports server-side pagination:
+
+```tsx
+<Table
+  dataSource={data}
+  pagination={{
+    current: currentPage,
+    pageSize: pageSize,
+    total: totalCount,
+    showSizeChanger: true,
+    showQuickJumper: true,
+    pageSizeOptions: ['10', '20', '50', '100'],
+    onChange: (page, size) => {
+      setCurrentPage(page);
+      setPageSize(size);
+    },
+  }}
+/>
 ```
 
-```typescript
-// hooks/useRoles.ts — New file
-export function useRoles() {
-  return useQuery({
-    queryKey: ['roles'],
-    queryFn: () => apiClient.get('/roles').then(r => r.data.data),
+### 2.3 Cursor-Based to Page-Based Adaptation
+
+**Challenge:** K8s cursor pagination doesn't support random access (cannot jump directly to page 5 without iterating through pages 1-4 via continue tokens).
+
+**Recommended Approach: Batch Fetching with Client-Side Pagination Display**
+
+1. Backend uses `limit` parameter (e.g., 100) to fetch batches
+2. Frontend accumulates items as user pages forward
+3. Ant Design Table handles display pagination of locally cached items
+
+```tsx
+interface PaginationState {
+  items: DeploymentResponse[];
+  continueToken: string | undefined;
+  currentPage: number;
+  pageSize: number;
+  isLoading: boolean;
+}
+
+const PAGE_SIZE = 20;
+const FETCH_BATCH_SIZE = 100; // Fetch 100 items at a time from K8s API
+
+function DeploymentListPage() {
+  const [pagination, setPagination] = useState<PaginationState>({
+    items: [],
+    continueToken: undefined,
+    currentPage: 1,
+    pageSize: PAGE_SIZE,
+    isLoading: false,
   });
-}
-```
 
-```typescript
-// hooks/useUserApprovalHistory.ts — New file
-export function useUserApprovalHistory(userId: number) {
-  return useQuery({
-    queryKey: ['users', userId, 'approval-history'],
-    queryFn: () => apiClient.get(`/users/${userId}/approval-history`).then(r => r.data.data),
-    enabled: !!userId,
+  const { selectedNamespace } = useOutletContext<{ selectedNamespace: string }>();
+  const selectedClusterId = useKubernetesStore((s) => s.selectedClusterId);
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['deployments', selectedClusterId, selectedNamespace, pagination.continueToken],
+    queryFn: () =>
+      k8sApi.listDeployments(selectedClusterId!, selectedNamespace, {
+        limit: FETCH_BATCH_SIZE,
+        continueToken: pagination.continueToken,
+        labelSelector: labelSelector || undefined,
+      }),
+    enabled: !!selectedClusterId,
   });
-}
-```
 
-#### 2. Status Badge Component
+  // Merge new items when continueToken changes (new fetch triggered)
+  useEffect(() => {
+    if (data) {
+      setPagination(prev => ({
+        ...prev,
+        items: prev.continueToken
+          ? [...prev.items, ...data.items]
+          : data.items,
+        continueToken: data.continue,
+        isLoading: false,
+      }));
+    }
+  }, [data]);
 
-**Pattern**: Ant Design Tag with color coding based on status.
+  const handlePageChange = (page: number, pageSize: number) => {
+    setPagination(prev => ({ ...prev, currentPage: page, pageSize }));
 
-```typescript
-// components/UserStatusBadge.tsx
-import { Tag } from 'antd';
-
-const statusConfig = {
-  approved: { color: 'green', text: '已通过' },
-  rejected: { color: 'red', text: '已拒绝' },
-  pending: { color: 'gold', text: '待审批' },
-};
-
-export function UserStatusBadge({ status }: { status: string }) {
-  const config = statusConfig[status] || { color: 'default', text: status };
-  return <Tag color={config.color}>{config.text}</Tag>;
-}
-```
-
-| Status | Color | Ant Design Token |
-|--------|-------|------------------|
-| approved | green | `success` |
-| rejected | red | `error` |
-| pending | gold | `warning` |
-
-#### 3. Role Assignment Modal
-
-**Pattern**: Ant Design Modal + Form + Select.
-
-```typescript
-// components/RoleAssignmentModal.tsx
-import { Modal, Form, Select, message } from 'antd';
-
-interface Props {
-  open: boolean;
-  user: User | null;
-  roles: Role[];
-  onClose: () => void;
-  onAssign: (userId: number, roleId: number) => Promise<void>;
-}
-
-export function RoleAssignmentModal({ open, user, roles, onClose, onAssign }: Props) {
-  const [form] = Form.useForm();
-  const assignMutation = useAssignRole();
-
-  const handleOk = async () => {
-    try {
-      const values = await form.validateFields();
-      await assignMutation.mutateAsync({ userId: user!.id, roleId: values.roleId });
-      message.success('角色分配成功');
-      onClose();
-    } catch {
-      message.error('角色分配失败');
+    // Check if we need to fetch more items for this page
+    const neededIndex = page * pageSize;
+    if (neededIndex > pagination.items.length && pagination.continueToken) {
+      // Need to fetch more - trigger by updating continueToken
+      setPagination(prev => ({ ...prev, continueToken: pagination.continueToken, isLoading: true }));
     }
   };
 
-  return (
-    <Modal
-      title={`授权角色 - ${user?.username}`}
-      open={open}
-      onOk={handleOk}
-      onCancel={onClose}
-      okText="确认分配"
-      cancelText="取消"
-    >
-      <Form form={form} layout="vertical" initialValues={{ roleId: user?.roleId }}>
-        <Form.Item
-          name="roleId"
-          label="选择角色"
-          rules={[{ required: true, message: '请选择角色' }]}
-        >
-          <Select placeholder="请选择角色">
-            {roles.map(role => (
-              <Select.Option key={role.id} value={role.id}>
-                {role.name} — {role.description}
-              </Select.Option>
-            ))}
-          </Select>
-        </Form.Item>
-      </Form>
-    </Modal>
+  // Calculate displayed items for current page
+  const displayedItems = pagination.items.slice(
+    (pagination.currentPage - 1) * pagination.pageSize,
+    pagination.currentPage * pagination.pageSize
   );
-}
-```
-
-#### 4. User Management Page (Transform from PendingUsersPage)
-
-**Key changes**:
-- Table columns: Email, Username, Role, Status (badge), CreatedAt, Actions
-- Status filter dropdown (All/Pending/Approved/Rejected)
-- Expandable row or drawer for approval history
-- "授权角色" button in actions column
-
-```typescript
-// pages/Operations/UserManagementPage.tsx
-import { useState } from 'react';
-import { Table, Button, Tag, Drawer } from 'antd';
-import { useUsers, useRoles } from '../../hooks';
-import { UserStatusBadge } from '../../components/UserStatusBadge';
-import { RoleAssignmentModal } from '../../components/RoleAssignmentModal';
-import { ApprovalHistoryPanel } from '../../components/ApprovalHistoryPanel';
-
-export default function UserManagementPage() {
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
-  const [statusFilter, setStatusFilter] = useState<string>('');
-  const [roleModal, setRoleModal] = useState<{ open: boolean; user: User | null }>({ open: false, user: null });
-  const [historyDrawer, setHistoryDrawer] = useState<{ open: boolean; userId: number | null }>({ open: false, userId: null });
-
-  const { users, total, isLoading, refetch } = useUsers(page, pageSize, statusFilter);
-  const { roles } = useRoles();
-
-  const columns = [
-    { title: 'Email', dataIndex: 'email', key: 'email' },
-    { title: '用户名', dataIndex: 'username', key: 'username' },
-    { 
-      title: '角色', 
-      dataIndex: ['role', 'name'], 
-      key: 'role',
-      render: (name: string) => name || <span className="text-gray-400">未分配</span>,
-    },
-    { 
-      title: '状态', 
-      dataIndex: 'status', 
-      key: 'status',
-      render: (status: string) => <UserStatusBadge status={status} />,
-      filters: [
-        { text: '待审批', value: 'pending' },
-        { text: '已通过', value: 'approved' },
-        { text: '已拒绝', value: 'rejected' },
-      ],
-      onFilter: (value, record) => record.status === value,
-    },
-    { 
-      title: '注册时间', 
-      dataIndex: 'createdAt', 
-      key: 'createdAt',
-      render: (t: string) => new Date(t).toLocaleString('zh-CN'),
-    },
-    {
-      title: '操作',
-      key: 'actions',
-      render: (_: any, record: any) => (
-        <>
-          <Button type="link" onClick={() => setHistoryDrawer({ open: true, userId: record.id })}>
-            查看历史
-          </Button>
-          <Button type="link" onClick={() => setRoleModal({ open: true, user: record })}>
-            授权角色
-          </Button>
-        </>
-      ),
-    },
-  ];
 
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-semibold mb-6">用户管理</h1>
-      <Table
-        columns={columns}
-        dataSource={users}
-        rowKey="id"
-        loading={isLoading}
-        pagination={{
-          current: page, pageSize, total,
-          onChange: (p, ps) => { setPage(p); setPageSize(ps); },
-        }}
-      />
-      <RoleAssignmentModal
-        open={roleModal.open}
-        user={roleModal.user}
-        roles={roles}
-        onClose={() => setRoleModal({ open: false, user: null })}
-        onAssign={async (userId, roleId) => {
-          await assignRole({ userId, roleId });
-          refetch();
-        }}
-      />
-      <Drawer
-        title="审批历史"
-        open={historyDrawer.open}
-        onClose={() => setHistoryDrawer({ open: false, userId: null })}
-        width={500}
-      >
-        <ApprovalHistoryPanel userId={historyDrawer.userId} />
-      </Drawer>
-    </div>
-  );
-}
-```
-
-#### 5. Approval History Panel Component
-
-```typescript
-// components/ApprovalHistoryPanel.tsx
-import { Timeline, Descriptions } from 'antd';
-import { useUserApprovalHistory } from '../../hooks/useUserApprovalHistory';
-import { UserStatusBadge } from './UserStatusBadge';
-
-export function ApprovalHistoryPanel({ userId }: { userId: number | null }) {
-  const { records, isLoading } = useUserApprovalHistory(userId!);
-
-  if (isLoading) return <div>加载中...</div>;
-  if (!records?.length) return <div>暂无审批记录</div>;
-
-  return (
-    <Timeline
-      items={records.map(record => ({
-        color: record.action === 'approve' ? 'green' : 'red',
-        children: (
-          <div>
-            <Descriptions size="small" column={1}>
-              <Descriptions.Item label="操作">
-                {record.action === 'approve' ? '通过' : '拒绝'}
-              </Descriptions.Item>
-              <Descriptions.Item label="审批人">ID: {record.adminId}</Descriptions.Item>
-              <Descriptions.Item label="时间">
-                {new Date(record.createdAt).toLocaleString('zh-CN')}
-              </Descriptions.Item>
-              {record.reason && (
-                <Descriptions.Item label="原因">{record.reason}</Descriptions.Item>
-              )}
-            </Descriptions>
-          </div>
-        ),
-      }))}
+    <Table
+      columns={columns}
+      dataSource={displayedItems}
+      rowKey="name"
+      loading={isLoading}
+      pagination={{
+        current: pagination.currentPage,
+        pageSize: pagination.pageSize,
+        total: pagination.items.length + (pagination.continueToken ? '+' : ''),
+        showSizeChanger: true,
+        pageSizeOptions: ['10', '20', '50', '100'],
+        onChange: handlePageChange,
+      }}
     />
   );
 }
 ```
 
----
+### 2.4 API Client Standardization (frontend/src/api/kubernetes.ts)
 
-## Technology Assessment
+Standardize all K8s list APIs to use consistent interface:
 
-### Core Assessment: Minimal Additions Required
+```typescript
+interface K8sListParams {
+  limit?: number;
+  continueToken?: string;
+  labelSelector?: string;
+  fieldSelector?: string;
+}
 
-| Requirement | Solution | Changes Needed |
-|------------|----------|----------------|
-| Status badges | Ant Design Tag | Already in stack |
-| Role assignment modal | Ant Design Modal + Form + Select | Already in stack |
-| Approval history | Ant Design Timeline + Drawer | Already in stack |
-| User list with filters | Ant Design Table | Already in stack |
-| List roles endpoint | New backend endpoint | 1 new route + controller |
-| Approval history endpoint | New backend endpoint | 1 new route + controller |
-| New hooks | TanStack Query useQuery/useMutation | Already in stack |
+interface K8sListResponse<T> {
+  items: T[];
+  continue?: string;
+  remaining?: number;
+  total?: number;
+}
 
-### What Already Exists (DO NOT Re-implement)
-
-| Capability | Location | Use For |
-|------------|----------|---------|
-| `GET /users?status=` | routes/user.go | User list with status filter |
-| `POST /users/assign-role` | routes/user.go | Role assignment |
-| `UserApprovalRecord` model | models/user_approval.go | Approval history storage |
-| `User.Status` enum | models/user.go | pending/approved/rejected |
-| Ant Design Table | package.json | User list display |
-| TanStack Query | package.json | Data fetching/caching |
-
----
-
-## Version Compatibility
-
-| Package | Current | Compatible | Notes |
-|---------|---------|------------|-------|
-| React | 19.x | Yes | Already in project |
-| Ant Design | v5.x | Yes | Table/Modal/Form/Timeline all stable |
-| TanStack Query | v5.x | Yes | useQuery/useMutation patterns unchanged |
-| Gin | v1.10.x | Yes | Route pattern unchanged |
-| GORM | v2 | Yes | Association preload available |
+// Example: listDeployments
+async listDeployments(clusterId: number, namespace: string, params?: K8sListParams): Promise<K8sListResponse<DeploymentResponse>> {
+  const response = await apiClient.get(`/k8s/clusters/${clusterId}/namespaces/${namespace}/deployments`, {
+    params: {
+      limit: params?.limit ?? 100,
+      continueToken: params?.continueToken,
+      labelSelector: params?.labelSelector,
+    },
+  });
+  return response.data.data;
+}
+```
 
 ---
 
-## Alternatives Considered
+## 3. Changes by File
 
-### Status Badge: Tag vs Badge vs Color
-**Decision**: Ant Design Tag is correct.
+### Backend (Go)
 
-- Tag provides text + color, appropriate for status labels
-- Badge is for counts/notifications
-- Color text only has accessibility concerns
+| File | Changes |
+|------|---------|
+| `services/workload_types.go` | Add `Total`, `Continue`, `Remaining` fields to `DeploymentResponse`, `ServiceResponse`, `ConfigMapResponse`, `SecretResponse` or create new paginated response wrapper types |
+| `services/workload_service.go` | Add `limit int` and `continueToken string` params to `ListDeployments`, `ListServices`, `ListConfigMaps`, `ListSecrets`; return paginated response; update `ListPods` return type to include `Total` |
+| `controllers/workload_controller.go` | Parse `limit` and `continue` query params; default `limit=20`; pass to service layer |
+| `routes/workload_routes.go` | No changes needed (route pattern already flexible) |
 
-### Approval History: Drawer vs Modal vs Expanded Row
-**Decision**: Drawer is correct.
+### Frontend (React/TypeScript)
 
-- Modal interrupts flow too much for viewing history
-- Expanded row works for single record, but history may have multiple entries
-- Drawer provides good balance: accessible but non-blocking
-
-### Role Modal: Select in Table vs Separate Modal
-**Decision**: Separate Modal is correct.
-
-- Inline editing in tables is error-prone
-- Role assignment is a significant action requiring confirmation
-- Modal allows showing role descriptions before selection
-
----
-
-## Anti-Patterns to Avoid
-
-| Anti-Pattern | Why Avoid | Instead |
-|--------------|-----------|---------|
-| Separate page for role assignment | Too many clicks for common operation | Modal in page |
-| Status as text only | Poor visual scanning | Colored badges |
-| Deleting rejected users | Loses audit trail | Keep record, status-based filtering |
-| Fetching all users at once | Memory/performance issue | Pagination (page/pageSize) |
-| Separate endpoints for each status | Endpoint proliferation | Query param filter |
+| File | Changes |
+|------|---------|
+| `frontend/src/api/kubernetes.ts` | Standardize list params/response types; add `limit` to all list calls |
+| `frontend/src/pages/Kubernetes/PodListPage.tsx` | Replace "Load More" button with Ant Design Table pagination controls |
+| `frontend/src/pages/Kubernetes/DeploymentListPage.tsx` | Add pagination: parse `continue` from response, store items, use standard Table pagination |
+| `frontend/src/pages/Kubernetes/ServiceListPage.tsx` | Add pagination (same pattern) |
+| `frontend/src/pages/Kubernetes/ConfigMapListPage.tsx` | Add pagination (same pattern) |
+| `frontend/src/pages/Kubernetes/SecretListPage.tsx` | Add pagination (same pattern) |
+| `frontend/src/pages/Kubernetes/HPAListPage.tsx` | Verify/add pagination if HPA uses different service path |
 
 ---
 
-## Sources
+## 4. Anti-Patterns to Avoid
 
-- **Ant Design v5 Table**: https://ant.design/components/table — Filters, pagination, expandable rows
-- **Ant Design v5 Modal**: https://ant.design/components/modal — Form integration, async confirmation
-- **Ant Design v5 Tag**: https://ant.design/components/tag — Status badges with color
-- **Ant Design v5 Drawer**: https://ant.design/components/drawer — Approval history panel
-- **Ant Design v5 Timeline**: https://ant.design/components/timeline — Sequential approval records
-- **TanStack Query v5**: https://tanstack.com/query/latest — Existing in project stack
-- **Existing Patterns**: `PendingUsersPage.tsx`, `usePendingUsers.ts` — Project-specific
+| Anti-Pattern | Why Avoid | Correct Approach |
+|--------------|-----------|------------------|
+| Offset-based pagination for K8s | K8s API server does not support offset parameter | Use limit + continue cursor |
+| Fetching all items | Large clusters can have thousands of resources, causing timeouts | Always use limit parameter (default 20) |
+| No limit default | K8s API may return very large responses | Default limit should be 20 |
+| Ignoring continue token | Causes duplicate data or missing items | Always pass continue token back when provided |
+| Separate pagination library | Unnecessary complexity | client-go + manual state management |
 
 ---
 
-*Stack research for: User Management UI Improvements v1.4*
-*Researched: 2026-04-29*
+## 5. Confidence Assessment
+
+| Area | Confidence | Notes |
+|------|------------|-------|
+| No new Go dependencies | HIGH | client-go handles pagination natively |
+| Backend pagination pattern | HIGH | Consistent with existing Pod API pattern |
+| Ant Design pagination config | HIGH | Standard Table configuration |
+| Cursor-to-page adaptation | MEDIUM | Implementation details depend on UX preference |
+| HPA pagination | LOW | Need to verify HPAController current state |
+
+---
+
+## 6. Sources
+
+- K8s API Concepts: https://kubernetes.io/docs/reference/using-api/api-concepts/ (cursor pagination via continue token)
+- Ant Design Table Pagination: https://ant.design/components/table (pagination prop configuration)
+- client-go ListOptions: https://pkg.go.dev/k8s.io/apimachinery/pkg/apis/meta/v1#ListOptions (Limit, Continue fields)
+- Existing patterns: `workload_service.go`, `workload_controller.go`, `PodListPage.tsx` (project-specific)
