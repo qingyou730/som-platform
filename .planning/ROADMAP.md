@@ -10,7 +10,7 @@
 ## Phases
 
 - [x] **Phase 19: Backend Pagination Infrastructure** - 共享分页类型 + WorkloadService 方法更新 (completed 2026-05-07)
-- [ ] **Phase 20: Controller Updates** - 所有 5 个资源的 limit 参数解析
+- [x] **Phase 20: Controller Updates** - 所有 5 个资源的 limit 参数解析 (completed 2026-05-07)
 - [ ] **Phase 21: Frontend Pagination Hooks + PodListPage** - 分页 Hooks + Pod 页面升级
 - [ ] **Phase 22: Remaining Page Components** - Deployment/Service/ConfigMap/Secret/HPAListPage
 
@@ -54,7 +54,7 @@ Plans:
 4. Secret 列表 API 接受 limit 查询参数，正确传递给 WorkloadService
 5. HPA 列表 API 接受 limit 查询参数，正确传递给 HPAService
 
-**Plans:** 1/1 plan complete
+**Plans:** 1/1 plans complete
 
 Plans:
 - [x] 20-01-PLAN.md — Update 5 Controller handlers with limit/continue parsing
@@ -104,7 +104,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 19. Backend Pagination Infrastructure | 3/3 | Complete    | 2026-05-07 |
-| 20. Controller Updates | 1/1 | Not started | - |
+| 20. Controller Updates | 1/1 | Complete    | 2026-05-07 |
 | 21. Frontend Pagination Hooks + PodListPage | 0/N | Not started | - |
 | 22. Remaining Page Components | 0/N | Not started | - |
 
