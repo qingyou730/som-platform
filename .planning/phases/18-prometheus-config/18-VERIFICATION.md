@@ -1,22 +1,53 @@
 ---
 phase: 18-prometheus-config
-verified: 2026-05-06T08:30:00Z
+verified: 2026-05-07
 status: passed
-score: 6/6 must-haves verified
+score: 10/10 must-haves verified
 gaps: []
 ---
 
 # Phase 18: Prometheus Config Management Verification Report
 
-**Phase Goal:** 为监控看板添加 Prometheus 链接配置功能，支持多环境管理。完成后用户可以通过 UI 管理 Prometheus 连接配置。
+**Phase Goal:** 为监控看板添加 Prometheus 链接配置功能，支持多环境管理。完成后用户可以通过 UI 管理 Prometheus 连接配置，并通过配置的 Prometheus 查看监控指标。
 
-**Verified:** 2026-05-06T08:30:00Z
+**Verified:** 2026-05-07
 **Status:** passed
-**Re-verification:** No - initial verification
+**Re-verification:** Yes - Wave 3 verification added
 
-## Goal Achievement
+## Wave 3 (18-03) New Features Verification
 
-### Observable Truths
+### Observable Truths (Wave 3)
+
+| # | Truth | Status | Evidence |
+|---|-------|--------|----------|
+| 7 | PrometheusConfig model has GrafanaURL field for each environment | verified | `models/prometheus_config.go` GrafanaURL field, database has `grafana_url` column |
+| 8 | Monitoring dashboard queries the configured Prometheus URL for selected environment | verified | API returns metrics with CPU 3.8%, Memory 31.8%, Disk 30.2% from thanos-zy |
+| 9 | Grafana panel jump button uses configured grafanaUrl for selected environment | verified | GrafanaPanel uses currentGrafanaUrl prop, handleJump opens configured URL |
+| 10 | User can execute custom PromQL queries on monitoring dashboard | verified | Input.Search + executeQuery calls monitoringApi.queryPrometheus |
+
+### Required Artifacts (Wave 3)
+
+| Artifact | Expected | Status | Details |
+|----------|----------|--------|---------|
+| `pkg/monitoring/prometheus.go` | GetInstances, URL encoding fix | verified | GetInstances() returns node_exporter instances, QueryInstant uses url.QueryEscape |
+| `controllers/monitoring_controller.go` | GetInstances handler | verified | GetInstances returns list of instances from Prometheus |
+| `routes/monitoring.go` | /instances route | verified | monitoring.GET("/instances", ctrl.GetInstances) registered |
+| `frontend/src/pages/Monitoring/services/monitoringApi.ts` | getInstances method | verified | getInstances(env) calls /monitoring/instances |
+| `frontend/src/pages/Monitoring/index.tsx` | Machine selector + chart | verified | Select for instance, BarChart for query results using recharts |
+| `frontend/src/pages/Monitoring/hooks/useMetrics.ts` | instance parameter | verified | useMetrics(env, instance) accepts optional instance filter |
+
+### Features Implemented (All Waves)
+
+1. **Prometheus 配置管理** - 每环境可配置独立的 Grafana URL
+2. **机器选择器** - 可选择查看全部机器平均或特定机器指标
+3. **PromQL 查询** - 支持自定义查询并以图表展示结果
+4. **Grafana 跳转** - 根据环境配置跳转到对应 Grafana 面板
+
+---
+
+## Wave 1-2 Verification (Original)
+
+### Observable Truths (Wave 1-2)
 
 | # | Truth | Status | Evidence |
 |---|-------|--------|----------|
@@ -27,9 +58,7 @@ gaps: []
 | 5 | Prometheus client uses database config instead of config.yaml | verified | MonitoringController.getClient() first checks PrometheusConfigService.GetByEnv(), fallback to viper config |
 | 6 | Monitoring dashboard uses configured Prometheus URLs instead of hardcoded values | verified | monitoringApi.getPrometheusURL() fetches from prometheusConfigApi.list() with 30s cache, returns configured URL or default fallback |
 
-**Score:** 6/6 truths verified
-
-### Required Artifacts
+### Required Artifacts (Wave 1-2)
 
 #### Backend (Plan 18-01)
 
@@ -50,17 +79,20 @@ gaps: []
 | `frontend/src/pages/Monitoring/components/PrometheusConfigModal.tsx` | Add/Edit modal | verified | Form with name, environment Select, url Input, description TextArea, isDefault Switch |
 | `frontend/src/pages/Monitoring/components/PrometheusConfigPage.tsx` | Config list page | verified | Table with environment color tags, default flag, edit/delete actions, pagination |
 
-### Key Link Verification
+---
+
+## Key Link Verification
 
 | From | To | Via | Status | Details |
 |------|----|----|--------|---------|
 | App.tsx | PrometheusConfigPage | Route path="monitoring/configs" | wired | Route registered at line 52 |
-| Monitoring/index.tsx | PrometheusConfigPage | navigate('/monitoring/configs') | wired | "配置 Prometheus" button at line 43-45 |
+| Monitoring/index.tsx | PrometheusConfigPage | navigate('/monitoring/configs') | wired | "配置 Prometheus" button |
 | monitoringApi.ts | prometheusConfigApi | import + usage | wired | getPrometheusURL calls prometheusConfigApi.list() with 30s cache |
 | MonitoringController | PrometheusConfigService | constructor injection | wired | NewMonitoringController accepts *services.PrometheusConfigService |
 | MonitoringController.getClient | NewPrometheusClientFromDB | config.URL from DB | wired | Falls back to viper if service unavailable |
+| monitoringApi.getInstances | Prometheus API | /monitoring/instances | wired | Returns list of node_exporter instances |
 
-### Data-Flow Trace (Level 4)
+## Data-Flow Trace
 
 | Artifact | Data Variable | Source | Produces Real Data | Status |
 |----------|--------------|--------|-------------------|--------|
@@ -68,19 +100,31 @@ gaps: []
 | PrometheusConfigModal | editingConfig | passed as prop from page | yes | populated from table row |
 | monitoringApi | getPrometheusURL | prometheusConfigApi.list() cache | yes | finds config by env or returns default |
 | MonitoringController.getClient | baseURL | svc.GetByEnv(env) | yes | queries DB for configured URL |
+| monitoringApi | getInstances | /monitoring/instances | yes | returns Prometheus instances |
 
-### Behavioral Spot-Checks
+## API Test Results
+
+| Endpoint | Method | Result |
+|----------|--------|--------|
+| /api/v1/monitoring/metrics/summary?env=dev | GET | ✅ CPU: 3.8%, Memory: 31.8%, Disk: 30.2% |
+| /api/v1/monitoring/metrics/summary?env=dev&instance=192.168.0.154:9100 | GET | ✅ CPU: 2.35%, Memory: 78.45%, Disk: 27.8% |
+| /api/v1/monitoring/instances?env=dev | GET | ✅ Returns 31 node_exporter instances |
+| /api/v1/monitoring/query?query=up&env=dev | GET | ✅ Returns Prometheus query result |
+| /api/v1/monitoring/configs | GET | ✅ Returns prometheus configs with grafanaUrl |
+
+## Behavioral Spot-Checks
 
 | Behavior | Command | Result | Status |
 |---------|---------|--------|--------|
 | Go backend builds | go build ./... | No errors | pass |
-| Phase 18 files have no TS errors | npx tsc --noEmit | No errors in prometheusConfig/usePrometheusConfig/PrometheusConfig* files | pass |
+| Frontend builds | npm run build --prefix frontend | Success | pass |
+| Phase 18 files have no TS errors | npx tsc --noEmit | No errors | pass |
 
-### Requirements Coverage
+## Requirements Coverage
 
 No requirements file found (REQUIREMENTS.md deleted). Phase requirement IDs array is empty - no requirements to verify.
 
-### Anti-Patterns Found
+## Anti-Patterns Found
 
 No anti-patterns detected in phase 18 artifacts:
 - No TODO/FIXME/XXX/HACK/PLACEHOLDER in prometheusConfig.ts
@@ -89,20 +133,23 @@ No anti-patterns detected in phase 18 artifacts:
 - No TODO/FIXME/XXX/HACK/PLACEHOLDER in PrometheusConfigPage.tsx
 - Backend files: no stub implementations found
 
-### Human Verification Required
+## Human Verification Required
 
 None - all verifiable items passed automated checks.
 
-### Gaps Summary
+## Gaps Summary
 
 No gaps found. All must-haves verified:
 - Backend CRUD API functional at /api/v1/monitoring/configs
 - Frontend UI with add/edit/delete modal and list page
 - Route accessible via "配置 Prometheus" button in monitoring dashboard
 - Monitoring dashboard uses database-configured Prometheus URLs
-- Code builds without errors in phase 18 files
+- Machine selector for filtering by specific instance
+- PromQL query with chart visualization
+- Grafana URL per environment configuration
+- Code builds without errors
 
 ---
 
-_Verified: 2026-05-06T08:30:00Z_
+_Verified: 2026-05-07_
 _Verifier: Claude (gsd-verifier)_

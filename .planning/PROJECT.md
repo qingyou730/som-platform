@@ -12,13 +12,13 @@
 
 ## Current State
 
+**v1.5 Prometheus 配置与监控看板联动 — SHIPPED 2026-05-07**
+
+Prometheus 配置管理：多环境配置 + Grafana URL + 机器选择器 + PromQL 查询图表展示。
+
 **v1.4 用户管理 UI 改进 — SHIPPED 2026-05-06**
 
 完整用户管理 UI：用户列表页面（支持状态筛选）、角色授权功能、审批历史保留。
-
-**v1.3 用户管理与注册审批 — SHIPPED 2026-04-29**
-
-All requirements implemented: user registration approval, 24h JWT, refresh token rotation, admin role assignment, announcement system with dashboard banner and admin CRUD, pending users frontend.
 
 ## Current Milestone: v1.4 用户管理 UI 改进
 

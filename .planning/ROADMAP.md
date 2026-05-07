@@ -230,22 +230,26 @@ Plans:
 </details>
 
 <details>
-<summary>v1.5 监控增强 (Phase 18) - PLANNING</summary>
+<summary>v1.5 监控增强 (Phase 18) - COMPLETED 2026-05-07</summary>
 
 **Milestone Goal:** 监控看板 Prometheus 链接配置入口，支持多环境配置
 
 ### Phase 18: Prometheus 配置管理
 **Goal**: 为监控看板添加 Prometheus 链接配置功能，支持多环境管理
-**Requirements**: PROMETHEUS-01, PROMETHEUS-02, PROMETHEUS-03
+**Requirements**: PROMETHEUS-01, PROMETHEUS-02, PROMETHEUS-03, PROMETHEUS-04, PROMETHEUS-05, PROMETHEUS-06
 **Success Criteria** (what must be TRUE):
   1. 用户可以添加/编辑/删除 Prometheus 链接配置
   2. 支持多环境配置（dev/staging/prod 等）
   3. 配置后监控看板能正确显示监控数据
-**Plans**: 2 plans (WAVE1-2)
+  4. 支持 Grafana URL 配置
+  5. 支持机器选择器过滤特定实例
+  6. 支持 PromQL 自定义查询和图表展示
+**Plans**: 3 plans (WAVE1-3)
 
 Plans:
 - [x] 18-01-PLAN.md — Backend: PrometheusConfig model, service, controller, routes
 - [x] 18-02-PLAN.md — Frontend: PrometheusConfigPage, modal, integration
+- [x] 18-03-PLAN.md — 看板联动: Grafana URL, 机器选择, PromQL 图表
 
 </details>
 
@@ -272,7 +276,7 @@ Plans:
 | 15. Backend API Extension | v1.4 | 1/1 | Complete | 2026-04-29 |
 | 16. Frontend Hooks & Components | v1.4 | 3/3 | Complete    | 2026-04-29 |
 | 17. User List Page & Routes | v1.4 | 1/1 | Complete    | 2026-04-29 |
-| 18. Prometheus 配置管理 | v1.5 | 2/2 | Complete    | 2026-05-06 |
+| 18. Prometheus 配置管理 | v1.5 | 3/3 | Complete    | 2026-05-07 |
 
 ---
 
