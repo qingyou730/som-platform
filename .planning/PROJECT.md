@@ -10,6 +10,23 @@
 
 ---
 
+## Current Milestone: v2.0 全链路错误追踪与结构化日志
+
+**Goal:** 错误在每一层带足上下文向上冒泡，日志链路完整可追溯，局部故障不扩散
+
+**Target features:**
+- 全链路错误携带上下文（layer name / 函数名 / 文件:行号 / request ID / 操作描述）
+- 外部 client 错误归一化（K8s/Prometheus/Jenkins/SSH/DB/Redis 错误统一封装）
+- Zap 结构化日志增强（caller/func/line + 操作轨迹 + 耗时 + request ID）
+- 故障隔离（单一 API 错误不导致菜单不可用；外部 client 超时/错误有降级）
+- 统一 API 错误响应（{code, message, data, requestId}）
+- 前端 ErrorBoundary（局部组件报错不影响其他功能）
+
+**Constraints:**
+- 可用性第一：增强错误日志不破坏任何现有功能
+- 局部错误不扩散：一个接口挂了不影响其他接口
+- 日志详尽到能精准定位
+
 ## Current State
 
 **v1.5 Kubernetes 菜单栏全面分页 — SHIPPED 2026-05-08**
@@ -26,12 +43,10 @@
 
 ## Next Milestone
 
-**Phase 23:** 待规划
-
-**Potential focus areas:**
-- K8s resource detail pages (Deployment, Service, etc.)
-- Prometheus alerting rules configuration
-- Execution history improvements
+**待规划方向：**
+- K8s 资源详情页 (Deployment/Service/Pod/HPA)
+- Prometheus 告警规则配置
+- 执行历史增强
 
 ## Context
 
@@ -137,6 +152,23 @@
 - 移动端APP（v1版本专注Web端）
 - 多租户支持（当前面向单一公司）
 
+## Evolution
+
+This document evolves at phase transitions and milestone boundaries.
+
+**After each phase transition** (via `/gsd-transition`):
+1. Requirements invalidated? → Move to Out of Scope with reason
+2. Requirements validated? → Move to Validated with phase reference
+3. New requirements emerged? → Add to Active
+4. Decisions to log? → Add to Key Decisions
+5. "What This Is" still accurate? → Update if drifted
+
+**After each milestone** (via `/gsd-complete-milestone`):
+1. Full review of all sections
+2. Core Value check — still the right priority?
+3. Audit Out of Scope — reasons still valid?
+4. Update Context with current state
+
 ---
 
-*Last updated: 2026-05-08 after v1.5 milestone completed*
+*Last updated: 2026-05-08 — v2.0 milestone started*
