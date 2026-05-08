@@ -12,7 +12,7 @@
 
 ## Phases
 
-- [ ] **Phase 23: Foundation — Error Infrastructure** - 错误基础设施（Request ID / DomainError / 结构化日志 / Panic Recovery）
+- [x] **Phase 23: Foundation — Error Infrastructure** - 错误基础设施（Request ID / DomainError / 结构化日志 / Panic Recovery） (completed 2026-05-08)
 - [ ] **Phase 24: Breaking — Response Format & Frontend** - API响应格式统一 + 前端ErrorBoundary
 - [ ] **Phase 25: Service Migration — External Clients** - K8s/DB/Prometheus/SSH/Redis错误归一化 + Context超时传递
 - [ ] **Phase 26: Fault Isolation — Graceful Degradation** - 局部错误不扩散 + 超时降级策略
@@ -35,9 +35,9 @@
 **Plans**: 3 plans
 
 Plans:
-- [ ] 23-01-PLAN.md — Core Infrastructure (pkg/errors package: DomainError, context, messages, recovery)
-- [ ] 23-02-PLAN.md — Logger Enhancement + Middleware Registration (Zap caller skip, Request ID middleware)
-- [ ] 23-03-PLAN.md — Controller Layer改造 (D-17: all controllers use DomainError messages)
+- [x] 23-01-PLAN.md — Core Infrastructure (pkg/errors package: DomainError, context, messages, recovery)
+- [x] 23-02-PLAN.md — Logger Enhancement + Middleware Registration (Zap caller skip, Request ID middleware)
+- [x] 23-03-PLAN.md — Controller Layer改造 (D-17: all controllers use DomainError messages)
 
 ### Phase 24: Breaking — Response Format & Frontend ErrorBoundary
 **Goal**: 统一API响应格式 + 前端局部错误隔离
