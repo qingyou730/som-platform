@@ -1,8 +1,10 @@
 package controllers
 
 import (
+	stderrors "errors"
 	"strconv"
 
+	"som-platform/pkg/errors"
 	"som-platform/pkg/response"
 	"som-platform/services"
 
@@ -24,7 +26,12 @@ func (ctrl *UserController) List(c *gin.Context) {
 	status := c.Query("status") // D-14: Optional status filter
 	users, total, err := ctrl.svc.List(page, pageSize, status)
 	if err != nil {
-		response.Error(c, 500, err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(c, 500, domainErr.Message)
+		} else {
+			response.Error(c, 500, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 	response.Success(c, gin.H{"list": users, "total": total, "page": page, "pageSize": pageSize})
@@ -44,11 +51,16 @@ func (ctrl *UserController) Update(c *gin.Context) {
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	var updates map[string]interface{}
 	if err := c.ShouldBind(&updates); err != nil {
-		response.Error(c, 400, err.Error())
+		response.Error(c, 400, "请求参数无效")
 		return
 	}
 	if err := ctrl.svc.Update(uint(id), updates); err != nil {
-		response.Error(c, 500, err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(c, 500, domainErr.Message)
+		} else {
+			response.Error(c, 500, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 	response.Success(c, nil)
@@ -57,7 +69,12 @@ func (ctrl *UserController) Update(c *gin.Context) {
 func (ctrl *UserController) Delete(c *gin.Context) {
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err := ctrl.svc.Delete(uint(id)); err != nil {
-		response.Error(c, 500, err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(c, 500, domainErr.Message)
+		} else {
+			response.Error(c, 500, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 	response.Success(c, nil)
@@ -69,11 +86,16 @@ func (ctrl *UserController) AssignRole(c *gin.Context) {
 		RoleID uint `json:"roleId" binding:"required"`
 	}
 	if err := c.ShouldBind(&req); err != nil {
-		response.Error(c, 400, err.Error())
+		response.Error(c, 400, "请求参数无效")
 		return
 	}
 	if err := ctrl.svc.AssignRoleWithCacheInvalidation(req.UserID, req.RoleID); err != nil { // D-15: Uses AssignRoleWithCacheInvalidation
-		response.Error(c, 500, err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(c, 500, domainErr.Message)
+		} else {
+			response.Error(c, 500, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 	response.Success(c, nil)
@@ -86,7 +108,12 @@ func (ctrl *UserController) GetPendingUsers(c *gin.Context) {
 	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
 	users, total, err := ctrl.svc.ListPendingUsers(page, pageSize)
 	if err != nil {
-		response.Error(c, 500, err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(c, 500, domainErr.Message)
+		} else {
+			response.Error(c, 500, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 	response.Success(c, gin.H{"list": users, "total": total, "page": page, "pageSize": pageSize})
@@ -98,7 +125,12 @@ func (ctrl *UserController) ApproveUser(c *gin.Context) {
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	adminID := c.MustGet("userId").(uint)
 	if err := ctrl.svc.ApproveUser(uint(id), adminID); err != nil {
-		response.Error(c, 500, err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(c, 500, domainErr.Message)
+		} else {
+			response.Error(c, 500, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 	response.Success(c, nil)
@@ -113,11 +145,16 @@ func (ctrl *UserController) RejectUser(c *gin.Context) {
 		Reason string `json:"reason" binding:"required"`
 	}
 	if err := c.ShouldBind(&req); err != nil {
-		response.Error(c, 400, err.Error())
+		response.Error(c, 400, "请求参数无效")
 		return
 	}
 	if err := ctrl.svc.RejectUser(uint(id), adminID, req.Reason); err != nil {
-		response.Error(c, 500, err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(c, 500, domainErr.Message)
+		} else {
+			response.Error(c, 500, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 	response.Success(c, nil)
@@ -129,7 +166,12 @@ func (ctrl *UserController) ListRoles(c *gin.Context) {
 	isActive := c.Query("isActive")
 	roles, err := ctrl.svc.ListRoles(isActive)
 	if err != nil {
-		response.Error(c, 500, err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(c, 500, domainErr.Message)
+		} else {
+			response.Error(c, 500, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 	response.Success(c, roles)
@@ -153,7 +195,12 @@ func (ctrl *UserController) GetApprovalHistory(c *gin.Context) {
 
 	records, err := ctrl.svc.GetApprovalHistory(uint(targetUserID))
 	if err != nil {
-		response.Error(c, 500, err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(c, 500, domainErr.Message)
+		} else {
+			response.Error(c, 500, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 	response.Success(c, records)

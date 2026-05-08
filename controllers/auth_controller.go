@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	stderrors "errors"
 	"log"
 	"net/http"
 	"strconv"
@@ -14,6 +15,7 @@ import (
 
 	"som-platform/config"
 	"som-platform/models"
+	"som-platform/pkg/errors"
 	"som-platform/pkg/logger"
 	"som-platform/pkg/response"
 	"som-platform/services"
@@ -44,12 +46,17 @@ func (ctrl *AuthController) Register(c *gin.Context) {
 		Password string `json:"password" binding:"required,min=6"`
 	}
 	if err := c.ShouldBind(&req); err != nil {
-		response.Error(c, 400, err.Error())
+		response.Error(c, 400, "请求参数无效")
 		return
 	}
 	user, err := ctrl.authService.Register(req.Email, req.Username, req.Password)
 	if err != nil {
-		response.Error(c, 400, err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(c, 400, domainErr.Message)
+		} else {
+			response.Error(c, 400, "请求参数无效")
+		}
 		return
 	}
 	response.Success(c, gin.H{"user": user})
@@ -232,11 +239,16 @@ func (ctrl *AuthController) ResetPassword(c *gin.Context) {
 		Email string `json:"email" binding:"required,email"`
 	}
 	if err := c.ShouldBind(&req); err != nil {
-		response.Error(c, 400, err.Error())
+		response.Error(c, 400, "请求参数无效")
 		return
 	}
 	if err := ctrl.authService.ResetPassword(req.Email); err != nil {
-		response.Error(c, 400, err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(c, 400, domainErr.Message)
+		} else {
+			response.Error(c, 400, "请求参数无效")
+		}
 		return
 	}
 	response.Success(c, gin.H{"message": "password reset link sent"})
