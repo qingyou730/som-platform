@@ -104,6 +104,7 @@ export interface ListPodsResponse {
 export interface ListResponse<T> {
   items: T[];
   continue?: string;
+  remainingItemCount?: number;
 }
 
 // ============ Cluster API ============
@@ -302,8 +303,14 @@ export const k8sApi = {
   },
 
   // Deployments
-  listDeployments: async (clusterId: number, namespace: string, options?: { fieldSelector?: string; labelSelector?: string }): Promise<DeploymentResponse[]> => {
+  listDeployments: async (
+    clusterId: number,
+    namespace: string,
+    options?: { limit?: number; continueToken?: string; fieldSelector?: string; labelSelector?: string }
+  ): Promise<ListResponse<DeploymentResponse>> => {
     const params = new URLSearchParams();
+    if (options?.limit) params.set('limit', String(options.limit));
+    if (options?.continueToken) params.set('continue', options.continueToken);
     if (options?.fieldSelector) params.set('fieldSelector', options.fieldSelector);
     if (options?.labelSelector) params.set('labelSelector', options.labelSelector);
     const response = await apiClient.get(`/k8s/clusters/${clusterId}/namespaces/${namespace}/deployments`, { params });
@@ -316,25 +323,52 @@ export const k8sApi = {
   },
 
   // Services
-  listServices: async (clusterId: number, namespace: string): Promise<ServiceResponse[]> => {
-    const response = await apiClient.get(`/k8s/clusters/${clusterId}/namespaces/${namespace}/services`);
+  listServices: async (
+    clusterId: number,
+    namespace: string,
+    options?: { limit?: number; continueToken?: string }
+  ): Promise<ListResponse<ServiceResponse>> => {
+    const params = new URLSearchParams();
+    if (options?.limit) params.set('limit', String(options.limit));
+    if (options?.continueToken) params.set('continue', options.continueToken);
+    const response = await apiClient.get(`/k8s/clusters/${clusterId}/namespaces/${namespace}/services`, { params });
     return response.data.data;
   },
 
   // ConfigMaps/Secrets
-  listConfigMaps: async (clusterId: number, namespace: string): Promise<ConfigMapResponse[]> => {
-    const response = await apiClient.get(`/k8s/clusters/${clusterId}/namespaces/${namespace}/configmaps`);
+  listConfigMaps: async (
+    clusterId: number,
+    namespace: string,
+    options?: { limit?: number; continueToken?: string }
+  ): Promise<ListResponse<ConfigMapResponse>> => {
+    const params = new URLSearchParams();
+    if (options?.limit) params.set('limit', String(options.limit));
+    if (options?.continueToken) params.set('continue', options.continueToken);
+    const response = await apiClient.get(`/k8s/clusters/${clusterId}/namespaces/${namespace}/configmaps`, { params });
     return response.data.data;
   },
 
-  listSecrets: async (clusterId: number, namespace: string): Promise<SecretResponse[]> => {
-    const response = await apiClient.get(`/k8s/clusters/${clusterId}/namespaces/${namespace}/secrets`);
+  listSecrets: async (
+    clusterId: number,
+    namespace: string,
+    options?: { limit?: number; continueToken?: string }
+  ): Promise<ListResponse<SecretResponse>> => {
+    const params = new URLSearchParams();
+    if (options?.limit) params.set('limit', String(options.limit));
+    if (options?.continueToken) params.set('continue', options.continueToken);
+    const response = await apiClient.get(`/k8s/clusters/${clusterId}/namespaces/${namespace}/secrets`, { params });
     return response.data.data;
   },
 
   // HPA
-  listHPAs: async (clusterId: number, namespace?: string): Promise<HPAResponse[]> => {
-    const params = namespace ? { namespace } : {};
+  listHPAs: async (
+    clusterId: number,
+    options?: { limit?: number; continueToken?: string; namespace?: string }
+  ): Promise<ListResponse<HPAResponse>> => {
+    const params = new URLSearchParams();
+    if (options?.limit) params.set('limit', String(options.limit));
+    if (options?.continueToken) params.set('continue', options.continueToken);
+    if (options?.namespace) params.set('namespace', options.namespace);
     const response = await apiClient.get(`/k8s/clusters/${clusterId}/hpas`, { params });
     return response.data.data;
   },
