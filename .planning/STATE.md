@@ -3,10 +3,10 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: 全链路错误追踪与结构化日志
 status: planning
-last_updated: "2026-05-08T09:00:56.212Z"
+last_updated: "2026-05-08"
 last_activity: 2026-05-08
 progress:
-  total_phases: 0
+  total_phases: 4
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -18,32 +18,68 @@ progress:
 ## Project Reference
 
 **Core Value:** 作为运维工具的统一入口和展示中心，解决运维工具分散、缺乏统一视角的问题
-**Current Focus:** Planning v1.6
+**Current Focus:** Phase 23 (v2.0 Foundation)
 
 ## Current Position
 
-Phase: Not started (defining requirements)
+Phase: 23 of 26 (Foundation — Error Infrastructure)
 Plan: —
-Status: Defining requirements
-Last activity: 2026-05-08 — Milestone v2.0 started
+Status: Ready to plan
+Last activity: 2026-05-08 — v2.0 roadmap created
+
+Progress: [░░░░░░░░░░] 0%
 
 ## Performance Metrics
 
 **Project to date (all milestones):**
 
-- v1.0: 2 phases, 12 plans — SHIPPED 2026-04-22
-- v1.1: 4 phases, 14 plans — SHIPPED 2026-04-27
-- v1.2: 4 phases, 14 plans — SHIPPED 2026-04-28
-- v1.3: 6 phases (11-14), 18 plans — SHIPPED 2026-04-29
-- v1.4: 4 phases (15-18), 8 plans — SHIPPED 2026-05-07
-- v1.5: 4 phases (19-22), 7 plans — SHIPPED 2026-05-08
+| Milestone | Phases | Plans | Completed | Date |
+|-----------|--------|-------|-----------|------|
+| v1.0 MVP | 01-02 | 12 | Yes | 2026-04-22 |
+| v1.1 自动化运维触发 | 03-06 | 10 | Yes | 2026-04-27 |
+| v1.2 K8s 集群管理 | 07-10 | 8 | Yes | 2026-04-28 |
+| v1.3 用户管理与注册审批 | 11-14 | 18 | Yes | 2026-04-29 |
+| v1.4 用户管理 UI 改进 | 15-18 | 8 | Yes | 2026-05-07 |
+| v1.5 Kubernetes 菜单栏全面分页 | 19-22 | 7 | Yes | 2026-05-08 |
+| **v2.0 全链路错误追踪** | **23-26** | **TBD** | **In progress** | **-** |
 
-### Quick Tasks Completed
+## Accumulated Context
 
-| # | Description | Date | Commit | Directory |
-|---|-------------|------|--------|-----------|
-| 260508-lt4 | 执行历史列表增加目标主机名称列 | 2026-05-08 | [575f87b](./quick/260508-lt4-execution-history-host-column/) | [260508-lt4](./quick/260508-lt4-execution-history-host-column/) |
+### Decisions
+
+Recent decisions affecting current work:
+
+- **Phase 1**: Phase 1 纯新增无破坏性变更（Request ID middleware / DomainError / Zap增强）
+- **Phase 2**: Phase 2 存在破坏性变更（API响应格式变化），需API兼容性测试
+- **Phase 3**: Service层迁移使用统一错误归一化入口，不直接暴露外部client错误
+- **Phase 4**: 断路器暂不引入，当前规模（50-200用户）timeout + context超时传递已足够
+
+### Pending Todos
+
+None yet.
+
+### Blockers/Concerns
+
+- **Phase 2 研究标记**: API兼容性测试策略 — 需验证现有前端客户端在响应格式变化后仍正常工作
+- **Phase 3 研究标记**: 实际K8s/Redis/Prometheus错误响应格式 — 字符串匹配错误检测可能需调整
+
+## Deferred Items
+
+Items acknowledged and carried forward from previous milestone close:
+
+| Category | Item | Status | Deferred At |
+|----------|------|--------|-------------|
+| ERR-FUTURE | Circuit Breaker（断路器） | Deferred | v2.0 |
+| ERR-FUTURE | 错误追踪聚合（Sentry） | Deferred | v2.0+ |
+| ERR-FUTURE | 多语言i18n错误消息 | Deferred | v2.0+ |
+| ERR-FUTURE | 前端错误上报后端聚合 | Deferred | v2.0+ |
+
+## Session Continuity
+
+Last session: 2026-05-08
+Stopped at: v2.0 roadmap created, Phase 23 ready to plan
+Resume file: None
 
 ---
 
-*State updated: 2026-05-08 after quick task 260508-lt4*
+*State updated: 2026-05-08 — v2.0 roadmap defined*

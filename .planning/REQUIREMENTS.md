@@ -61,24 +61,24 @@
 
 | REQ-ID | Phase | Description |
 |--------|-------|-------------|
-| ERR-FOUNDATION-01 | Phase 1 | Request ID 中间件 |
-| ERR-FOUNDATION-02 | Phase 1 | DomainError 类型 |
-| ERR-FOUNDATION-03 | Phase 1 | 中文错误消息字典 |
-| ERR-FOUNDATION-04 | Phase 2 | 统一 API 响应格式 |
-| ERR-FOUNDATION-05 | Phase 1 | Zap 结构化日志增强 |
-| ERR-FOUNDATION-06 | Phase 1 | 错误码规范 |
-| ERR-EXTERNAL-01 | Phase 3 | K8s 错误归一化 |
-| ERR-EXTERNAL-02 | Phase 3 | DB/GORM 错误归一化 |
-| ERR-EXTERNAL-03 | Phase 3 | Prometheus 错误归一化 |
-| ERR-EXTERNAL-04 | Phase 3 | SSH 错误归一化 |
-| ERR-EXTERNAL-05 | Phase 3 | Redis 错误归一化 |
-| ERR-ISOLATION-01 | Phase 1 | Panic Recovery 增强 |
-| ERR-ISOLATION-02 | Phase 4 | 局部错误不扩散 |
-| ERR-ISOLATION-03 | Phase 3 | Context 超时传递 |
-| ERR-ISOLATION-04 | Phase 4 | 超时降级策略 |
-| ERR-FRONTEND-01 | Phase 2 | React ErrorBoundary |
-| ERR-FRONTEND-02 | Phase 2 | 全局错误 Toast |
-| ERR-FRONTEND-03 | Phase 2 | 错误码国际化映射 |
+| ERR-FOUNDATION-01 | Phase 23 | Request ID 中间件 |
+| ERR-FOUNDATION-02 | Phase 23 | DomainError 类型 |
+| ERR-FOUNDATION-03 | Phase 23 | 中文错误消息字典 |
+| ERR-FOUNDATION-04 | Phase 24 | 统一 API 响应格式 |
+| ERR-FOUNDATION-05 | Phase 23 | Zap 结构化日志增强 |
+| ERR-FOUNDATION-06 | Phase 23 | 错误码规范 |
+| ERR-EXTERNAL-01 | Phase 25 | K8s 错误归一化 |
+| ERR-EXTERNAL-02 | Phase 25 | DB/GORM 错误归一化 |
+| ERR-EXTERNAL-03 | Phase 25 | Prometheus 错误归一化 |
+| ERR-EXTERNAL-04 | Phase 25 | SSH 错误归一化 |
+| ERR-EXTERNAL-05 | Phase 25 | Redis 错误归一化 |
+| ERR-ISOLATION-01 | Phase 23 | Panic Recovery 增强 |
+| ERR-ISOLATION-02 | Phase 26 | 局部错误不扩散 |
+| ERR-ISOLATION-03 | Phase 25 | Context 超时传递 |
+| ERR-ISOLATION-04 | Phase 26 | 超时降级策略 |
+| ERR-FRONTEND-01 | Phase 24 | React ErrorBoundary |
+| ERR-FRONTEND-02 | Phase 24 | 全局错误 Toast |
+| ERR-FRONTEND-03 | Phase 24 | 错误码国际化映射 |
 
 ---
 
