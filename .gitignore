@@ -1,0 +1,23 @@
+# Compiled binaries
+som-platform
+som-platform-new
+bin/som-platform
+*.exe
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+som-server.log
+
+# Environment
+.env
+.env.local
