@@ -18,7 +18,7 @@ number: 12
 name: API Health Check
 expected: |
   curl http://localhost:8080/health returns {"code":0,"message":"success","data":{"status":"ok"}}
-awaiting: user response
+result: pass
 
 ## Tests
 

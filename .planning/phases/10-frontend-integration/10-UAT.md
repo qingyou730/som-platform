@@ -12,7 +12,7 @@ number: 4
 name: Pod 列表页面
 expected: |
   访问 /kubernetes/namespaces/:namespace/pods 显示 Pod 列表，包含状态标签（Running=绿色、Pending=黄色、Failed=红色）、分页按钮（"加载更多"），可按标签筛选搜索。
-awaiting: user response
+result: pass
 
 ## Tests
 
