@@ -4,6 +4,7 @@ import (
 	"som-platform/config"
 	"som-platform/controllers"
 	"som-platform/middleware"
+	"som-platform/pkg/errors"
 	"som-platform/pkg/response"
 	"som-platform/services"
 
@@ -19,6 +20,10 @@ import (
 
 func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.GinJWTMiddleware, cfg *config.Config) *gin.Engine {
 	r := gin.New()
+
+	// Error infrastructure middleware (registered first for full request coverage)
+	r.Use(errors.PanicRecoveryHandler())
+	r.Use(errors.RequestIDMiddleware())
 
 	// Global middleware
 	r.Use(middleware.Recovery())
