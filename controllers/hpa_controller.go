@@ -1,9 +1,11 @@
 package controllers
 
 import (
+	stderrors "errors"
 	"net/http"
 	"strconv"
 
+	"som-platform/pkg/errors"
 	"som-platform/pkg/response"
 	"som-platform/services"
 
@@ -42,7 +44,12 @@ func (c *HPAController) ListHPAs(ctx *gin.Context) {
 
 	hpas, err := c.svc.ListHPAs(clusterID, namespace, limit, continueToken)
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "failed to list HPAs: "+err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 
@@ -66,7 +73,12 @@ func (c *HPAController) GetHPA(ctx *gin.Context) {
 
 	hpa, err := c.svc.GetHPA(clusterID, namespace, name)
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "failed to get HPA: "+err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 
@@ -91,13 +103,18 @@ func (c *HPAController) UpdateHPA(ctx *gin.Context) {
 
 	var req services.UpdateHPASpecRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		response.Error(ctx, http.StatusBadRequest, "invalid request body: "+err.Error())
+		response.Error(ctx, http.StatusBadRequest, "请求参数无效")
 		return
 	}
 
 	hpa, err := c.svc.UpdateHPASpec(clusterID, namespace, name, &req)
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "failed to update HPA: "+err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 

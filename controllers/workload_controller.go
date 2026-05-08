@@ -1,9 +1,11 @@
 package controllers
 
 import (
+	stderrors "errors"
 	"net/http"
 	"strconv"
 
+	"som-platform/pkg/errors"
 	"som-platform/pkg/response"
 	"som-platform/services"
 
@@ -41,7 +43,12 @@ func (c *WorkloadController) GetClusterOverview(ctx *gin.Context) {
 
 	overview, err := c.svc.GetClusterOverview(clusterID)
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "failed to get cluster overview: "+err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 
@@ -57,7 +64,12 @@ func (c *WorkloadController) ListNodes(ctx *gin.Context) {
 
 	nodes, err := c.svc.ListNodes(clusterID)
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "failed to list nodes: "+err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 
@@ -73,7 +85,12 @@ func (c *WorkloadController) ListNamespaces(ctx *gin.Context) {
 
 	namespaces, err := c.svc.ListNamespaces(clusterID)
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "failed to list namespaces: "+err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 
@@ -100,7 +117,12 @@ func (c *WorkloadController) ListPods(ctx *gin.Context) {
 
 	pods, err := c.svc.ListPods(clusterID, namespace, limit, continueToken, fieldSelector, labelSelector)
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "failed to list pods: "+err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 
@@ -124,7 +146,12 @@ func (c *WorkloadController) GetPod(ctx *gin.Context) {
 
 	pod, err := c.svc.GetPod(clusterID, namespace, podName)
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "failed to get pod: "+err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 
@@ -151,7 +178,12 @@ func (c *WorkloadController) ListDeployments(ctx *gin.Context) {
 
 	deployments, err := c.svc.ListDeployments(clusterID, namespace, fieldSelector, labelSelector, limit, continueToken)
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "failed to list deployments: "+err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 
@@ -175,7 +207,12 @@ func (c *WorkloadController) GetDeployment(ctx *gin.Context) {
 
 	deployment, err := c.svc.GetDeployment(clusterID, namespace, deploymentName)
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "failed to get deployment: "+err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 
@@ -202,7 +239,12 @@ func (c *WorkloadController) ListServices(ctx *gin.Context) {
 
 	svcs, err := c.svc.ListServices(clusterID, namespace, fieldSelector, labelSelector, limit, continueToken)
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "failed to list services: "+err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 
@@ -226,7 +268,12 @@ func (c *WorkloadController) GetService(ctx *gin.Context) {
 
 	svc, err := c.svc.GetService(clusterID, namespace, serviceName)
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "failed to get service: "+err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 
@@ -253,7 +300,12 @@ func (c *WorkloadController) ListConfigMaps(ctx *gin.Context) {
 
 	configmaps, err := c.svc.ListConfigMaps(clusterID, namespace, fieldSelector, labelSelector, limit, continueToken)
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "failed to list configmaps: "+err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 
@@ -278,7 +330,12 @@ func (c *WorkloadController) ListSecrets(ctx *gin.Context) {
 
 	secrets, err := c.svc.ListSecrets(clusterID, namespace, fieldSelector, labelSelector, limit, continueToken)
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "failed to list secrets: "+err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 

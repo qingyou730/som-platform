@@ -1,10 +1,12 @@
 package controllers
 
 import (
+	stderrors "errors"
 	"net/http"
 	"strconv"
 
 	"som-platform/models"
+	"som-platform/pkg/errors"
 	"som-platform/pkg/kube"
 	"som-platform/pkg/response"
 	"som-platform/services"
@@ -96,7 +98,7 @@ func (c *K8sController) GetCluster(ctx *gin.Context) {
 func (c *K8sController) CreateCluster(ctx *gin.Context) {
 	var req CreateClusterRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		response.Error(ctx, http.StatusBadRequest, "Invalid request: "+err.Error())
+		response.Error(ctx, http.StatusBadRequest, "请求参数无效")
 		return
 	}
 
@@ -109,7 +111,12 @@ func (c *K8sController) CreateCluster(ctx *gin.Context) {
 
 	cluster, err := c.svc.CreateCluster(req.Name, req.Kubeconfig, req.Labels, userID.(uint))
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "Failed to create cluster: "+err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 
@@ -190,7 +197,7 @@ type TestKubeconfigRequest struct {
 func (c *K8sController) TestKubeconfig(ctx *gin.Context) {
 	var req TestKubeconfigRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		response.Error(ctx, http.StatusBadRequest, "Invalid request: "+err.Error())
+		response.Error(ctx, http.StatusBadRequest, "请求参数无效")
 		return
 	}
 
