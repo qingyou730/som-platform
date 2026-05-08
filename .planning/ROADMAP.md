@@ -32,7 +32,12 @@
   4. 所有日志条目包含 request ID、caller function、文件:行号、耗时
   5. 错误码格式统一为 ERR_CATEGORY_SUBDOMAIN_CODE
   6. Panic被捕获后写结构化日志（含request ID）+ 返回中文错误JSON，不污染其他请求
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 23-01-PLAN.md — Core Infrastructure (pkg/errors package: DomainError, context, messages, recovery)
+- [ ] 23-02-PLAN.md — Logger Enhancement + Middleware Registration (Zap caller skip, Request ID middleware)
+- [ ] 23-03-PLAN.md — Controller Layer改造 (D-17: all controllers use DomainError messages)
 
 ### Phase 24: Breaking — Response Format & Frontend ErrorBoundary
 **Goal**: 统一API响应格式 + 前端局部错误隔离
@@ -81,7 +86,7 @@
 | 11-14 | v1.3 用户管理与注册审批 | 18/18 | Complete | 2026-04-29 |
 | 15-18 | v1.4 用户管理 UI 改进 | 8/8 | Complete | 2026-05-07 |
 | 19-22 | v1.5 Kubernetes 菜单栏全面分页 | 7/7 | Complete | 2026-05-08 |
-| 23 | v2.0 Foundation — Error Infrastructure | 0/TBD | Not started | - |
+| **23** | **v2.0 Foundation — Error Infrastructure** | **3/3** | **Planning** | **-** |
 | 24 | v2.0 Breaking — Response Format & Frontend | 0/TBD | Not started | - |
 | 25 | v2.0 Service Migration — External Clients | 0/TBD | Not started | - |
 | 26 | v2.0 Fault Isolation — Graceful Degradation | 0/TBD | Not started | - |
@@ -94,4 +99,4 @@
 
 ---
 
-*Last updated: 2026-05-08 — v2.0 milestone started*
+*Last updated: 2026-05-08 — Phase 23 plans created*
