@@ -1,7 +1,9 @@
 package services
 
 import (
+	"encoding/base64"
 	"errors"
+	"log"
 	"time"
 
 	"som-platform/models"
@@ -35,10 +37,15 @@ func (s *ClusterService) CreateCluster(name string, kubeconfigContent string, la
 		return nil, errors.New("invalid kubeconfig: " + err.Error())
 	}
 
+	// DEBUG: Log AES key status
+	if s.aesKey == "" {
+		return nil, errors.New("AES key is empty - check config.yaml security.aesKey")
+	}
+
 	// Encrypt kubeconfig content
 	encrypted, err := crypto.Encrypt([]byte(kubeconfigContent), s.aesKey)
 	if err != nil {
-		return nil, errors.New("failed to encrypt kubeconfig")
+		return nil, errors.New("failed to encrypt kubeconfig: " + err.Error())
 	}
 
 	// Parse kubeconfig to extract server URL from first context
@@ -53,13 +60,16 @@ func (s *ClusterService) CreateCluster(name string, kubeconfigContent string, la
 		Labels:     labels,
 		Server:     server,
 		Status:     models.ClusterStatusPending,
-		Kubeconfig: string(encrypted),
+		Kubeconfig: base64.StdEncoding.EncodeToString(encrypted),
 		CreatedBy:  createdBy,
 	}
 
+	log.Printf("[DEBUG] CreateCluster: about to insert into DB, name=%s, createdBy=%d", name, createdBy)
 	if err := s.db.Create(cluster).Error; err != nil {
+		log.Printf("[DEBUG] CreateCluster: DB insert failed: %v", err)
 		return nil, err
 	}
+	log.Printf("[DEBUG] CreateCluster: DB insert succeeded, cluster ID=%d", cluster.ID)
 
 	// Test connectivity immediately after create (per D-08)
 	go func() {

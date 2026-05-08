@@ -1,9 +1,11 @@
-import { useState } from 'react';
-import { Select, Tag, Space, Button } from 'antd';
+import { useState, useEffect } from 'react';
+import { Select, Tag, Space, Button, Card, Input, message } from 'antd';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { MetricCard } from './components/MetricCard';
 import { GrafanaPanel } from './components/GrafanaPanel';
 import { useMetrics } from './hooks/useMetrics';
 import { useNavigate } from 'react-router-dom';
+import { monitoringApi } from './services/monitoringApi';
 
 const ENV_OPTIONS = [
   { value: 'dev', label: '开发环境' },
@@ -11,10 +13,34 @@ const ENV_OPTIONS = [
   { value: 'prod', label: '生产环境' },
 ];
 
+interface ChartData {
+  name: string;
+  value: number;
+  instance?: string;
+}
+
 export default function MonitoringDashboard() {
-  const [env, setEnv] = useState<'dev' | 'staging' | 'prod'>('prod');
-  const { summary, isLoading, isLive } = useMetrics(env);
+  const [env, setEnv] = useState<'dev' | 'staging' | 'prod'>('dev');
+  const [instance, setInstance] = useState<string>('');
+  const [instances, setInstances] = useState<string[]>([]);
+  const [grafanaUrl, setGrafanaUrl] = useState('');
+  const [promql, setPromql] = useState('');
+  const [queryResult, setQueryResult] = useState<any>(null);
+  const [queryLoading, setQueryLoading] = useState(false);
+  const [chartData, setChartData] = useState<ChartData[]>([]);
+  const { summary, isLoading, isLive } = useMetrics(env, instance || undefined);
   const navigate = useNavigate();
+
+  // Fetch Grafana URL when environment changes
+  useEffect(() => {
+    monitoringApi.getGrafanaURL(env).then(url => setGrafanaUrl(url));
+  }, [env]);
+
+  // Fetch instances when environment changes
+  useEffect(() => {
+    setInstance('');
+    monitoringApi.getInstances(env).then(setInstances).catch(() => setInstances([]));
+  }, [env]);
 
   const getMetricStatus = (value: number, warningThreshold = 70, criticalThreshold = 90) => {
     if (value >= criticalThreshold) return 'critical';
@@ -22,7 +48,42 @@ export default function MonitoringDashboard() {
     return 'normal';
   };
 
-  const grafanaURL = `https://grafana.example.com/d/node-exporter?orgId=1&from=now-1h&to=now&panelId=1`;
+  const executeQuery = async () => {
+    if (!promql.trim()) {
+      message.warning('请输入 PromQL 查询语句');
+      return;
+    }
+    setQueryLoading(true);
+    try {
+      const result = await monitoringApi.queryPrometheus(promql, env);
+      setQueryResult(result);
+
+      // Transform result to chart data
+      if (result?.data?.result) {
+        const data = result.data.result.map((r: any, idx: number) => {
+          const metric = r.metric || {};
+          // Use instance as name if available, otherwise use index
+          const name = metric.instance || metric.job || `Series ${idx + 1}`;
+          const value = parseFloat(r.value?.[1]) || 0;
+          return { name, value, instance: metric.instance };
+        });
+        setChartData(data);
+      } else {
+        setChartData([]);
+      }
+    } catch (err) {
+      message.error('查询失败');
+      setQueryResult(null);
+      setChartData([]);
+    } finally {
+      setQueryLoading(false);
+    }
+  };
+
+  const instanceOptions = [
+    { value: '', label: '全部机器 (平均)' },
+    ...instances.map(i => ({ value: i, label: i })),
+  ];
 
   return (
     <div className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
@@ -36,6 +97,15 @@ export default function MonitoringDashboard() {
             onChange={setEnv}
             options={ENV_OPTIONS}
             style={{ width: 140 }}
+          />
+          <span className="text-gray-500">目标:</span>
+          <Select
+            value={instance}
+            onChange={setInstance}
+            options={instanceOptions}
+            style={{ width: 200 }}
+            placeholder="选择机器"
+            allowClear
           />
           <Tag color={isLive ? 'green' : 'gray'}>
             {isLive ? '实时更新已连接' : '实时更新已断开'}
@@ -79,7 +149,43 @@ export default function MonitoringDashboard() {
       </div>
 
       {/* Grafana Panel */}
-      <GrafanaPanel url={grafanaURL} title="Grafana 看板" height={400} />
+      <GrafanaPanel
+        url=""
+        currentGrafanaUrl={grafanaUrl}
+        title="Grafana 看板"
+        height={400}
+      />
+
+      {/* PromQL Query Panel */}
+      <Card title="PromQL 查询" className="mt-4">
+        <Space orientation="vertical" style={{ width: '100%' }} size="middle">
+          <Input.Search
+            placeholder="输入 PromQL 查询语句，如: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes * 100"
+            value={promql}
+            onChange={(e) => setPromql(e.target.value)}
+            onSearch={executeQuery}
+            enterButton="查询"
+            loading={queryLoading}
+            size="large"
+          />
+          {chartData.length > 0 && (
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={chartData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="name" tick={{ fontSize: 12 }} interval={0} angle={-30} textAnchor="end" />
+                <YAxis />
+                <Tooltip formatter={(value) => [Number(value).toFixed(2), 'Value']} />
+                <Bar dataKey="value" fill="#1677ff" />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+          {queryResult && chartData.length === 0 && (
+            <pre className="bg-gray-100 p-4 rounded overflow-auto max-h-64">
+              {JSON.stringify(queryResult, null, 2)}
+            </pre>
+          )}
+        </Space>
+      </Card>
 
       {/* Last Updated */}
       <div className="mt-4 text-gray-400 text-sm text-right">

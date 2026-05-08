@@ -59,12 +59,13 @@ func (ctrl *PrometheusConfigController) Get(c *gin.Context) {
 
 // CreateRequest represents the request body for creating a Prometheus config
 type CreatePrometheusConfigRequest struct {
-	Name        string `json:"name" binding:"required,max=100"`
-	Environment string `json:"environment" binding:"required,oneof=dev staging prod"`
-	URL         string `json:"url" binding:"required"`
-	Description string `json:"description"`
+	Name        string   `json:"name" binding:"required,max=100"`
+	Environment string   `json:"environment" binding:"required,oneof=dev staging prod"`
+	URL         string   `json:"url" binding:"required"`
+	GrafanaURL  string   `json:"grafanaUrl"`
+	Description string   `json:"description"`
 	Labels      []string `json:"labels"`
-	IsDefault   bool    `json:"isDefault"`
+	IsDefault   bool     `json:"isDefault"`
 }
 
 // Create handles POST /api/v1/monitoring/configs
@@ -88,6 +89,7 @@ func (ctrl *PrometheusConfigController) Create(c *gin.Context) {
 		Name:        req.Name,
 		Environment: req.Environment,
 		URL:         req.URL,
+		GrafanaURL:  req.GrafanaURL,
 		Description: req.Description,
 		Labels:      req.Labels,
 		IsDefault:   req.IsDefault,

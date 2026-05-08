@@ -3,6 +3,7 @@ package controllers
 import (
 	"net/http"
 	"strconv"
+	"strings"
 
 	"som-platform/models"
 	"som-platform/services"
@@ -110,7 +111,7 @@ func (c *CredentialController) CreateCredential(ctx *gin.Context) {
 			response.Error(ctx, http.StatusBadRequest, "Private key is required for private_key-type credentials")
 			return
 		}
-		if len(req.PrivateKey) < 50 || req.PrivateKey[:50] != "-----BEGIN" {
+		if !strings.HasPrefix(req.PrivateKey, "-----BEGIN") {
 			response.Error(ctx, http.StatusBadRequest, "Invalid private key format: must begin with -----BEGIN")
 			return
 		}
@@ -122,7 +123,7 @@ func (c *CredentialController) CreateCredential(ctx *gin.Context) {
 	}
 
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "Failed to create credential")
+		response.Error(ctx, http.StatusInternalServerError, "Failed to create credential: "+err.Error())
 		return
 	}
 

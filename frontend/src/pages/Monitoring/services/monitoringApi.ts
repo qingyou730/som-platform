@@ -49,11 +49,18 @@ export const monitoringApi = {
     return DEFAULT_PROMETHEUS_URLS[env] || DEFAULT_PROMETHEUS_URLS.prod;
   },
 
-  getMetricSummary: async (env: 'dev' | 'staging' | 'prod'): Promise<MetricSummary> => {
+  getMetricSummary: async (env: 'dev' | 'staging' | 'prod', instance?: string): Promise<MetricSummary> => {
     const response = await apiClient.get('/monitoring/metrics/summary', {
-      params: { env },
+      params: { env, instance: instance || undefined },
     });
     return response.data.data;
+  },
+
+  getInstances: async (env: 'dev' | 'staging' | 'prod'): Promise<string[]> => {
+    const response = await apiClient.get('/monitoring/instances', {
+      params: { env },
+    });
+    return response.data.data || [];
   },
 
   queryPrometheus: async (query: string, env: 'dev' | 'staging' | 'prod') => {
@@ -63,10 +70,9 @@ export const monitoringApi = {
     return response.data.data;
   },
 
-  getGrafanaURL: async (dashboardUID: string, env: 'dev' | 'staging' | 'prod'): Promise<string> => {
-    const response = await apiClient.get('/monitoring/grafana/url', {
-      params: { dashboardUID, env },
-    });
-    return response.data.data;
+  getGrafanaURL: async (env: 'dev' | 'staging' | 'prod'): Promise<string> => {
+    const configs = await prometheusConfigApi.list();
+    const found = configs.find(c => c.environment === env);
+    return found?.grafanaUrl || '';
   },
 };

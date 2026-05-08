@@ -25,6 +25,7 @@ func InitDB(cfg config.DatabaseConfig) (*gorm.DB, error) {
 		&Execution{}, &HostExecution{}, &K8sCluster{}, &ClusterUser{},
 		&UserApprovalRecord{},
 		&Announcement{}, &UserAnnouncementRead{}, // Phase 13: Announcement system
+		&PrometheusConfig{}, // Phase 18: Prometheus configuration
 	); err != nil {
 		log.Printf("warning: AutoMigrate failed: %v", err)
 	}

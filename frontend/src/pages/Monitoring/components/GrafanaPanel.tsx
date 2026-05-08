@@ -1,19 +1,28 @@
 import { useState } from 'react';
-import { Card, Button, Space, Spin } from 'antd';
+import { Card, Button, Space, Spin, message } from 'antd';
 import { ReloadOutlined, ExportOutlined } from '@ant-design/icons';
 
 interface GrafanaPanelProps {
   url: string;
+  currentGrafanaUrl?: string;
   title?: string;
   height?: number;
 }
 
-export function GrafanaPanel({ url, title = 'Grafana 看板', height = 400 }: GrafanaPanelProps) {
+export function GrafanaPanel({ url, currentGrafanaUrl, title = 'Grafana 看板', height = 400 }: GrafanaPanelProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
+  const iframeUrl = currentGrafanaUrl || url || null;
+  const showIframe = !!iframeUrl;
+
   const handleJump = () => {
-    window.open(url, '_blank');
+    const jumpUrl = currentGrafanaUrl || url;
+    if (!jumpUrl) {
+      message.warning('未配置 Grafana 地址');
+      return;
+    }
+    window.open(jumpUrl, '_blank');
   };
 
   const handleRefresh = () => {
@@ -40,7 +49,7 @@ export function GrafanaPanel({ url, title = 'Grafana 看板', height = 400 }: Gr
         <div className="flex items-center justify-center" style={{ height }}>
           <span className="text-red-500">Grafana 加载失败，请稍后重试</span>
         </div>
-      ) : (
+      ) : showIframe ? (
         <div style={{ position: 'relative', height }}>
           {loading && (
             <div className="absolute inset-0 flex items-center justify-center bg-white z-10">
@@ -48,7 +57,7 @@ export function GrafanaPanel({ url, title = 'Grafana 看板', height = 400 }: Gr
             </div>
           )}
           <iframe
-            src={url}
+            src={iframeUrl!}
             className="w-full border border-gray-200 rounded"
             style={{ height, borderRadius: '8px' }}
             title={title}
@@ -59,6 +68,10 @@ export function GrafanaPanel({ url, title = 'Grafana 看板', height = 400 }: Gr
               setError(true);
             }}
           />
+        </div>
+      ) : (
+        <div className="flex items-center justify-center" style={{ height }}>
+          <span className="text-gray-400">未配置 Grafana 地址</span>
         </div>
       )}
     </Card>

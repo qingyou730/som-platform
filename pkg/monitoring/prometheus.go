@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"time"
 
 	"som-platform/config"
@@ -71,8 +72,9 @@ func NewPrometheusClientWithConfig(cfg config.PrometheusEnv) *PrometheusClient {
 }
 
 func (c *PrometheusClient) QueryInstant(query string) (*QueryResult, error) {
-	url := fmt.Sprintf("%s/api/v1/query?query=%s", c.baseURL, query)
-	resp, err := c.client.Get(url)
+	queryEncoded := url.QueryEscape(query)
+	urlStr := fmt.Sprintf("%s/api/v1/query?query=%s", c.baseURL, queryEncoded)
+	resp, err := c.client.Get(urlStr)
 	if err != nil {
 		return nil, err
 	}
@@ -86,9 +88,10 @@ func (c *PrometheusClient) QueryInstant(query string) (*QueryResult, error) {
 }
 
 func (c *PrometheusClient) QueryRange(query, start, end, step string) (*QueryResult, error) {
-	url := fmt.Sprintf("%s/api/v1/query_range?query=%s&start=%s&end=%s&step=%s",
-		c.baseURL, query, start, end, step)
-	resp, err := c.client.Get(url)
+	queryEncoded := url.QueryEscape(query)
+	urlStr := fmt.Sprintf("%s/api/v1/query_range?query=%s&start=%s&end=%s&step=%s",
+		c.baseURL, queryEncoded, start, end, step)
+	resp, err := c.client.Get(urlStr)
 	if err != nil {
 		return nil, err
 	}
@@ -101,12 +104,25 @@ func (c *PrometheusClient) QueryRange(query, start, end, step string) (*QueryRes
 	return &result, nil
 }
 
-func (c *PrometheusClient) GetMetricSummary() (*MetricSummary, error) {
-	cpuQuery := `100 - (rate(node_cpu_seconds_total{mode="idle"}[5m]) * 100)`
-	memQuery := `(1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100`
-	diskQuery := `(node_filesystem_size_bytes{mountpoint="/"} - node_filesystem_avail_bytes{mountpoint="/"}) / node_filesystem_size_bytes{mountpoint="/"} * 100`
-	netRxQuery := `rate(node_network_receive_bytes_total[5m])`
-	netTxQuery := `rate(node_network_transmit_bytes_total[5m])`
+func (c *PrometheusClient) GetMetricSummary(instance string) (*MetricSummary, error) {
+	var cpuQuery, memQuery, diskQuery, netRxQuery, netTxQuery string
+
+	if instance != "" {
+		// Filter by specific instance
+		cpuQuery = `100 - (rate(node_cpu_seconds_total{mode="idle",instance="` + instance + `"}[5m]) * 100)`
+		memQuery = `(1 - (node_memory_MemAvailable_bytes{instance="` + instance + `"} / node_memory_MemTotal_bytes{instance="` + instance + `"})) * 100`
+		diskQuery = `(node_filesystem_size_bytes{mountpoint="/",instance="` + instance + `"} - node_filesystem_avail_bytes{mountpoint="/",instance="` + instance + `"}) / node_filesystem_size_bytes{mountpoint="/",instance="` + instance + `"} * 100`
+		netRxQuery = `rate(node_network_receive_bytes_total{instance="` + instance + `"}[5m])`
+		netTxQuery = `rate(node_network_transmit_bytes_total{instance="` + instance + `"}[5m])`
+	} else {
+		// Use avg() for global average across all instances
+		cpuQuery = `avg(100 - (rate(node_cpu_seconds_total{mode="idle"}[5m]) * 100))`
+		memQuery = `avg((1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100)`
+		diskQuery = `avg((node_filesystem_size_bytes{mountpoint="/"} - node_filesystem_avail_bytes{mountpoint="/"}) / node_filesystem_size_bytes{mountpoint="/"} * 100)`
+		// Use sum() rate for network to get total bytes/sec across all interfaces
+		netRxQuery = `sum(rate(node_network_receive_bytes_total[5m]))`
+		netTxQuery = `sum(rate(node_network_transmit_bytes_total[5m]))`
+	}
 
 	cpu, _ := c.queryScalar(cpuQuery)
 	mem, _ := c.queryScalar(memQuery)
@@ -121,6 +137,25 @@ func (c *PrometheusClient) GetMetricSummary() (*MetricSummary, error) {
 		NetworkRx: netRx,
 		NetworkTx: netTx,
 	}, nil
+}
+
+// GetInstances returns list of available instance addresses from Prometheus (node_exporter only)
+func (c *PrometheusClient) GetInstances() ([]string, error) {
+	query := `count by (instance) (up{job=~"node-exporter.*"})`
+	result, err := c.QueryInstant(query)
+	if err != nil {
+		return nil, err
+	}
+
+	instances := make([]string, 0, len(result.Data.Result))
+	seen := make(map[string]bool)
+	for _, r := range result.Data.Result {
+		if inst, ok := r.Metric["instance"]; ok && !seen[inst] {
+			instances = append(instances, inst)
+			seen[inst] = true
+		}
+	}
+	return instances, nil
 }
 
 func (c *PrometheusClient) queryScalar(query string) (float64, error) {

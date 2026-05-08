@@ -6,6 +6,7 @@ export interface PrometheusConfig {
   name: string;
   environment: 'dev' | 'staging' | 'prod';
   url: string;
+  grafanaUrl?: string;
   description?: string;
   isDefault: boolean;
   createdAt: string;
@@ -16,6 +17,7 @@ export interface CreatePrometheusConfigRequest {
   name: string;
   environment: 'dev' | 'staging' | 'prod';
   url: string;
+  grafanaUrl?: string;
   description?: string;
   isDefault?: boolean;
 }

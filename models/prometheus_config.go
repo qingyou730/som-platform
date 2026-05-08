@@ -12,6 +12,7 @@ type PrometheusConfig struct {
 	Name        string         `gorm:"type:varchar(100);not null" json:"name"`
 	Environment string         `gorm:"type:varchar(20);not null;uniqueIndex" json:"environment"` // dev/staging/prod
 	URL         string         `gorm:"type:varchar(500);not null" json:"url"`
+	GrafanaURL  string         `gorm:"type:varchar(500)" json:"grafanaUrl"`
 	Description string         `gorm:"type:text" json:"description"`
 	Labels      StringArray    `gorm:"type:json" json:"labels"`
 	IsDefault   bool           `gorm:"default:false" json:"isDefault"`
@@ -32,8 +33,9 @@ type PrometheusConfigResponse struct {
 	Name        string    `json:"name"`
 	Environment string    `json:"environment"`
 	URL         string    `json:"url"`
+	GrafanaURL  string    `json:"grafanaUrl"`
 	Description string    `json:"description"`
-	Labels      []string `json:"labels"`
+	Labels      []string  `json:"labels"`
 	IsDefault   bool      `json:"isDefault"`
 	CreatedAt   time.Time `json:"createdAt"`
 	UpdatedAt   time.Time `json:"updatedAt"`
@@ -50,6 +52,7 @@ func (p *PrometheusConfig) ToResponse() PrometheusConfigResponse {
 		Name:        p.Name,
 		Environment: p.Environment,
 		URL:         p.URL,
+		GrafanaURL:  p.GrafanaURL,
 		Description: p.Description,
 		Labels:      labels,
 		IsDefault:   p.IsDefault,

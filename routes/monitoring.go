@@ -23,5 +23,6 @@ func RegisterMonitoringRoutes(rg *gin.RouterGroup, jwtMW *jwt.GinJWTMiddleware, 
 	{
 		monitoring.GET("/metrics/summary", ctrl.GetMetricsSummary)
 		monitoring.GET("/query", ctrl.QueryPrometheus)
+		monitoring.GET("/instances", ctrl.GetInstances)
 	}
 }

@@ -40,6 +40,7 @@ func requireAdmin(handler gin.HandlerFunc, casbinSvc *services.CasbinService) gi
 			return
 		}
 
-		ctx.Next()
+		// Direct call instead of ctx.Next() to ensure response is properly sent
+		handler(ctx)
 	}
 }

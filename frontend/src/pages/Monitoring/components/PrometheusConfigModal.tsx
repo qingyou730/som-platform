@@ -24,6 +24,7 @@ export function PrometheusConfigModal({ open, onClose, editingConfig, onSuccess 
           name: editingConfig.name,
           environment: editingConfig.environment,
           url: editingConfig.url,
+          grafanaUrl: editingConfig.grafanaUrl,
           description: editingConfig.description,
           isDefault: editingConfig.isDefault,
         });
@@ -44,6 +45,7 @@ export function PrometheusConfigModal({ open, onClose, editingConfig, onSuccess 
         name: values.name,
         environment: values.environment,
         url: values.url,
+        grafanaUrl: values.grafanaUrl,
         description: values.description,
         isDefault: values.isDefault || false,
       };
@@ -97,6 +99,13 @@ export function PrometheusConfigModal({ open, onClose, editingConfig, onSuccess 
           rules={[{ required: true, message: '请输入 Prometheus URL' }]}
         >
           <Input placeholder="http://prometheus:9090" />
+        </Form.Item>
+
+        <Form.Item
+          name="grafanaUrl"
+          label="Grafana 面板地址"
+        >
+          <Input placeholder="https://grafana.example.com/d/xxx?orgId=1&from=now-1h&to=now" />
         </Form.Item>
 
         <Form.Item

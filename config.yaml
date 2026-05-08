@@ -31,6 +31,9 @@ prometheus:
   prod:
     url: "http://prometheus-prod:9090"
 
+security:
+  aesKey: "30c517c6b780f148322fe9920a07ac529e301283862feb18625ef5b8ac8b572f"
+
 redis:
   host: "127.0.0.1"
   port: 6379

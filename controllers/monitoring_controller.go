@@ -27,9 +27,10 @@ func (c *MonitoringController) GetMetricsSummary(ctx *gin.Context) {
 	if env == "" {
 		env = "prod"
 	}
+	instance := ctx.Query("instance") // optional instance filter
 
 	client := c.getClient(env)
-	summary, err := client.GetMetricSummary()
+	summary, err := client.GetMetricSummary(instance)
 	if err != nil {
 		response.Error(ctx, http.StatusInternalServerError, "Failed to query Prometheus")
 		return
@@ -58,6 +59,23 @@ func (c *MonitoringController) QueryPrometheus(ctx *gin.Context) {
 	}
 
 	response.Success(ctx, result)
+}
+
+// GetInstances returns list of available instances from Prometheus
+func (c *MonitoringController) GetInstances(ctx *gin.Context) {
+	env := ctx.Query("env")
+	if env == "" {
+		env = "prod"
+	}
+
+	client := c.getClient(env)
+	instances, err := client.GetInstances()
+	if err != nil {
+		response.Error(ctx, http.StatusInternalServerError, "Failed to query Prometheus")
+		return
+	}
+
+	response.Success(ctx, instances)
 }
 
 func (c *MonitoringController) getClient(env string) *monitoring.PrometheusClient {

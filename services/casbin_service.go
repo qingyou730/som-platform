@@ -21,7 +21,7 @@ g = _, _
 e = some(where (p.eft == allow))
 
 [matchers]
-m = g(r.sub, p.sub) && keyMatch(r.obj, p.obj) && r.act == p.act
+m = g(r.sub, p.sub) && keyMatch2(r.obj, p.obj) && r.act == p.act
 `
 
 type CasbinService struct {
@@ -68,6 +68,12 @@ func seedDefaultPolicies(e *casbin.Enforcer) {
 	e.AddPolicy("admin", "/api/v1/menus/:id", "DELETE")
 	e.AddPolicy("admin", "/api/v1/monitoring/metrics/summary", "GET")
 	e.AddPolicy("admin", "/api/v1/monitoring/query", "GET")
+	e.AddPolicy("admin", "/monitoring/configs", "GET")
+	e.AddPolicy("admin", "/api/v1/monitoring/configs", "GET")
+	e.AddPolicy("admin", "/api/v1/monitoring/configs", "POST")
+	e.AddPolicy("admin", "/api/v1/monitoring/configs/:id", "GET")
+	e.AddPolicy("admin", "/api/v1/monitoring/configs/:id", "PUT")
+	e.AddPolicy("admin", "/api/v1/monitoring/configs/:id", "DELETE")
 	e.AddPolicy("admin", "/api/v1/alerts/webhook", "POST")
 	e.AddPolicy("admin", "/api/v1/alerts", "GET")
 	e.AddPolicy("admin", "/api/v1/alerts/:id", "GET")
@@ -119,6 +125,10 @@ func seedDefaultPolicies(e *casbin.Enforcer) {
 	e.AddPolicy("admin", "/api/v1/pending-users", "GET")
 	e.AddPolicy("admin", "/api/v1/pending-users/:id/approve", "POST")
 	e.AddPolicy("admin", "/api/v1/pending-users/:id/reject", "POST")
+
+	// User roles list (Phase 17)
+	e.AddPolicy("admin", "/api/v1/users/roles", "GET")
+	e.AddPolicy("admin", "/api/v1/users/:id/approval-records", "GET")
 }
 
 func (s *CasbinService) Enforce(sub string, obj string, act string) (bool, error) {

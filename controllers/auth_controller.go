@@ -9,10 +9,12 @@ import (
 
 	jwt "github.com/appleboy/gin-jwt/v2"
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 	"gorm.io/gorm"
 
 	"som-platform/config"
 	"som-platform/models"
+	"som-platform/pkg/logger"
 	"som-platform/pkg/response"
 	"som-platform/services"
 )
@@ -190,10 +192,39 @@ func (ctrl *AuthController) RefreshToken(c *gin.Context) {
 		return
 	}
 
+	// Revoke old refresh token (rotation)
+	if err := ctrl.refreshTokenSvc.Revoke(c.Request.Context(), uint(userID), sessionID); err != nil {
+		logger.L().Warn("failed to revoke old refresh token", zap.Error(err))
+	}
+
+	// Generate new refresh token
+	newCookieValue, _, _, err := ctrl.refreshTokenSvc.Generate(c.Request.Context(), user.ID)
+	if err != nil {
+		response.Error(c, 500, "failed to generate refresh token")
+		return
+	}
+
+	// Set new httpOnly cookie
+	ctrl.setRefreshTokenCookie(c, newCookieValue)
+
 	response.Success(c, gin.H{
 		"token":  token,
 		"expire": expire.Format(time.RFC3339),
 	})
+}
+
+func (ctrl *AuthController) setRefreshTokenCookie(c *gin.Context, cookieValue string) {
+	maxAge := ctrl.refreshTokenCfg.ExpiryDays * 24 * 60 * 60 // Convert days to seconds
+	c.SetSameSite(http.SameSiteStrictMode)
+	c.SetCookie(
+		"refresh_token",
+		cookieValue,
+		maxAge,
+		"/",
+		"",
+		ctrl.refreshTokenCfg.Secure,
+		true,
+	)
 }
 
 func (ctrl *AuthController) ResetPassword(c *gin.Context) {

@@ -101,13 +101,29 @@ func (s *WorkloadService) ListNodes(clusterID uint) ([]NodeResponse, error) {
 
 	result := make([]NodeResponse, 0, len(nodes.Items))
 	for _, node := range nodes.Items {
-		// Determine roles from labels
+		// Determine roles from labels (support multiple K8s label conventions)
 		roles := []string{}
 		if _, ok := node.Labels["node-role.kubernetes.io/master"]; ok {
 			roles = append(roles, "master")
+		} else if _, ok := node.Labels["node.kubernetes.io/role"]; ok {
+			if role := node.Labels["node.kubernetes.io/role"]; role == "master" || role == "control-plane" {
+				roles = append(roles, "master")
+			}
+		} else if _, ok := node.Labels["node-role"]; ok {
+			if node.Labels["node-role"] == "master" || node.Labels["node-role"] == "control-plane" {
+				roles = append(roles, "master")
+			}
 		}
 		if _, ok := node.Labels["node-role.kubernetes.io/worker"]; ok {
 			roles = append(roles, "worker")
+		} else if _, ok := node.Labels["node.kubernetes.io/role"]; ok {
+			if node.Labels["node.kubernetes.io/role"] == "worker" || node.Labels["node.kubernetes.io/role"] == "compute" {
+				roles = append(roles, "worker")
+			}
+		} else if _, ok := node.Labels["node-role"]; ok {
+			if node.Labels["node-role"] == "worker" || node.Labels["node-role"] == "compute" {
+				roles = append(roles, "worker")
+			}
 		}
 
 		// Get CPU and memory

@@ -2,6 +2,7 @@ import { Modal, Form, Input, Radio, Upload, message } from 'antd';
 import { InboxOutlined } from '@ant-design/icons';
 import { useCreateCredential, useUpdateCredential } from '../../hooks/useCredentials';
 import type { Credential, CreateCredentialRequest } from '../../api/operations';
+import { useState, useEffect } from 'react';
 
 interface Props {
   open: boolean;
@@ -13,6 +14,19 @@ export function CredentialModal({ open, onClose, editingCredential }: Props) {
   const [form] = Form.useForm();
   const createMutation = useCreateCredential();
   const updateMutation = useUpdateCredential();
+  const [credentialType, setCredentialType] = useState<'password' | 'private_key'>('password');
+
+  // Reset form and type when modal opens/closes or editingCredential changes
+  useEffect(() => {
+    if (open) {
+      if (editingCredential) {
+        setCredentialType(editingCredential.type);
+      } else {
+        setCredentialType('password');
+        form.resetFields();
+      }
+    }
+  }, [open, editingCredential, form]);
 
   const handleSubmit = async () => {
     try {
@@ -44,6 +58,7 @@ export function CredentialModal({ open, onClose, editingCredential }: Props) {
   };
 
   const handleTypeChange = (type: 'password' | 'private_key') => {
+    setCredentialType(type);
     form.setFieldsValue({ type });
     if (type === 'password') {
       form.setFieldsValue({ privateKey: undefined });
@@ -58,6 +73,10 @@ export function CredentialModal({ open, onClose, editingCredential }: Props) {
     reader.onload = (e) => {
       const content = e.target?.result as string;
       form.setFieldsValue({ privateKey: content });
+      // Also switch to private_key type if not already
+      if (credentialType !== 'private_key') {
+        handleTypeChange('private_key');
+      }
     };
     reader.readAsText(file);
     return false; // Prevent default upload behavior
@@ -113,7 +132,7 @@ export function CredentialModal({ open, onClose, editingCredential }: Props) {
         </Form.Item>
 
         {/* Password type fields */}
-        {form.getFieldValue('type') !== 'private_key' && (
+        {credentialType !== 'private_key' && (
           <Form.Item
             name="password"
             label="密码"
@@ -123,8 +142,8 @@ export function CredentialModal({ open, onClose, editingCredential }: Props) {
           </Form.Item>
         )}
 
-        {/* Private key type fields (D-03: supports BOTH textarea and file upload) */}
-        {form.getFieldValue('type') === 'private_key' && (
+        {/* Private key type fields */}
+        {credentialType === 'private_key' && (
           <>
             <Form.Item
               name="privateKey"

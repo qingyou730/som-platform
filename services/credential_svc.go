@@ -1,6 +1,7 @@
 package services
 
 import (
+	"encoding/base64"
 	"errors"
 
 	"som-platform/models"
@@ -29,7 +30,7 @@ func (s *CredentialService) CreatePasswordCredential(name, username, password st
 		Name:     name,
 		Type:     models.CredentialTypePassword,
 		Username: username,
-		Secret:   string(encrypted),
+		Secret:   base64.StdEncoding.EncodeToString(encrypted),
 	}
 
 	if err := s.db.Create(cred).Error; err != nil {
@@ -49,7 +50,7 @@ func (s *CredentialService) CreatePrivateKeyCredential(name, username, privateKe
 		Name:     name,
 		Type:     models.CredentialTypePrivateKey,
 		Username: username,
-		Secret:   string(encrypted),
+		Secret:   base64.StdEncoding.EncodeToString(encrypted),
 	}
 
 	if err := s.db.Create(cred).Error; err != nil {
@@ -94,7 +95,7 @@ func (s *CredentialService) UpdateCredentialPassword(id uint, newPassword string
 	}
 
 	return s.db.Model(&models.Credential{}).Where("id = ? AND type = ?", id, models.CredentialTypePassword).
-		Update("secret", string(encrypted)).Error
+		Update("secret", base64.StdEncoding.EncodeToString(encrypted)).Error
 }
 
 // UpdateCredentialPrivateKey updates the private key for a private-key-type credential
@@ -105,7 +106,7 @@ func (s *CredentialService) UpdateCredentialPrivateKey(id uint, newPrivateKey st
 	}
 
 	return s.db.Model(&models.Credential{}).Where("id = ? AND type = ?", id, models.CredentialTypePrivateKey).
-		Update("secret", string(encrypted)).Error
+		Update("secret", base64.StdEncoding.EncodeToString(encrypted)).Error
 }
 
 // DeleteCredential soft-deletes a credential
@@ -115,7 +116,11 @@ func (s *CredentialService) DeleteCredential(id uint) error {
 
 // DecryptSecret decrypts the credential secret and returns plaintext
 func (s *CredentialService) DecryptSecret(cred *models.Credential) (string, error) {
-	decrypted, err := crypto.Decrypt([]byte(cred.Secret), s.aesKey)
+	secretBytes, err := base64.StdEncoding.DecodeString(cred.Secret)
+	if err != nil {
+		return "", errors.New("failed to decode secret: " + err.Error())
+	}
+	decrypted, err := crypto.Decrypt(secretBytes, s.aesKey)
 	if err != nil {
 		return "", errors.New("failed to decrypt credential")
 	}

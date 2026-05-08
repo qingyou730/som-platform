@@ -1,6 +1,7 @@
 package services
 
 import (
+	"encoding/base64"
 	"errors"
 	"sync"
 
@@ -102,8 +103,14 @@ func (r *ClusterRegistry) TestConnection(clusterID uint) (*HealthResult, error) 
 
 // BuildClientsetFromCluster builds a Clientset from a K8sCluster model
 func BuildClientsetFromCluster(cluster *models.K8sCluster, aesKey string) (*kubernetes.Clientset, error) {
+	// Decode base64 encoded kubeconfig
+	encrypted, err := base64.StdEncoding.DecodeString(cluster.Kubeconfig)
+	if err != nil {
+		return nil, errors.New("failed to decode kubeconfig: " + err.Error())
+	}
+
 	// Decrypt kubeconfig
-	decrypted, err := crypto.Decrypt([]byte(cluster.Kubeconfig), aesKey)
+	decrypted, err := crypto.Decrypt(encrypted, aesKey)
 	if err != nil {
 		return nil, errors.New("failed to decrypt kubeconfig")
 	}

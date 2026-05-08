@@ -3,13 +3,13 @@ import { monitoringApi, type MetricSummary } from '../services/monitoringApi';
 import { useSSE } from '../../../hooks/useSSE';
 import { useState, useCallback } from 'react';
 
-export function useMetrics(env: 'dev' | 'staging' | 'prod') {
+export function useMetrics(env: 'dev' | 'staging' | 'prod', instance?: string) {
   const [liveMetrics, setLiveMetrics] = useState<Partial<MetricSummary>>({});
 
   // 静态指标查询（30秒轮询）
   const { data: summary, isLoading, error, refetch } = useQuery({
-    queryKey: ['metrics', 'summary', env],
-    queryFn: () => monitoringApi.getMetricSummary(env),
+    queryKey: ['metrics', 'summary', env, instance],
+    queryFn: () => monitoringApi.getMetricSummary(env, instance),
     refetchInterval: 30000,
   });
 

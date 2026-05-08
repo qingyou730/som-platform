@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"sync"
 	"time"
 
@@ -48,12 +49,16 @@ func NewExecutionService(db *gorm.DB, redisClient *redis.Client, snowflakeNode *
 // SubmitExecution creates a new execution request and enqueues it for async processing
 // Returns executionID immediately (202 pattern per D-03)
 func (s *ExecutionService) SubmitExecution(scriptID uint, hostIDs []uint, userID uint, mode string) (string, error) {
+	log.Printf("[DEBUG] SubmitExecution called: scriptID=%d, hostIDs=%v, userID=%d, mode=%s", scriptID, hostIDs, userID, mode)
+
 	// Generate Snowflake ID (D-02)
 	id, err := s.node.NextID()
 	if err != nil {
+		log.Printf("[ERROR] SubmitExecution: failed to generate Snowflake ID: %v", err)
 		return "", fmt.Errorf("failed to generate execution ID: %w", err)
 	}
 	executionID := fmt.Sprintf("%d", id)
+	log.Printf("[DEBUG] SubmitExecution: generated executionID=%s", executionID)
 
 	// Create execution record with pending status (D-06)
 	execution := &models.Execution{
@@ -65,9 +70,13 @@ func (s *ExecutionService) SubmitExecution(scriptID uint, hostIDs []uint, userID
 		CreatedBy:   userID,
 	}
 
-	if err := s.db.Create(execution).Error; err != nil {
-		return "", fmt.Errorf("failed to create execution record: %w", err)
+	log.Printf("[DEBUG] SubmitExecution: about to create execution record: %+v", execution)
+	createResult := s.db.Create(execution)
+	if createResult.Error != nil {
+		log.Printf("[ERROR] SubmitExecution: failed to create execution record: %v", createResult.Error)
+		return "", fmt.Errorf("failed to create execution record: %w", createResult.Error)
 	}
+	log.Printf("[DEBUG] SubmitExecution: execution record created successfully, id=%d, executionID=%s", execution.ID, execution.ExecutionID)
 
 	// Create HostExecution records for each host
 	for _, hostID := range hostIDs {
@@ -77,8 +86,10 @@ func (s *ExecutionService) SubmitExecution(scriptID uint, hostIDs []uint, userID
 			Status:      models.ExecutionStatusPending,
 		}
 		if err := s.db.Create(he).Error; err != nil {
+			log.Printf("[ERROR] SubmitExecution: failed to create host execution record for hostID=%d: %v", hostID, err)
 			return "", fmt.Errorf("failed to create host execution record: %w", err)
 		}
+		log.Printf("[DEBUG] SubmitExecution: host execution record created for hostID=%d", hostID)
 	}
 
 	// Enqueue task to Redis (D-04)
@@ -92,14 +103,18 @@ func (s *ExecutionService) SubmitExecution(scriptID uint, hostIDs []uint, userID
 
 	payload, err := json.Marshal(task)
 	if err != nil {
+		log.Printf("[ERROR] SubmitExecution: failed to marshal task: %v", err)
 		return "", fmt.Errorf("failed to marshal task: %w", err)
 	}
 
-	if err := s.redis.LPush(context.Background(), executionQueueKey, payload).Err(); err != nil {
+	lpushErr := s.redis.LPush(context.Background(), executionQueueKey, payload).Err()
+	if lpushErr != nil {
 		// Rollback execution record on queue failure
+		log.Printf("[ERROR] SubmitExecution: Redis LPush failed: %v, rolling back", lpushErr)
 		s.db.Delete(execution)
-		return "", fmt.Errorf("failed to enqueue task: %w", err)
+		return "", fmt.Errorf("failed to enqueue task: %w", lpushErr)
 	}
+	log.Printf("[DEBUG] SubmitExecution: Redis LPush successful, returning executionID=%s", executionID)
 
 	return executionID, nil
 }
@@ -119,7 +134,6 @@ func (s *ExecutionService) ListExecutions(page, pageSize int) ([]models.Executio
 	var total int64
 
 	query := s.db.Model(&models.Execution{})
-
 	query.Count(&total)
 
 	offset := (page - 1) * pageSize
