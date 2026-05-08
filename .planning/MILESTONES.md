@@ -1,5 +1,25 @@
 # Milestones
 
+## v1.5 Kubernetes 菜单栏全面分页 (Shipped: 2026-05-08)
+
+**Phases completed:** 4 phases, 7 plans
+
+**Key accomplishments:**
+
+- Backend pagination infrastructure with continue token support (PaginatedResponse[T])
+- All K8s resource List APIs updated with pagination (Deployments, Services, ConfigMaps, Secrets, HPAs)
+- useK8sPaginatedList<T> generic React hook for client-side pagination state
+- All K8s list pages upgraded from "加载更多" button to Ant Design Table pagination
+- showTotal text shows "当前显示 N-M 条，还有 R 条可加载"
+
+**Features:**
+
+- 统一分页 Hook (useK8sPaginatedList)
+- 后端游标分页 (continue token)
+- 前端标准分页控件
+
+---
+
 ## v1.4 Prometheus 配置与监控看板联动 (Completed: 2026-05-06)
 
 **Phases completed:** 3 waves
