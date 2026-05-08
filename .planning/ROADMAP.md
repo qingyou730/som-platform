@@ -96,7 +96,11 @@ Plans:
 5. HPAListPage 使用 Ant Design Table 分页，显示加载进度文本
 6. 所有页面在 namespace 筛选变更时重置分页状态
 
-**Plans:** TBD
+**Plans:** 2/2 plans
+
+Plans:
+- [x] 22-01-PLAN.md — Update kubernetes.ts API client with pagination support
+- [x] 22-02-PLAN.md — Refactor 5 list pages (Deployment, Service, ConfigMap, Secret, HPA)
 
 **UI hint:** yes
 
@@ -109,7 +113,7 @@ Plans:
 | 19. Backend Pagination Infrastructure | 3/3 | Complete    | 2026-05-07 |
 | 20. Controller Updates | 1/1 | Complete    | 2026-05-07 |
 | 21. Frontend Pagination Hooks + PodListPage | 1/1 | Complete    | 2026-05-07 |
-| 22. Remaining Page Components | 0/N | Not started | - |
+| 22. Remaining Page Components | 2/2 | Not started | - |
 
 ## Coverage
 
