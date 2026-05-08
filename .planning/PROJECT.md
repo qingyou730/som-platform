@@ -12,7 +12,7 @@
 
 ## Current State
 
-**v1.5 Kubernetes 菜单栏全面分页 — Phases 19-21 COMPLETE**
+**v1.5 Kubernetes 菜单栏全面分页 — Phases 19-22 COMPLETE**
 
 为所有 K8s 列表页面添加统一的后端游标分页 + Ant Design Table 分页控件。
 
@@ -31,16 +31,24 @@
 - showTotal text: "当前显示 N-M 条，还有 R 条可加载"
 - Hook reusable for Phase 22 (Deployment/Service/ConfigMap/Secret/HPA pages)
 
+**Phase 22: Remaining Page Components — SHIPPED 2026-05-08**
+- kubernetes.ts API client: ListResponse<T> interface + all 5 methods support pagination options
+- DeploymentListPage: useK8sPaginatedList + showTotal Chinese text
+- ServiceListPage: useK8sPaginatedList + showTotal Chinese text
+- ConfigMapListPage: useK8sPaginatedList + showTotal Chinese text
+- SecretListPage: useK8sPaginatedList + showTotal Chinese text
+- HPAListPage: useK8sPaginatedList + showTotal Chinese text
+
 ## Current Milestone: v1.5 Kubernetes 菜单栏全面分页
 
 **Goal:** 为所有 K8s 列表页面添加统一的后端游标分页 + Ant Design Table 分页控件
 
 **Target features:**
-- Deployment 列表分页（后端 + 前端）
-- Service 列表分页（后端 + 前端）
-- ConfigMap 列表分页（后端 + 前端）
-- Secret 列表分页（后端 + 前端）
-- HPA 列表分页（后端 + 前端）
+- Deployment 列表分页（后端 + 前端） ✅
+- Service 列表分页（后端 + 前端） ✅
+- ConfigMap 列表分页（后端 + 前端） ✅
+- Secret 列表分页（后端 + 前端） ✅
+- HPA 列表分页（后端 + 前端） ✅
 - Pod 列表分页升级（加载更多 → 标准分页控件） ✅
 
 **Phase 15: Backend API Extension — SHIPPED 2026-04-29**
@@ -323,4 +331,4 @@ This document evolves at phase transitions and milestone boundaries.
 - 角色授权通过弹窗选择角色
 
 ---
-*Last updated: 2026-05-07 after Phase 21 (frontend pagination hooks) completed*
+*Last updated: 2026-05-08 after Phase 22 (remaining page components) completed*
