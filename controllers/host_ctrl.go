@@ -1,11 +1,13 @@
 package controllers
 
 import (
+	stderrors "errors"
 	"net/http"
 	"strconv"
 	"strings"
 
 	"som-platform/services"
+	"som-platform/pkg/errors"
 	"som-platform/pkg/response"
 
 	"github.com/gin-gonic/gin"
@@ -91,7 +93,7 @@ func (c *HostController) GetHost(ctx *gin.Context) {
 func (c *HostController) CreateHost(ctx *gin.Context) {
 	var req CreateHostRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		response.Error(ctx, http.StatusBadRequest, "Invalid request: "+err.Error())
+		response.Error(ctx, http.StatusBadRequest, "请求参数无效")
 		return
 	}
 
@@ -115,7 +117,12 @@ func (c *HostController) CreateHost(ctx *gin.Context) {
 
 	host, err := c.svc.CreateHost(req.Name, req.Hostname, port, req.Tags, req.DefaultCredID)
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "Failed to create host")
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 
@@ -154,7 +161,12 @@ func (c *HostController) UpdateHost(ctx *gin.Context) {
 	}
 
 	if err := c.svc.UpdateHost(uint(id), updates); err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "Failed to update host")
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 
@@ -170,7 +182,12 @@ func (c *HostController) DeleteHost(ctx *gin.Context) {
 	}
 
 	if err := c.svc.DeleteHost(uint(id)); err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "Failed to delete host")
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 
@@ -187,7 +204,12 @@ func (c *HostController) TestHostConnection(ctx *gin.Context) {
 
 	result, err := c.svc.TestHostConnection(uint(id))
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "Failed to test connection")
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 

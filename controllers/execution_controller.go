@@ -1,10 +1,12 @@
 package controllers
 
 import (
+	stderrors "errors"
 	"net/http"
 	"strconv"
 
 	"som-platform/models"
+	"som-platform/pkg/errors"
 	"som-platform/pkg/response"
 	"som-platform/services"
 
@@ -89,7 +91,7 @@ func (c *ExecutionController) GetExecution(ctx *gin.Context) {
 func (c *ExecutionController) SubmitExecution(ctx *gin.Context) {
 	var req SubmitExecutionRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		response.Error(ctx, http.StatusBadRequest, "Invalid request: "+err.Error())
+		response.Error(ctx, http.StatusBadRequest, "请求参数无效")
 		return
 	}
 
@@ -107,7 +109,12 @@ func (c *ExecutionController) SubmitExecution(ctx *gin.Context) {
 	// Submit execution (async)
 	executionID, err := c.execSvc.SubmitExecution(req.ScriptID, req.HostIDs, userID, req.Mode)
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "Failed to submit execution: "+err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 
@@ -130,7 +137,12 @@ func (c *ExecutionController) CancelExecution(ctx *gin.Context) {
 	}
 
 	if err := c.execSvc.CancelExecution(executionID); err != nil {
-		response.Error(ctx, http.StatusBadRequest, "Failed to cancel execution: "+err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusBadRequest, domainErr.Message)
+		} else {
+			response.Error(ctx, http.StatusBadRequest, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 

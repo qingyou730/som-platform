@@ -1,10 +1,12 @@
 package controllers
 
 import (
+	stderrors "errors"
 	"net/url"
 	"strconv"
 
 	"som-platform/models"
+	"som-platform/pkg/errors"
 	"som-platform/pkg/response"
 	"som-platform/services"
 
@@ -26,7 +28,12 @@ func NewPrometheusConfigController(svc *services.PrometheusConfigService) *Prome
 func (ctrl *PrometheusConfigController) List(c *gin.Context) {
 	configs, err := ctrl.svc.List()
 	if err != nil {
-		response.Error(c, 500, err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(c, 500, domainErr.Message)
+		} else {
+			response.Error(c, 500, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 
@@ -73,7 +80,7 @@ type CreatePrometheusConfigRequest struct {
 func (ctrl *PrometheusConfigController) Create(c *gin.Context) {
 	var req CreatePrometheusConfigRequest
 	if err := c.ShouldBind(&req); err != nil {
-		response.Error(c, 400, err.Error())
+		response.Error(c, 400, "请求参数无效")
 		return
 	}
 
@@ -97,7 +104,12 @@ func (ctrl *PrometheusConfigController) Create(c *gin.Context) {
 	}
 
 	if err := ctrl.svc.Create(config); err != nil {
-		response.Error(c, 500, err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(c, 500, domainErr.Message)
+		} else {
+			response.Error(c, 500, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 
@@ -115,7 +127,7 @@ func (ctrl *PrometheusConfigController) Update(c *gin.Context) {
 
 	var req map[string]interface{}
 	if err := c.ShouldBind(&req); err != nil {
-		response.Error(c, 400, err.Error())
+		response.Error(c, 400, "请求参数无效")
 		return
 	}
 
@@ -136,14 +148,24 @@ func (ctrl *PrometheusConfigController) Update(c *gin.Context) {
 	}
 
 	if err := ctrl.svc.Update(uint(id), req); err != nil {
-		response.Error(c, 500, err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(c, 500, domainErr.Message)
+		} else {
+			response.Error(c, 500, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 
 	// Fetch updated config
 	config, err := ctrl.svc.GetByID(uint(id))
 	if err != nil {
-		response.Error(c, 500, err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(c, 500, domainErr.Message)
+		} else {
+			response.Error(c, 500, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 
@@ -160,7 +182,12 @@ func (ctrl *PrometheusConfigController) Delete(c *gin.Context) {
 	}
 
 	if err := ctrl.svc.Delete(uint(id)); err != nil {
-		response.Error(c, 500, err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(c, 500, domainErr.Message)
+		} else {
+			response.Error(c, 500, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 

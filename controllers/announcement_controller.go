@@ -1,10 +1,12 @@
 package controllers
 
 import (
+	stderrors "errors"
 	"strconv"
 	"time"
 
 	"som-platform/models"
+	"som-platform/pkg/errors"
 	"som-platform/pkg/response"
 	"som-platform/services"
 
@@ -26,7 +28,12 @@ func (ctrl *AnnouncementController) List(c *gin.Context) {
 	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
 	announcements, total, err := ctrl.svc.List(page, pageSize)
 	if err != nil {
-		response.Error(c, 500, err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(c, 500, domainErr.Message)
+		} else {
+			response.Error(c, 500, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 	response.Success(c, gin.H{"list": announcements, "total": total, "page": page, "pageSize": pageSize})
@@ -54,7 +61,7 @@ func (ctrl *AnnouncementController) Create(c *gin.Context) {
 		ExpiredAt string `json:"expiredAt"` // RFC3339 format, optional, UTC
 	}
 	if err := c.ShouldBind(&req); err != nil {
-		response.Error(c, 400, err.Error())
+		response.Error(c, 400, "请求参数无效")
 		return
 	}
 
@@ -83,7 +90,12 @@ func (ctrl *AnnouncementController) Create(c *gin.Context) {
 	}
 
 	if err := ctrl.svc.Create(announcement); err != nil {
-		response.Error(c, 500, err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(c, 500, domainErr.Message)
+		} else {
+			response.Error(c, 500, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 	response.Success(c, nil)
@@ -94,7 +106,7 @@ func (ctrl *AnnouncementController) Update(c *gin.Context) {
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	var req map[string]interface{}
 	if err := c.ShouldBind(&req); err != nil {
-		response.Error(c, 400, err.Error())
+		response.Error(c, 400, "请求参数无效")
 		return
 	}
 
@@ -111,7 +123,12 @@ func (ctrl *AnnouncementController) Update(c *gin.Context) {
 	}
 
 	if err := ctrl.svc.Update(uint(id), req); err != nil {
-		response.Error(c, 500, err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(c, 500, domainErr.Message)
+		} else {
+			response.Error(c, 500, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 	response.Success(c, nil)
@@ -121,7 +138,12 @@ func (ctrl *AnnouncementController) Update(c *gin.Context) {
 func (ctrl *AnnouncementController) Delete(c *gin.Context) {
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err := ctrl.svc.Delete(uint(id)); err != nil {
-		response.Error(c, 500, err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(c, 500, domainErr.Message)
+		} else {
+			response.Error(c, 500, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 	response.Success(c, nil)
@@ -133,7 +155,12 @@ func (ctrl *AnnouncementController) GetActive(c *gin.Context) {
 	userID := c.MustGet("userId").(uint)
 	announcements, err := ctrl.svc.GetActiveForUser(userID)
 	if err != nil {
-		response.Error(c, 500, err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(c, 500, domainErr.Message)
+		} else {
+			response.Error(c, 500, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 	response.Success(c, announcements)
@@ -146,7 +173,12 @@ func (ctrl *AnnouncementController) MarkAsRead(c *gin.Context) {
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	userID := c.MustGet("userId").(uint)
 	if err := ctrl.svc.MarkAsRead(userID, uint(id)); err != nil {
-		response.Error(c, 500, err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(c, 500, domainErr.Message)
+		} else {
+			response.Error(c, 500, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 	response.Success(c, nil)

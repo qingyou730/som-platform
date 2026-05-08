@@ -1,11 +1,13 @@
 package controllers
 
 import (
+	stderrors "errors"
 	"net/http"
 	"strconv"
 
 	"som-platform/models"
 	"som-platform/services"
+	"som-platform/pkg/errors"
 	"som-platform/pkg/response"
 
 	"github.com/gin-gonic/gin"
@@ -91,7 +93,7 @@ func (c *ScriptController) GetScript(ctx *gin.Context) {
 func (c *ScriptController) CreateScript(ctx *gin.Context) {
 	var req CreateScriptRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		response.Error(ctx, http.StatusBadRequest, "Invalid request: "+err.Error())
+		response.Error(ctx, http.StatusBadRequest, "请求参数无效")
 		return
 	}
 
@@ -103,7 +105,7 @@ func (c *ScriptController) CreateScript(ctx *gin.Context) {
 
 	script, err := c.svc.CreateScript(req.Name, req.Description, req.Interpreter, req.Content)
 	if err != nil {
-		// Check for size limit error
+		// Check for size limit error (application-level string comparison, not exposing raw error)
 		if err.Error() == "script size exceeds 64KB limit" {
 			response.Error(ctx, http.StatusRequestEntityTooLarge, "Script size exceeds 64KB limit")
 			return
@@ -112,7 +114,12 @@ func (c *ScriptController) CreateScript(ctx *gin.Context) {
 			response.Error(ctx, http.StatusBadRequest, err.Error())
 			return
 		}
-		response.Error(ctx, http.StatusInternalServerError, "Failed to create script")
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 
@@ -154,7 +161,12 @@ func (c *ScriptController) UpdateScript(ctx *gin.Context) {
 			response.Error(ctx, http.StatusRequestEntityTooLarge, err.Error())
 			return
 		}
-		response.Error(ctx, http.StatusInternalServerError, "Failed to update script")
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 
@@ -170,7 +182,12 @@ func (c *ScriptController) DeleteScript(ctx *gin.Context) {
 	}
 
 	if err := c.svc.DeleteScript(uint(id)); err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "Failed to delete script")
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 

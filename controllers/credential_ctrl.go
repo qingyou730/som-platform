@@ -1,12 +1,14 @@
 package controllers
 
 import (
+	stderrors "errors"
 	"net/http"
 	"strconv"
 	"strings"
 
 	"som-platform/models"
 	"som-platform/services"
+	"som-platform/pkg/errors"
 	"som-platform/pkg/response"
 
 	"github.com/gin-gonic/gin"
@@ -83,7 +85,7 @@ func (c *CredentialController) GetCredential(ctx *gin.Context) {
 func (c *CredentialController) CreateCredential(ctx *gin.Context) {
 	var req CreateCredentialRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		response.Error(ctx, http.StatusBadRequest, "Invalid request: "+err.Error())
+		response.Error(ctx, http.StatusBadRequest, "请求参数无效")
 		return
 	}
 
@@ -123,7 +125,12 @@ func (c *CredentialController) CreateCredential(ctx *gin.Context) {
 	}
 
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "Failed to create credential: "+err.Error())
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 
@@ -146,7 +153,7 @@ func (c *CredentialController) UpdateCredential(ctx *gin.Context) {
 	}
 
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		response.Error(ctx, http.StatusBadRequest, "Invalid request")
+		response.Error(ctx, http.StatusBadRequest, "请求参数无效")
 		return
 	}
 
@@ -163,13 +170,23 @@ func (c *CredentialController) UpdateCredential(ctx *gin.Context) {
 			updates["username"] = req.Username
 		}
 		if err := c.svc.UpdateCredentialFields(uint(id), updates); err != nil {
-			response.Error(ctx, http.StatusInternalServerError, "Failed to update credential")
+			var domainErr *errors.DomainError
+			if stderrors.As(err, &domainErr) {
+				response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+			} else {
+				response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+			}
 			return
 		}
 	} else if req.Username != "" {
 		updates := map[string]interface{}{"username": req.Username}
 		if err := c.svc.UpdateCredentialFields(uint(id), updates); err != nil {
-			response.Error(ctx, http.StatusInternalServerError, "Failed to update credential")
+			var domainErr *errors.DomainError
+			if stderrors.As(err, &domainErr) {
+				response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+			} else {
+				response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+			}
 			return
 		}
 	}
@@ -179,14 +196,24 @@ func (c *CredentialController) UpdateCredential(ctx *gin.Context) {
 	case models.CredentialTypePassword:
 		if req.Password != "" {
 			if err := c.svc.UpdateCredentialPassword(uint(id), req.Password); err != nil {
-				response.Error(ctx, http.StatusInternalServerError, "Failed to update password")
+				var domainErr *errors.DomainError
+				if stderrors.As(err, &domainErr) {
+					response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+				} else {
+					response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+				}
 				return
 			}
 		}
 	case models.CredentialTypePrivateKey:
 		if req.PrivateKey != "" {
 			if err := c.svc.UpdateCredentialPrivateKey(uint(id), req.PrivateKey); err != nil {
-				response.Error(ctx, http.StatusInternalServerError, "Failed to update private key")
+				var domainErr *errors.DomainError
+				if stderrors.As(err, &domainErr) {
+					response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+				} else {
+					response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+				}
 				return
 			}
 		}
@@ -204,7 +231,12 @@ func (c *CredentialController) DeleteCredential(ctx *gin.Context) {
 	}
 
 	if err := c.svc.DeleteCredential(uint(id)); err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "Failed to delete credential")
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+		}
 		return
 	}
 
