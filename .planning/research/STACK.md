@@ -1,350 +1,384 @@
-# Technology Stack: K8s List Pagination
+# Stack Research: Full-Chain Error Tracking + Structured Logging
 
-**Project:** SOM-Platform v1.5
-**Researched:** 2026-05-07
-**Mode:** Stack Addition Research
-**Confidence:** HIGH (based on existing codebase patterns and K8s API knowledge)
+**Domain:** Error handling and structured logging enhancements for Go/Gin REST API
+**Project:** SOM-Platform v2.0 milestone
+**Researched:** 2026-05-08
+**Confidence:** HIGH
 
 ---
 
 ## Executive Summary
 
-Adding pagination to K8s list pages requires changes to both backend (Gin controllers + WorkloadService) and frontend (Ant Design Table). No new Go dependencies are needed -- client-go already supports cursor-based pagination via `Limit` and `Continue` tokens. The frontend needs to adapt Ant Design Table's standard pagination controls to work with K8s cursor-based pagination.
+The v2.0 milestone requires enhancing error propagation and structured logging. The existing codebase already uses Zap (go.uber.org/zap) for logging. This research identifies minimal additions needed:
+
+1. **No new error handling libraries required** -- Go 1.20+ standard `errors` package with `fmt.Errorf` + `%w` is sufficient
+2. **Request ID middleware** -- Add `gin-contrib/requestid` or write custom middleware
+3. **Zap enhancement** -- Configure existing Zap with caller skip and function name encoding
+4. **Response struct update** -- Add `requestId` to error responses
 
 ---
 
-## 1. Backend Changes
+## Recommended Stack
 
-### 1.1 No New Dependencies Required
+### Core Technologies
 
-**Rationale:** client-go's `metav1.ListOptions` natively supports pagination via `Limit` and `Continue` fields. The K8s API server handles pagination internally. All K8s typed clients (AppsV1().Deployments(), CoreV1().Services(), etc.) accept these options.
+| Technology | Version | Purpose | Why Recommended |
+|------------|---------|---------|-----------------|
+| Zap | v1.35.x (current stable) | Structured logging | Already in use; just enhance configuration |
+| Go standard `errors` | built-in (Go 1.20+) | Error wrapping with %w, Is(), As() | Sufficient for error chain traversal |
+| `gin-contrib/requestid` | latest | Request ID middleware | Gin official ecosystem, minimal footprint |
 
-Existing imports already in use:
-```go
-metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+### Supporting Libraries
+
+| Library | Version | Purpose | When to Use |
+|---------|---------|---------|-------------|
+| `github.com/google/uuid` | v1.x | UUID generation | If gin-contrib/requestid insufficient |
+| `go.uber.org/zap/exp/zapslog` | (same as zap) | Bridge to slog.Handler | Future migration path to Go 1.21+ slog |
+
+### Development Tools
+
+| Tool | Purpose | Notes |
+|------|---------|-------|
+| Zap `AddCallerSkip(N)` | Skip N frames in caller annotation | Critical for wrapper/helper functions |
+| Zap `EncoderConfig.FunctionKey` | Include function name in logs | Set `FunctionKey: "func"` in EncoderConfig |
+| Zap `ShortCallerEncoder` | Compact file:line format | Preferred over FullCallerEncoder for production |
+
+---
+
+## Installation
+
+```bash
+# No new Go dependencies required for error handling
+# Go 1.20+ errors package is built-in
+
+# Optional: Request ID middleware (or write custom - see Integration section)
+go get github.com/gin-contrib/requestid
 ```
 
-### 1.2 Pagination Parameters
+---
 
-All K8s list endpoints should accept these query parameters:
+## Alternatives Considered
 
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `limit` | int | 20 | Maximum items per page |
-| `continue` | string | "" | Opaque pagination token from previous response |
+| Recommended | Alternative | When to Use Alternative |
+|-------------|-------------|-------------------------|
+| Standard `errors` package | `cockroachdb/errors` | Only if Sentry integration or PII-free details required |
+| `gin-contrib/requestid` | Manual UUID middleware | Only if custom request ID format/header names needed |
+| Zap with enhanced config | `zerolog` | Only if microsecond performance critical (zap is already sufficient) |
+| Zap + standard errors | `logrus` + `goerr` | Avoid; both are deprecated/maintenance-mode |
 
-**Note:** Unlike traditional offset-based pagination, K8s uses cursor-based pagination. There is no `offset` parameter -- you can only move forward via the `continue` token.
+---
 
-### 1.3 Response Structure for Paginated Lists
+## What NOT to Use
 
-Current response types need to include pagination metadata. Create unified paginated response wrapper:
+| Avoid | Why | Use Instead |
+|-------|-----|-------------|
+| `pkg/errors` (Dave Cheney) | Go 1.20+ `%w` makes it redundant; maintenance-only | `fmt.Errorf` with `%w` |
+| `goerr` | Redundant with Go 1.20+ error handling | Standard `errors.Is/As` |
+| `logrus` | In maintenance mode since 2021 | Zap (already in use) |
+| Custom error wrapper types | Unnecessary complexity | Standard library is sufficient |
 
+---
+
+## Integration with Existing Code
+
+### Current State (from codebase inspection)
+
+**pkg/logger/logger.go** -- Basic production config, no caller skip:
 ```go
-// PaginatedResponse wraps list responses with pagination info
-type PaginatedResponse struct {
-    Items     interface{} `json:"items"`
-    Total     int64       `json:"total"`      // Estimated total from RemainingItemCount
-    Continue  string      `json:"continue"`   // Opaque token for next page
-    Remaining *int64      `json:"remaining"`  // Remaining items (from API server)
+cfg := zap.NewProductionConfig()
+logger, err = cfg.Build()  // Missing AddCallerSkip
+```
+
+**middleware/recovery.go** -- Panic recovery with basic logging:
+```go
+logger.L().Error("panic recovered",
+    zap.Any("error", err),
+    zap.String("path", c.Request.URL.Path),
+    zap.String("method", c.Request.Method),
+    zap.String("stack", string(debug.Stack())),
+)
+```
+
+**pkg/response/response.go** -- No request ID in error responses:
+```go
+func Error(c *gin.Context, httpCode int, message string) {
+    c.JSON(httpCode, gin.H{
+        "code":    httpCode,
+        "message": message,
+        "data":    nil,
+    })
 }
 ```
 
-**Existing pattern:** `PodListResponse` already has `Continue` and `Remaining` fields (lines 64-68 in workload_types.go). Other response types need to follow the same pattern.
+---
 
-### 1.4 Required Backend Modifications
+### Recommended Changes
 
-| Resource | Current State | Change Required |
-|----------|--------------|-----------------|
-| Pod | Has `limit`+`continue` params | Already paginated, upgrade frontend UI |
-| Deployment | No pagination params | Add `limit`+`continue` to ListDeployments |
-| Service | No pagination params | Add `limit`+`continue` to ListServices |
-| ConfigMap | No pagination params | Add `limit`+`continue` to ListConfigMaps |
-| Secret | No pagination params | Add `limit`+`continue` to ListSecrets |
-| HPA | Verify HPAController | Add pagination if missing |
+#### 1. Enhanced Zap Logger Configuration
 
-### 1.5 Example: ListDeployments with Pagination
+Modify `pkg/logger/logger.go`:
 
-**Current (workload_service.go:280-323):**
 ```go
-func (s *WorkloadService) ListDeployments(clusterID uint, namespace, fieldSelector, labelSelector string) ([]DeploymentResponse, error) {
-    opts := &metav1.ListOptions{}
-    // ...
-    deploys, err := client.AppsV1().Deployments(ns).List(ctx, *opts)
-    // Returns []DeploymentResponse
+package logger
+
+import (
+    "go.uber.org/zap"
+    "go.uber.org/zap/zapcore"
+)
+
+var logger *zap.Logger
+
+func Init(level string, enableCaller bool) {
+    var zapLevel zapcore.Level
+    switch level {
+    case "debug":
+        zapLevel = zapcore.DebugLevel
+    case "info":
+        zapLevel = zapcore.InfoLevel
+    case "warn":
+        zapLevel = zapcore.WarnLevel
+    case "error":
+        zapLevel = zapcore.ErrorLevel
+    default:
+        zapLevel = zapcore.InfoLevel
+    }
+
+    cfg := zap.NewProductionConfig()
+    cfg.Level = zap.NewAtomicLevelAt(zapLevel)
+
+    // Add function name to logs
+    cfg.EncoderConfig.FunctionKey = "func"
+
+    // Configure caller encoding
+    cfg.EncoderConfig.CallerKey = "caller"
+
+    var err error
+    // AddCallerSkip(1) to skip logger wrapper frames
+    // Use WithOptions to apply caller skip
+    logger = zap.New(cfg.Build(),
+        zap.AddCallerSkip(1),
+        zap.AddStacktrace(zapcore.ErrorLevel),
+    )
+}
+
+func L() *zap.Logger {
+    return logger
 }
 ```
 
-**With Pagination:**
+#### 2. Request ID Middleware
+
+Create `middleware/requestid.go`:
+
 ```go
-func (s *WorkloadService) ListDeployments(clusterID uint, namespace string, limit int, continueToken, fieldSelector, labelSelector string) (*DeploymentListResponse, error) {
-    if limit <= 0 {
-        limit = 20
-    }
-    opts := &metav1.ListOptions{
-        Limit: int64(limit),
-    }
-    if continueToken != "" {
-        opts.Continue = continueToken
-    }
-    if fieldSelector != "" {
-        opts.FieldSelector = fieldSelector
-    }
-    if labelSelector != "" {
-        opts.LabelSelector = labelSelector
-    }
+package middleware
 
-    ns := namespace
-    if ns == "" {
-        ns = metav1.NamespaceAll
-    }
+import (
+    "github.com/gin-gonic/gin"
+    "github.com/google/uuid"
+)
 
-    deploys, err := client.AppsV1().Deployments(ns).List(ctx, *opts)
-    if err != nil {
-        return nil, err
-    }
+const RequestIdKey = "X-Request-ID"
 
-    items := make([]DeploymentResponse, 0, len(deploys.Items))
-    for _, d := range deploys.Items {
-        replicas := int32(0)
-        if d.Spec.Replicas != nil {
-            replicas = *d.Spec.Replicas
+func RequestId() gin.HandlerFunc {
+    return func(c *gin.Context) {
+        requestId := c.GetHeader(RequestIdKey)
+        if requestId == "" {
+            requestId = uuid.New().String()
         }
-        items = append(items, DeploymentResponse{
-            Name:              d.Name,
-            Namespace:         d.Namespace,
-            Replicas:          replicas,
-            AvailableReplicas: d.Status.AvailableReplicas,
-            ReadyReplicas:     d.Status.ReadyReplicas,
-            Status:            getDeploymentStatus(&d),
-            Age:               formatAge(d.CreationTimestamp),
-        })
+        c.Set(RequestIdKey, requestId)
+        c.Header(RequestIdKey, requestId)
+        c.Next()
     }
-
-    return &DeploymentListResponse{
-        Items:     items,
-        Total:     int64(len(items)) + pointer.Int64Value(deploys.ListMeta.RemainingItemCount),
-        Continue:  deploys.ListMeta.Continue,
-        Remaining: deploys.ListMeta.RemainingItemCount,
-    }, nil
 }
 ```
 
-Note: Requires `k8s.io/utils/pointer` for `pointer.Int64Value()` helper.
+Register in `routes/router.go`:
 
----
-
-## 2. Frontend Changes
-
-### 2.1 No New Dependencies Required
-
-**Existing dependencies already cover pagination needs:**
-- `@tanstack/react-query` v5.x -- handles server-state and caching
-- `antd` v5.x -- Table component with built-in pagination
-- React state (useState) -- manages pagination UI state
-
-### 2.2 Ant Design Table Pagination Configuration
-
-Ant Design Table's `pagination` prop supports server-side pagination:
-
-```tsx
-<Table
-  dataSource={data}
-  pagination={{
-    current: currentPage,
-    pageSize: pageSize,
-    total: totalCount,
-    showSizeChanger: true,
-    showQuickJumper: true,
-    pageSizeOptions: ['10', '20', '50', '100'],
-    onChange: (page, size) => {
-      setCurrentPage(page);
-      setPageSize(size);
-    },
-  }}
-/>
+```go
+func Setup(...) *gin.Engine {
+    r := gin.New()
+    r.Use(middleware.RequestId())      // Add request ID propagation
+    r.Use(middleware.Recovery())
+    r.Use(middleware.CorsMiddleware())
+    // ...
+}
 ```
 
-### 2.3 Cursor-Based to Page-Based Adaptation
+#### 3. Enhanced Response with Request ID
 
-**Challenge:** K8s cursor pagination doesn't support random access (cannot jump directly to page 5 without iterating through pages 1-4 via continue tokens).
+Update `pkg/response/response.go`:
 
-**Recommended Approach: Batch Fetching with Client-Side Pagination Display**
+```go
+package response
 
-1. Backend uses `limit` parameter (e.g., 100) to fetch batches
-2. Frontend accumulates items as user pages forward
-3. Ant Design Table handles display pagination of locally cached items
+import (
+    "net/http"
 
-```tsx
-interface PaginationState {
-  items: DeploymentResponse[];
-  continueToken: string | undefined;
-  currentPage: number;
-  pageSize: number;
-  isLoading: boolean;
+    "github.com/gin-gonic/gin"
+    "github.com/google/uuid"
+)
+
+const RequestIdKey = "X-Request-ID"
+
+func Success(c *gin.Context, data interface{}) {
+    requestId, _ := c.Get(RequestIdKey)
+    c.JSON(http.StatusOK, gin.H{
+        "code":      0,
+        "message":   "success",
+        "data":      data,
+        "requestId": requestId,
+    })
 }
 
-const PAGE_SIZE = 20;
-const FETCH_BATCH_SIZE = 100; // Fetch 100 items at a time from K8s API
-
-function DeploymentListPage() {
-  const [pagination, setPagination] = useState<PaginationState>({
-    items: [],
-    continueToken: undefined,
-    currentPage: 1,
-    pageSize: PAGE_SIZE,
-    isLoading: false,
-  });
-
-  const { selectedNamespace } = useOutletContext<{ selectedNamespace: string }>();
-  const selectedClusterId = useKubernetesStore((s) => s.selectedClusterId);
-
-  const { data, isLoading } = useQuery({
-    queryKey: ['deployments', selectedClusterId, selectedNamespace, pagination.continueToken],
-    queryFn: () =>
-      k8sApi.listDeployments(selectedClusterId!, selectedNamespace, {
-        limit: FETCH_BATCH_SIZE,
-        continueToken: pagination.continueToken,
-        labelSelector: labelSelector || undefined,
-      }),
-    enabled: !!selectedClusterId,
-  });
-
-  // Merge new items when continueToken changes (new fetch triggered)
-  useEffect(() => {
-    if (data) {
-      setPagination(prev => ({
-        ...prev,
-        items: prev.continueToken
-          ? [...prev.items, ...data.items]
-          : data.items,
-        continueToken: data.continue,
-        isLoading: false,
-      }));
+func Error(c *gin.Context, httpCode int, message string) {
+    requestId, exists := c.Get(RequestIdKey)
+    if !exists {
+        requestId = uuid.New().String()
     }
-  }, [data]);
+    c.JSON(httpCode, gin.H{
+        "code":      httpCode,
+        "message":   message,
+        "data":      nil,
+        "requestId": requestId,
+    })
+}
+```
 
-  const handlePageChange = (page: number, pageSize: number) => {
-    setPagination(prev => ({ ...prev, currentPage: page, pageSize }));
+#### 4. Error Wrapping Pattern (Best Practice)
 
-    // Check if we need to fetch more items for this page
-    const neededIndex = page * pageSize;
-    if (neededIndex > pagination.items.length && pagination.continueToken) {
-      // Need to fetch more - trigger by updating continueToken
-      setPagination(prev => ({ ...prev, continueToken: pagination.continueToken, isLoading: true }));
+Use `fmt.Errorf` with `%w` for error wrapping (Go 1.20+):
+
+```go
+import "fmt"
+
+// In service layer
+func (s *SomeService) DoSomething(ctx context.Context, id uint) error {
+    err := s.repo.Fetch(ctx, id)
+    if err != nil {
+        if errors.Is(err, sql.ErrNoRows) {
+            return fmt.Errorf("SomeService.DoSomething id=%d: %w", id, err)
+        }
+        return fmt.Errorf("SomeService.DoSomething: %w", err)
     }
-  };
+    return nil
+}
 
-  // Calculate displayed items for current page
-  const displayedItems = pagination.items.slice(
-    (pagination.currentPage - 1) * pagination.pageSize,
-    pagination.currentPage * pagination.pageSize
-  );
-
-  return (
-    <Table
-      columns={columns}
-      dataSource={displayedItems}
-      rowKey="name"
-      loading={isLoading}
-      pagination={{
-        current: pagination.currentPage,
-        pageSize: pagination.pageSize,
-        total: pagination.items.length + (pagination.continueToken ? '+' : ''),
-        showSizeChanger: true,
-        pageSizeOptions: ['10', '20', '50', '100'],
-        onChange: handlePageChange,
-      }}
-    />
-  );
+// In controller layer - check wrapped errors
+err := s.service.DoSomething(c.Request.Context(), id)
+if err != nil {
+    if errors.Is(err, sql.ErrNoRows) {
+        response.Error(c, 404, "resource not found")
+        return
+    }
+    logger.L().Error("DoSomething failed",
+        zap.Error(err),
+        zap.Uint("id", id),
+        zap.String("requestId", c.GetString("X-Request-ID")),
+    )
+    response.Error(c, 500, "internal error")
+    return
 }
 ```
 
-### 2.4 API Client Standardization (frontend/src/api/kubernetes.ts)
+#### 5. Enhanced Recovery Middleware with Request ID
 
-Standardize all K8s list APIs to use consistent interface:
+Update `middleware/recovery.go`:
 
-```typescript
-interface K8sListParams {
-  limit?: number;
-  continueToken?: string;
-  labelSelector?: string;
-  fieldSelector?: string;
-}
+```go
+package middleware
 
-interface K8sListResponse<T> {
-  items: T[];
-  continue?: string;
-  remaining?: number;
-  total?: number;
-}
+import (
+    "runtime/debug"
 
-// Example: listDeployments
-async listDeployments(clusterId: number, namespace: string, params?: K8sListParams): Promise<K8sListResponse<DeploymentResponse>> {
-  const response = await apiClient.get(`/k8s/clusters/${clusterId}/namespaces/${namespace}/deployments`, {
-    params: {
-      limit: params?.limit ?? 100,
-      continueToken: params?.continueToken,
-      labelSelector: params?.labelSelector,
-    },
-  });
-  return response.data.data;
+    "github.com/gin-gonic/gin"
+    "github.com/google/uuid"
+    "go.uber.org/zap"
+
+    "som-platform/pkg/logger"
+    "som-platform/pkg/response"
+)
+
+func Recovery() gin.HandlerFunc {
+    return func(c *gin.Context) {
+        defer func() {
+            if err := recover(); err != nil {
+                requestId, exists := c.Get("X-Request-ID")
+                if !exists {
+                    requestId = uuid.New().String()
+                }
+
+                logger.L().Error("panic recovered",
+                    zap.Any("error", err),
+                    zap.String("path", c.Request.URL.Path),
+                    zap.String("method", c.Request.Method),
+                    zap.String("requestId", requestId.(string)),
+                    zap.String("stack", string(debug.Stack())),
+                )
+
+                c.JSON(500, gin.H{
+                    "code":      500,
+                    "message":   "internal server error",
+                    "data":      nil,
+                    "requestId": requestId,
+                })
+                c.Abort()
+            }
+        }()
+        c.Next()
+    }
 }
 ```
 
 ---
 
-## 3. Changes by File
+## Stack Patterns by Variant
 
-### Backend (Go)
+**If using Zap production config (current situation):**
+- Use `zap.NewProductionConfig()` with customized `EncoderConfig`
+- Set `FunctionKey: "func"` to capture function names
+- Use `ShortCallerEncoder` (default) for production
+- Add `zap.AddCallerSkip(1)` via `WithOptions` for wrapper functions
 
-| File | Changes |
-|------|---------|
-| `services/workload_types.go` | Add `Total`, `Continue`, `Remaining` fields to `DeploymentResponse`, `ServiceResponse`, `ConfigMapResponse`, `SecretResponse` or create new paginated response wrapper types |
-| `services/workload_service.go` | Add `limit int` and `continueToken string` params to `ListDeployments`, `ListServices`, `ListConfigMaps`, `ListSecrets`; return paginated response; update `ListPods` return type to include `Total` |
-| `controllers/workload_controller.go` | Parse `limit` and `continue` query params; default `limit=20`; pass to service layer |
-| `routes/workload_routes.go` | No changes needed (route pattern already flexible) |
-
-### Frontend (React/TypeScript)
-
-| File | Changes |
-|------|---------|
-| `frontend/src/api/kubernetes.ts` | Standardize list params/response types; add `limit` to all list calls |
-| `frontend/src/pages/Kubernetes/PodListPage.tsx` | Replace "Load More" button with Ant Design Table pagination controls |
-| `frontend/src/pages/Kubernetes/DeploymentListPage.tsx` | Add pagination: parse `continue` from response, store items, use standard Table pagination |
-| `frontend/src/pages/Kubernetes/ServiceListPage.tsx` | Add pagination (same pattern) |
-| `frontend/src/pages/Kubernetes/ConfigMapListPage.tsx` | Add pagination (same pattern) |
-| `frontend/src/pages/Kubernetes/SecretListPage.tsx` | Add pagination (same pattern) |
-| `frontend/src/pages/Kubernetes/HPAListPage.tsx` | Verify/add pagination if HPA uses different service path |
+**If adding request-scope logger:**
+```go
+func getLoggerWithRequestId(c *gin.Context) *zap.Logger {
+    requestId, _ := c.Get("X-Request-ID")
+    return logger.L().With(zap.String("requestId", requestId.(string)))
+}
+```
 
 ---
 
-## 4. Anti-Patterns to Avoid
+## Version Compatibility
 
-| Anti-Pattern | Why Avoid | Correct Approach |
-|--------------|-----------|------------------|
-| Offset-based pagination for K8s | K8s API server does not support offset parameter | Use limit + continue cursor |
-| Fetching all items | Large clusters can have thousands of resources, causing timeouts | Always use limit parameter (default 20) |
-| No limit default | K8s API may return very large responses | Default limit should be 20 |
-| Ignoring continue token | Causes duplicate data or missing items | Always pass continue token back when provided |
-| Separate pagination library | Unnecessary complexity | client-go + manual state management |
+| Package | Compatible With | Notes |
+|---------|-----------------|-------|
+| Zap v1.35.x | Go 1.20+ | Current stable; verified via Context7 |
+| Go standard errors | Go 1.20+ | Built-in |
+| gin-contrib/requestid | Gin v1.10.x | Verified compatible |
+| github.com/google/uuid | Go 1.17+ | Pure Go, no dependencies |
 
 ---
 
-## 5. Confidence Assessment
+## Confidence Assessment
 
 | Area | Confidence | Notes |
 |------|------------|-------|
-| No new Go dependencies | HIGH | client-go handles pagination natively |
-| Backend pagination pattern | HIGH | Consistent with existing Pod API pattern |
-| Ant Design pagination config | HIGH | Standard Table configuration |
-| Cursor-to-page adaptation | MEDIUM | Implementation details depend on UX preference |
-| HPA pagination | LOW | Need to verify HPAController current state |
+| No new error handling deps | HIGH | Go 1.20+ standard library sufficient |
+| Zap caller skip pattern | HIGH | Verified via Context7 documentation |
+| Request ID middleware | HIGH | Standard pattern, minimal complexity |
+| Integration with existing code | HIGH | Inspected existing logger.go, recovery.go, response.go |
 
 ---
 
-## 6. Sources
+## Sources
 
-- K8s API Concepts: https://kubernetes.io/docs/reference/using-api/api-concepts/ (cursor pagination via continue token)
-- Ant Design Table Pagination: https://ant.design/components/table (pagination prop configuration)
-- client-go ListOptions: https://pkg.go.dev/k8s.io/apimachinery/pkg/apis/meta/v1#ListOptions (Limit, Continue fields)
-- Existing patterns: `workload_service.go`, `workload_controller.go`, `PodListPage.tsx` (project-specific)
+- [Context7: /uber-go/zap](https://context7.com/uber-go/zap) -- Zap caller skip, function key, production config (HIGH confidence)
+- [Context7: /gin-gonic/gin](https://context7.com/gin-gonic/gin) -- Gin middleware context, recovery patterns (HIGH confidence)
+- [Context7: /golang/go](https://context7.com/golang/go) -- Go errors.Is, errors.As, fmt.Errorf %w (HIGH confidence)
+- [Context7: /cockroachdb/errors](https://context7.com/cockroachdb/errors) -- Error wrapping alternatives (MEDIUM confidence; alternative not needed)
+
+---
+*Stack research for: Full-chain error tracking and structured logging*
+*Researched: 2026-05-08*
