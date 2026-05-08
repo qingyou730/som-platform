@@ -84,17 +84,18 @@ type ExecutionResponse struct {
 
 // WithHostNames populates HostNames by looking up host IDs from the database
 func (e *ExecutionResponse) WithHostNames(db *gorm.DB) error {
-	log.Printf("[DEBUG] WithHostNames: executionID=%s, Hosts=%v", e.ExecutionID, e.Hosts)
+	log.Printf("[DEBUG] WithHostNames: executionID=%s, Hosts=%v (type=%T)", e.ExecutionID, e.Hosts, e.Hosts)
 	if len(e.Hosts) == 0 {
 		e.HostNames = []string{}
 		return nil
 	}
+	log.Printf("[DEBUG] WithHostNames: querying hosts with IDs: %v", e.Hosts)
 	var hosts []Host
 	if err := db.Where("id IN ?", e.Hosts).Find(&hosts).Error; err != nil {
 		log.Printf("[ERROR] WithHostNames: query failed: %v", err)
 		return err
 	}
-	log.Printf("[DEBUG] WithHostNames: found hosts=%v", hosts)
+	log.Printf("[DEBUG] WithHostNames: found %d hosts: %+v", len(hosts), hosts)
 	// Preserve order matching Hosts array
 	nameMap := make(map[uint]string)
 	for _, h := range hosts {
@@ -105,6 +106,7 @@ func (e *ExecutionResponse) WithHostNames(db *gorm.DB) error {
 		if name, ok := nameMap[hid]; ok {
 			e.HostNames[i] = name
 		} else {
+			log.Printf("[WARN] WithHostNames: host ID %d not found in nameMap", hid)
 			e.HostNames[i] = ""
 		}
 	}
