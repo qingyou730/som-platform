@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Table, Input, Tag } from 'antd';
 import type { TableColumnsType } from 'antd';
-import { useQuery } from '@tanstack/react-query';
 import { Link, useOutletContext } from 'react-router-dom';
 import { useKubernetesStore } from '../../stores/kubernetesStore';
 import { k8sApi, type DeploymentResponse } from '../../api/kubernetes';
+import { useK8sPaginatedList } from '../../hooks/useK8sPaginatedList';
+
+const PAGE_SIZE = 20;
 
 const DEPLOYMENT_STATUS_COLORS: Record<string, string> = {
   Available: 'green',
@@ -26,12 +28,19 @@ export default function DeploymentListPage() {
   const [labelSelector, setLabelSelector] = useState('');
 
   const {
-    data,
+    items,
     isLoading,
-  } = useQuery({
+    isFetching,
+    loadMore,
+    hasMore,
+    remaining,
+    total,
+  } = useK8sPaginatedList<DeploymentResponse>({
     queryKey: ['deployments', selectedClusterId, selectedNamespace, labelSelector],
-    queryFn: () =>
+    queryFn: (continueToken) =>
       k8sApi.listDeployments(selectedClusterId!, selectedNamespace, {
+        limit: PAGE_SIZE,
+        continueToken,
         labelSelector: labelSelector || undefined,
       }),
     enabled: !!selectedClusterId,
@@ -88,8 +97,6 @@ export default function DeploymentListPage() {
     },
   ];
 
-  const deployments = data || [];
-
   return (
     <div className="p-6">
       <h1 className="text-2xl font-semibold mb-6">Deployments</h1>
@@ -109,14 +116,19 @@ export default function DeploymentListPage() {
       {/* Table */}
       <Table
         columns={columns}
-        dataSource={deployments}
+        dataSource={items}
         rowKey="name"
-        loading={isLoading}
-        pagination={false}
+        loading={isLoading || isFetching}
+        pagination={{
+          total,
+          pageSize: PAGE_SIZE,
+          showTotal: (total, range) => `当前显示 ${range[0]}-${range[1]} 条，还有 ${remaining} 条可加载`,
+          onChange: loadMore,
+        }}
       />
 
       {/* Empty state */}
-      {deployments.length === 0 && !isLoading && (
+      {items.length === 0 && !isLoading && (
         <div className="text-center text-gray-500 mt-8">
           <p className="text-lg font-medium">暂无 Deployments</p>
           <p className="text-sm">当前 Namespace 下暂无 Deployments</p>
