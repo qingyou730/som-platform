@@ -38,11 +38,12 @@ Last activity: 2026-05-08
 - v1.4: 4 phases (15-18), 8 plans — SHIPPED 2026-05-07
 - v1.5: 4 phases (19-22), 7 plans — SHIPPED 2026-05-08
 
-## Next Steps
+### Quick Tasks Completed
 
-v1.5 completed and archived.
-Next: `/gsd-new-milestone` to start v1.6
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 260508-lt4 | 执行历史列表增加目标主机名称列 | 2026-05-08 | [575f87b](./quick/260508-lt4-execution-history-host-column/) | [260508-lt4](./quick/260508-lt4-execution-history-host-column/) |
 
 ---
 
-*State updated: 2026-05-08 after v1.5 completed*
+*State updated: 2026-05-08 after quick task 260508-lt4*
