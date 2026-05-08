@@ -80,16 +80,24 @@ func (s *ExecutionService) SubmitExecution(scriptID uint, hostIDs []uint, userID
 
 	// Create HostExecution records for each host
 	for _, hostID := range hostIDs {
+		// Look up host name for the HostExecution record
+		hostName := ""
+		var host models.Host
+		if err := s.db.Select("name").First(&host, hostID).Error; err == nil {
+			hostName = host.Name
+		}
+
 		he := &models.HostExecution{
 			ExecutionID: executionID,
 			HostID:      hostID,
+			HostName:    hostName,
 			Status:      models.ExecutionStatusPending,
 		}
 		if err := s.db.Create(he).Error; err != nil {
 			log.Printf("[ERROR] SubmitExecution: failed to create host execution record for hostID=%d: %v", hostID, err)
 			return "", fmt.Errorf("failed to create host execution record: %w", err)
 		}
-		log.Printf("[DEBUG] SubmitExecution: host execution record created for hostID=%d", hostID)
+		log.Printf("[DEBUG] SubmitExecution: host execution record created for hostID=%d, hostName=%s", hostID, hostName)
 	}
 
 	// Enqueue task to Redis (D-04)
@@ -166,6 +174,15 @@ func (s *ExecutionService) GetHostExecutions(executionID string) ([]models.HostE
 	var hostExecutions []models.HostExecution
 	if err := s.db.Where("execution_id = ?", executionID).Order("host_id ASC").Find(&hostExecutions).Error; err != nil {
 		return nil, err
+	}
+	// Backfill host names for any records missing them
+	for i := range hostExecutions {
+		if hostExecutions[i].HostName == "" {
+			var host models.Host
+			if err := s.db.Select("name").First(&host, hostExecutions[i].HostID).Error; err == nil {
+				hostExecutions[i].HostName = host.Name
+			}
+		}
 	}
 	return hostExecutions, nil
 }
