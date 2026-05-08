@@ -1,20 +1,31 @@
 import { Table } from 'antd';
 import type { TableColumnsType } from 'antd';
-import { useQuery } from '@tanstack/react-query';
 import { useOutletContext } from 'react-router-dom';
 import { useKubernetesStore } from '../../stores/kubernetesStore';
 import { k8sApi, type ConfigMapResponse } from '../../api/kubernetes';
+import { useK8sPaginatedList } from '../../hooks/useK8sPaginatedList';
+
+const PAGE_SIZE = 20;
 
 export default function ConfigMapListPage() {
   const { selectedNamespace } = useOutletContext<{ selectedNamespace: string }>();
   const selectedClusterId = useKubernetesStore((s) => s.selectedClusterId);
 
   const {
-    data,
+    items,
     isLoading,
-  } = useQuery({
+    isFetching,
+    loadMore,
+    hasMore,
+    remaining,
+    total,
+  } = useK8sPaginatedList<ConfigMapResponse>({
     queryKey: ['configmaps', selectedClusterId, selectedNamespace],
-    queryFn: () => k8sApi.listConfigMaps(selectedClusterId!, selectedNamespace),
+    queryFn: (continueToken) =>
+      k8sApi.listConfigMaps(selectedClusterId!, selectedNamespace, {
+        limit: PAGE_SIZE,
+        continueToken,
+      }),
     enabled: !!selectedClusterId,
   });
 
@@ -47,8 +58,6 @@ export default function ConfigMapListPage() {
     },
   ];
 
-  const configmaps = data || [];
-
   return (
     <div className="p-6">
       <h1 className="text-2xl font-semibold mb-6">ConfigMaps</h1>
@@ -56,14 +65,19 @@ export default function ConfigMapListPage() {
       {/* Table */}
       <Table
         columns={columns}
-        dataSource={configmaps}
+        dataSource={items}
         rowKey="name"
-        loading={isLoading}
-        pagination={false}
+        loading={isLoading || isFetching}
+        pagination={{
+          total,
+          pageSize: PAGE_SIZE,
+          showTotal: (total, range) => `当前显示 ${range[0]}-${range[1]} 条，还有 ${remaining} 条可加载`,
+          onChange: loadMore,
+        }}
       />
 
       {/* Empty state */}
-      {configmaps.length === 0 && !isLoading && (
+      {items.length === 0 && !isLoading && (
         <div className="text-center text-gray-500 mt-8">
           <p className="text-lg font-medium">暂无 ConfigMaps</p>
           <p className="text-sm">当前 Namespace 下暂无 ConfigMaps</p>
