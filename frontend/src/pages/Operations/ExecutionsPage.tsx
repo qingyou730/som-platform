@@ -46,10 +46,21 @@ export default function ExecutionsPage() {
       render: (name: string, record: Execution) => name || `脚本 #${record.scriptId}`,
     },
     {
-      title: '目标主机数',
-      dataIndex: 'hosts',
-      key: 'hosts',
-      render: (hosts: number[]) => hosts?.length || 0,
+      title: '目标主机',
+      dataIndex: 'hostNames',
+      key: 'hostNames',
+      render: (hostNames: string[] | undefined) => {
+        const names = hostNames || [];
+        const count = names.length;
+        if (count === 0) {
+          return '-';
+        }
+        const firstName = names[0];
+        if (count === 1) {
+          return firstName;
+        }
+        return `${firstName} (+${count - 1} 台)`;
+      },
     },
     {
       title: '执行模式',

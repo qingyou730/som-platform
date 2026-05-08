@@ -71,6 +71,7 @@ type ExecutionResponse struct {
 	ScriptID      uint            `json:"scriptId"`
 	ScriptName    string          `json:"scriptName,omitempty"`
 	Hosts         []uint          `json:"hosts"`
+	HostNames     []string        `json:"hostNames,omitempty"`
 	Status        ExecutionStatus `json:"status"`
 	Mode          string          `json:"mode"`
 	CreatedBy     uint            `json:"createdBy"`
@@ -78,6 +79,32 @@ type ExecutionResponse struct {
 	StartedAt     *time.Time      `json:"startedAt,omitempty"`
 	FinishedAt    *time.Time      `json:"finishedAt,omitempty"`
 	OutputSummary string          `json:"outputSummary,omitempty"`
+}
+
+// WithHostNames populates HostNames by looking up host IDs from the database
+func (e *ExecutionResponse) WithHostNames(db *gorm.DB) error {
+	if len(e.Hosts) == 0 {
+		e.HostNames = []string{}
+		return nil
+	}
+	var hosts []Host
+	if err := db.Where("id IN ?", e.Hosts).Find(&hosts).Error; err != nil {
+		return err
+	}
+	// Preserve order matching Hosts array
+	nameMap := make(map[uint]string)
+	for _, h := range hosts {
+		nameMap[h.ID] = h.Name
+	}
+	e.HostNames = make([]string, len(e.Hosts))
+	for i, hid := range e.Hosts {
+		if name, ok := nameMap[hid]; ok {
+			e.HostNames[i] = name
+		} else {
+			e.HostNames[i] = ""
+		}
+	}
+	return nil
 }
 
 // ToResponse converts Execution to ExecutionResponse

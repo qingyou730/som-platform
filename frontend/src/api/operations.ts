@@ -38,6 +38,7 @@ export interface Execution {
   scriptId: number;
   scriptName?: string;
   hosts: number[];
+  hostNames?: string[];
   status: 'pending' | 'running' | 'success' | 'failed' | 'partial' | 'cancelled';
   mode: 'serial' | 'parallel';
   createdBy: number;

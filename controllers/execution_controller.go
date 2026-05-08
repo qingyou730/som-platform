@@ -39,15 +39,10 @@ func (c *ExecutionController) ListExecutions(ctx *gin.Context) {
 		pageSize = 20
 	}
 
-	executions, total, err := c.execSvc.ListExecutions(page, pageSize)
+	items, total, err := c.execSvc.ListExecutionResponses(page, pageSize)
 	if err != nil {
 		response.Error(ctx, http.StatusInternalServerError, "Failed to list executions")
 		return
-	}
-
-	items := make([]models.ExecutionResponse, len(executions))
-	for i, exec := range executions {
-		items[i] = exec.ToResponse()
 	}
 
 	response.Success(ctx, gin.H{

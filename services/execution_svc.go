@@ -143,6 +143,24 @@ func (s *ExecutionService) ListExecutions(page, pageSize int) ([]models.Executio
 	return executions, total, nil
 }
 
+// ListExecutionResponses returns all executions as responses with host names (paginated)
+func (s *ExecutionService) ListExecutionResponses(page, pageSize int) ([]models.ExecutionResponse, int64, error) {
+	executions, total, err := s.ListExecutions(page, pageSize)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	responses := make([]models.ExecutionResponse, len(executions))
+	for i, exec := range executions {
+		resp := exec.ToResponse()
+		if err := resp.WithHostNames(s.db); err != nil {
+			return nil, 0, err
+		}
+		responses[i] = resp
+	}
+	return responses, total, nil
+}
+
 // GetHostExecutions returns all host executions for an execution
 func (s *ExecutionService) GetHostExecutions(executionID string) ([]models.HostExecution, error) {
 	var hostExecutions []models.HostExecution
