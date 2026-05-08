@@ -78,7 +78,7 @@ export default function ClusterOverviewPage() {
       width: 100,
     },
     {
-      title: '年龄',
+      title: '时间',
       dataIndex: 'age',
       key: 'age',
       width: 120,

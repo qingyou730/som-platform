@@ -130,17 +130,17 @@ func TestListHPAs(t *testing.T) {
 	svc := NewHPAService(registry)
 
 	// Call actual service method
-	results, err := svc.ListHPAs(testClusterID, testNamespace)
+	results, err := svc.ListHPAs(testClusterID, testNamespace, 20, "")
 	if err != nil {
 		t.Fatalf("ListHPAs failed: %v", err)
 	}
 
-	if len(results) != 2 {
-		t.Errorf("expected 2 HPAs, got %d", len(results))
+	if len(results.Items) != 2 {
+		t.Errorf("expected 2 HPAs, got %d", len(results.Items))
 	}
 
 	// Verify first HPA (hpa-1 has CPU target)
-	hpa1 := results[0]
+	hpa1 := results.Items[0]
 	if hpa1.Name != "hpa-1" {
 		t.Errorf("expected name hpa-1, got %s", hpa1.Name)
 	}
@@ -158,7 +158,7 @@ func TestListHPAs(t *testing.T) {
 	}
 
 	// Verify second HPA (hpa-2 has no CPU target)
-	hpa2 := results[1]
+	hpa2 := results.Items[1]
 	if hpa2.Name != "hpa-2" {
 		t.Errorf("expected name hpa-2, got %s", hpa2.Name)
 	}

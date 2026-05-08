@@ -13,6 +13,7 @@ import (
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/api/resource"
 )
 
 // WorkloadService provides read-only operations for K8s workloads
@@ -103,27 +104,39 @@ func (s *WorkloadService) ListNodes(clusterID uint) ([]NodeResponse, error) {
 	for _, node := range nodes.Items {
 		// Determine roles from labels (support multiple K8s label conventions)
 		roles := []string{}
+
+		// Check master role - support multiple K8s label conventions
+		isMaster := false
 		if _, ok := node.Labels["node-role.kubernetes.io/master"]; ok {
-			roles = append(roles, "master")
-		} else if _, ok := node.Labels["node.kubernetes.io/role"]; ok {
-			if role := node.Labels["node.kubernetes.io/role"]; role == "master" || role == "control-plane" {
-				roles = append(roles, "master")
+			isMaster = true
+		} else if role, ok := node.Labels["node.kubernetes.io/role"]; ok {
+			if role == "master" || role == "control-plane" {
+				isMaster = true
 			}
-		} else if _, ok := node.Labels["node-role"]; ok {
-			if node.Labels["node-role"] == "master" || node.Labels["node-role"] == "control-plane" {
-				roles = append(roles, "master")
+		} else if role, ok := node.Labels["node-role"]; ok {
+			if role == "master" || role == "control-plane" {
+				isMaster = true
 			}
 		}
+		if isMaster {
+			roles = append(roles, "master")
+		}
+
+		// Check worker role - support multiple K8s label conventions
+		isWorker := false
 		if _, ok := node.Labels["node-role.kubernetes.io/worker"]; ok {
+			isWorker = true
+		} else if role, ok := node.Labels["node.kubernetes.io/role"]; ok {
+			if role == "worker" || role == "compute" {
+				isWorker = true
+			}
+		} else if role, ok := node.Labels["node-role"]; ok {
+			if role == "worker" || role == "compute" {
+				isWorker = true
+			}
+		}
+		if isWorker {
 			roles = append(roles, "worker")
-		} else if _, ok := node.Labels["node.kubernetes.io/role"]; ok {
-			if node.Labels["node.kubernetes.io/role"] == "worker" || node.Labels["node.kubernetes.io/role"] == "compute" {
-				roles = append(roles, "worker")
-			}
-		} else if _, ok := node.Labels["node-role"]; ok {
-			if node.Labels["node-role"] == "worker" || node.Labels["node-role"] == "compute" {
-				roles = append(roles, "worker")
-			}
 		}
 
 		// Get CPU and memory
@@ -139,8 +152,8 @@ func (s *WorkloadService) ListNodes(clusterID uint) ([]NodeResponse, error) {
 			Status:  getNodeStatus(&node),
 			Roles:   roles,
 			CPU:     cpu.String(),
-			Memory:  memory.String(),
-			Age:     formatAge(node.CreationTimestamp),
+			Memory:  formatMemory(memory),
+			Age:     node.CreationTimestamp.Time.Format("2006-01-02 15:04"),
 			Version: version,
 			OSImage: osImage,
 		})
@@ -686,4 +699,15 @@ func formatAge(timestamp metav1.Time) string {
 		return fmt.Sprintf("%dh", int(age.Hours()))
 	}
 	return fmt.Sprintf("%dd", int(age.Hours()/24))
+}
+
+// formatMemory returns memory in GiB or MiB if smaller
+func formatMemory(qty resource.Quantity) string {
+	bytes := qty.Value()
+	giB := bytes / (1024 * 1024 * 1024)
+	miB := bytes / (1024 * 1024)
+	if giB > 0 {
+		return fmt.Sprintf("%d GiB", giB)
+	}
+	return fmt.Sprintf("%d MiB", miB)
 }
