@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Table, Tag } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { useOutletContext } from 'react-router-dom';
@@ -17,23 +18,26 @@ const SECRET_TYPE_COLORS: Record<string, string> = {
 export default function SecretListPage() {
   const { selectedNamespace } = useOutletContext<{ selectedNamespace: string }>();
   const selectedClusterId = useKubernetesStore((s) => s.selectedClusterId);
+  const [pageSize, setPageSize] = useState(PAGE_SIZE);
 
   const {
     items,
     isLoading,
     isFetching,
     loadMore,
+    reset,
     hasMore,
     remaining,
     total,
   } = useK8sPaginatedList<SecretResponse>({
     queryKey: ['secrets', selectedClusterId, selectedNamespace],
-    queryFn: (continueToken) =>
+    queryFn: ({ continueToken, pageSize }) =>
       k8sApi.listSecrets(selectedClusterId!, selectedNamespace, {
-        limit: PAGE_SIZE,
+        limit: pageSize,
         continueToken,
       }),
     enabled: !!selectedClusterId,
+    pageSize,
   });
 
 
@@ -86,9 +90,17 @@ export default function SecretListPage() {
         loading={isLoading || isFetching}
         pagination={{
           total,
-          pageSize: PAGE_SIZE,
+          pageSize,
           showTotal: (total, range) => `当前显示 ${range[0]}-${range[1]} 条，还有 ${remaining} 条可加载`,
-          onChange: loadMore,
+          onChange: (page, newPageSize) => {
+            if (newPageSize !== pageSize) {
+              setPageSize(newPageSize);
+              reset();
+            } else {
+              loadMore();
+            }
+          },
+          pageSizeOptions: ['10', '20', '50', '100'],
         }}
       />
 

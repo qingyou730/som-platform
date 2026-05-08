@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Table, Tag, Skeleton } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { Link } from 'react-router-dom';
@@ -10,24 +11,27 @@ const PAGE_SIZE = 20;
 export default function HPAListPage() {
   const selectedClusterId = useKubernetesStore((s) => s.selectedClusterId);
   const selectedNamespace = useKubernetesStore((s) => s.lastNamespace);
+  const [pageSize, setPageSize] = useState(PAGE_SIZE);
 
   const {
     items,
     isLoading,
     isFetching,
     loadMore,
+    reset,
     hasMore,
     remaining,
     total,
   } = useK8sPaginatedList<HPAResponse>({
     queryKey: ['hpas', selectedClusterId, selectedNamespace],
-    queryFn: (continueToken) =>
+    queryFn: ({ continueToken, pageSize }) =>
       k8sApi.listHPAs(selectedClusterId!, {
-        limit: PAGE_SIZE,
+        limit: pageSize,
         continueToken,
         namespace: selectedNamespace || undefined,
       }),
     enabled: !!selectedClusterId,
+    pageSize,
   });
 
 
@@ -144,9 +148,17 @@ export default function HPAListPage() {
           loading={isLoading || isFetching}
           pagination={{
             total,
-            pageSize: PAGE_SIZE,
+            pageSize,
             showTotal: (total, range) => `当前显示 ${range[0]}-${range[1]} 条，还有 ${remaining} 条可加载`,
-            onChange: loadMore,
+            onChange: (page, newPageSize) => {
+              if (newPageSize !== pageSize) {
+                setPageSize(newPageSize);
+                reset();
+              } else {
+                loadMore();
+              }
+            },
+            pageSizeOptions: ['10', '20', '50', '100'],
           }}
         />
       </Skeleton>

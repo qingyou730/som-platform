@@ -18,23 +18,26 @@ export default function ServiceListPage() {
   const { selectedNamespace } = useOutletContext<{ selectedNamespace: string }>();
   const selectedClusterId = useKubernetesStore((s) => s.selectedClusterId);
   const [labelSelector, setLabelSelector] = useState('');
+  const [pageSize, setPageSize] = useState(PAGE_SIZE);
 
   const {
     items,
     isLoading,
     isFetching,
     loadMore,
+    reset,
     hasMore,
     remaining,
     total,
   } = useK8sPaginatedList<ServiceResponse>({
     queryKey: ['services', selectedClusterId, selectedNamespace, labelSelector],
-    queryFn: (continueToken) =>
+    queryFn: ({ continueToken, pageSize }) =>
       k8sApi.listServices(selectedClusterId!, selectedNamespace, {
-        limit: PAGE_SIZE,
+        limit: pageSize,
         continueToken,
       }),
     enabled: !!selectedClusterId,
+    pageSize,
   });
 
 
@@ -98,9 +101,17 @@ export default function ServiceListPage() {
         loading={isLoading || isFetching}
         pagination={{
           total,
-          pageSize: PAGE_SIZE,
+          pageSize,
           showTotal: (total, range) => `当前显示 ${range[0]}-${range[1]} 条，还有 ${remaining} 条可加载`,
-          onChange: loadMore,
+          onChange: (page, newPageSize) => {
+            if (newPageSize !== pageSize) {
+              setPageSize(newPageSize);
+              reset();
+            } else {
+              loadMore();
+            }
+          },
+          pageSizeOptions: ['10', '20', '50', '100'],
         }}
       />
 
