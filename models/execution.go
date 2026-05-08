@@ -4,6 +4,7 @@ import (
 	"database/sql/driver"
 	"encoding/json"
 	"errors"
+	"log"
 	"time"
 
 	"gorm.io/gorm"
@@ -83,14 +84,17 @@ type ExecutionResponse struct {
 
 // WithHostNames populates HostNames by looking up host IDs from the database
 func (e *ExecutionResponse) WithHostNames(db *gorm.DB) error {
+	log.Printf("[DEBUG] WithHostNames: executionID=%s, Hosts=%v", e.ExecutionID, e.Hosts)
 	if len(e.Hosts) == 0 {
 		e.HostNames = []string{}
 		return nil
 	}
 	var hosts []Host
 	if err := db.Where("id IN ?", e.Hosts).Find(&hosts).Error; err != nil {
+		log.Printf("[ERROR] WithHostNames: query failed: %v", err)
 		return err
 	}
+	log.Printf("[DEBUG] WithHostNames: found hosts=%v", hosts)
 	// Preserve order matching Hosts array
 	nameMap := make(map[uint]string)
 	for _, h := range hosts {
@@ -104,6 +108,7 @@ func (e *ExecutionResponse) WithHostNames(db *gorm.DB) error {
 			e.HostNames[i] = ""
 		}
 	}
+	log.Printf("[DEBUG] WithHostNames: result HostNames=%v", e.HostNames)
 	return nil
 }
 
