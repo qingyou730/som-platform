@@ -68,7 +68,7 @@ func (ctrl *AuthController) Login(c *gin.Context) {
 		Password string `json:"password" binding:"required"`
 	}
 	if err := c.ShouldBind(&req); err != nil {
-		response.Error(c, 400, err.Error())
+		response.Error(c, 400, "请求参数无效")
 		return
 	}
 
