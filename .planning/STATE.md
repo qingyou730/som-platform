@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: 全链路错误追踪与结构化日志
-status: milestone_complete
-stopped_at: Phase 24 UI-SPEC approved
-last_updated: "2026-05-09T03:31:36.673Z"
-last_activity: 2026-05-09 -- Phase 24 execution started
+status: completed
+stopped_at: Phase 25 context gathered
+last_updated: "2026-05-09T05:59:48.285Z"
+last_activity: 2026-05-09
 progress:
-  total_phases: 2
+  total_phases: 3
   completed_phases: 2
   total_plans: 5
-  completed_plans: 3
+  completed_plans: 5
   percent: 100
 ---
 
@@ -77,9 +77,9 @@ Items acknowledged and carried forward from previous milestone close:
 
 ## Session Continuity
 
-Last session: 2026-05-09T02:31:06.808Z
-Stopped at: Phase 24 UI-SPEC approved
-Resume file: .planning/phases/24-breaking-response-format-frontend-errorboundary/24-UI-SPEC.md
+Last session: 2026-05-09T05:59:48.279Z
+Stopped at: Phase 25 context gathered
+Resume file: .planning/phases/25-service-migration-external-client-wrappers/25-CONTEXT.md
 
 ---
 
