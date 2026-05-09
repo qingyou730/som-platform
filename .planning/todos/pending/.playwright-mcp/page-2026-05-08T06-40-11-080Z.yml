@@ -1,0 +1,61 @@
+- generic [ref=e1]:
+  - generic [ref=e51]:
+    - complementary [ref=e52]:
+      - generic [ref=e53]:
+        - generic [ref=e55]: SOM-Platform
+        - menu [ref=e56]:
+          - menuitem "dashboard 仪表盘" [ref=e57] [cursor=pointer]:
+            - img "dashboard" [ref=e58]:
+              - img [ref=e59]
+            - generic [ref=e61]: 仪表盘
+          - menuitem "line-chart 监控中心" [ref=e62] [cursor=pointer]:
+            - img "line-chart" [ref=e63]:
+              - img [ref=e64]
+            - generic [ref=e66]: 监控中心
+          - menuitem "appstore 资产管理" [ref=e67] [cursor=pointer]:
+            - img "appstore" [ref=e68]:
+              - img [ref=e69]
+            - generic [ref=e71]: 资产管理
+          - menuitem "cloud Kubernetes" [expanded] [ref=e72] [cursor=pointer]:
+            - img "cloud" [ref=e73]:
+              - img [ref=e74]
+            - generic [ref=e76]: Kubernetes
+          - menu [ref=e177]:
+            - menuitem "集群管理" [ref=e178] [cursor=pointer]:
+              - generic [ref=e179]: 集群管理
+            - menuitem "集群总览" [ref=e180] [cursor=pointer]:
+              - generic [ref=e181]: 集群总览
+            - menuitem "Workloads" [ref=e182] [cursor=pointer]:
+              - generic [ref=e183]: Workloads
+            - menuitem "弹性伸缩" [ref=e184] [cursor=pointer]:
+              - generic [ref=e185]: 弹性伸缩
+          - menuitem "tool 运维" [ref=e77] [cursor=pointer]:
+            - img "tool" [ref=e78]:
+              - img [ref=e79]
+            - generic [ref=e81]: 运维
+      - img "left" [ref=e83] [cursor=pointer]:
+        - img [ref=e84]
+    - generic [ref=e86]:
+      - banner [ref=e87]:
+        - img "menu-fold" [ref=e89] [cursor=pointer]:
+          - img [ref=e90]
+        - generic [ref=e92] [cursor=pointer]:
+          - img "user" [ref=e95]:
+            - img [ref=e96]
+          - generic [ref=e98]: admin
+      - main [ref=e99]:
+        - generic [ref=e186]:
+          - generic [ref=e187]:
+            - heading "集群总览" [level=1] [ref=e188]
+            - generic [ref=e189] [cursor=pointer]:
+              - generic [ref=e190]:
+                - generic: 选择集群
+                - combobox [expanded] [active] [ref=e191]:
+                  - listbox:
+                    - option "1"
+              - img "down" [ref=e193]:
+                - img [ref=e194]
+          - generic [ref=e196]:
+            - paragraph [ref=e197]: 请选择集群
+            - paragraph [ref=e198]: 从上方选择或添加一个 Kubernetes 集群
+  - generic [ref=e206] [cursor=pointer]: test1

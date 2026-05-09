@@ -1,0 +1,83 @@
+- generic [ref=e51]:
+  - complementary [ref=e52]:
+    - generic [ref=e53]:
+      - generic [ref=e55]: SOM-Platform
+      - menu [ref=e56]:
+        - menuitem "dashboard 仪表盘" [ref=e57] [cursor=pointer]:
+          - img "dashboard" [ref=e58]:
+            - img [ref=e59]
+          - generic [ref=e61]: 仪表盘
+        - menuitem "line-chart 监控中心" [ref=e62] [cursor=pointer]:
+          - img "line-chart" [ref=e63]:
+            - img [ref=e64]
+          - generic [ref=e66]: 监控中心
+        - menuitem "appstore 资产管理" [ref=e67] [cursor=pointer]:
+          - img "appstore" [ref=e68]:
+            - img [ref=e69]
+          - generic [ref=e71]: 资产管理
+        - menuitem "cloud Kubernetes" [expanded] [active] [ref=e72] [cursor=pointer]:
+          - img "cloud" [ref=e73]:
+            - img [ref=e74]
+          - generic [ref=e76]: Kubernetes
+        - menu [ref=e177]:
+          - menuitem "集群管理" [ref=e178] [cursor=pointer]:
+            - generic [ref=e179]: 集群管理
+          - menuitem "集群总览" [ref=e180] [cursor=pointer]:
+            - generic [ref=e181]: 集群总览
+          - menuitem "Workloads" [ref=e182] [cursor=pointer]:
+            - generic [ref=e183]: Workloads
+          - menuitem "弹性伸缩" [ref=e184] [cursor=pointer]:
+            - generic [ref=e185]: 弹性伸缩
+        - menuitem "tool 运维" [ref=e77] [cursor=pointer]:
+          - img "tool" [ref=e78]:
+            - img [ref=e79]
+          - generic [ref=e81]: 运维
+    - img "left" [ref=e83] [cursor=pointer]:
+      - img [ref=e84]
+  - generic [ref=e86]:
+    - banner [ref=e87]:
+      - img "menu-fold" [ref=e89] [cursor=pointer]:
+        - img [ref=e90]
+      - generic [ref=e92] [cursor=pointer]:
+        - img "user" [ref=e95]:
+          - img [ref=e96]
+        - generic [ref=e98]: admin
+    - main [ref=e99]:
+      - generic [ref=e100]:
+        - heading "欢迎使用 SOM-Platform" [level=4] [ref=e101]
+        - alert [ref=e103] [cursor=pointer]:
+          - img "notification" [ref=e105]:
+            - img [ref=e106]
+          - generic [ref=e108]:
+            - generic [ref=e110]:
+              - generic [ref=e111]: 紧急
+              - text: hello~~~~（点击查看）
+            - generic [ref=e112]: "1111"
+        - generic [ref=e113]:
+          - generic [ref=e117]:
+            - generic [ref=e119]: 在线用户
+            - generic [ref=e120]:
+              - img "user" [ref=e122]:
+                - img [ref=e123]
+              - generic [ref=e125]: "0"
+          - generic [ref=e129]:
+            - generic [ref=e131]: 活跃角色
+            - generic [ref=e132]:
+              - img "safety" [ref=e134]:
+                - img [ref=e135]
+              - generic [ref=e138]: "0"
+          - generic [ref=e142]:
+            - generic [ref=e144]: 审计日志
+            - generic [ref=e145]:
+              - img "file-text" [ref=e147]:
+                - img [ref=e148]
+              - generic [ref=e150]: "0"
+          - generic [ref=e154]:
+            - generic [ref=e156]: 监控节点
+            - generic [ref=e157]:
+              - img "cloud-server" [ref=e159]:
+                - img [ref=e160]
+              - generic [ref=e164]: "0"
+        - generic [ref=e165]:
+          - generic [ref=e168]: 系统状态
+          - paragraph [ref=e170]: Phase 1 基础框架搭建中，更多功能即将上线...

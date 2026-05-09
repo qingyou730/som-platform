@@ -1,0 +1,73 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e7]: SOM-Platform
+      - menu
+    - img "left" [ref=e9] [cursor=pointer]:
+      - img [ref=e10]
+  - generic [ref=e12]:
+    - banner [ref=e13]:
+      - img "menu-fold" [ref=e15] [cursor=pointer]:
+        - img [ref=e16]
+      - generic [ref=e18] [cursor=pointer]:
+        - img "user" [ref=e21]:
+          - img [ref=e22]
+        - generic [ref=e24]: admin
+    - main [ref=e25]:
+      - generic [ref=e26]:
+        - generic [ref=e27]:
+          - heading "集群总览" [level=1] [ref=e28]
+          - generic [ref=e29] [cursor=pointer]:
+            - generic "1" [ref=e30]:
+              - text: "1"
+              - combobox [ref=e31]
+            - img "down" [ref=e33]:
+              - img [ref=e34]
+        - generic [ref=e36]:
+          - generic [ref=e40]:
+            - heading [level=3] [ref=e41]
+            - list [ref=e42]:
+              - listitem [ref=e43]
+              - listitem [ref=e44]
+              - listitem [ref=e45]
+          - generic [ref=e49]:
+            - heading [level=3] [ref=e50]
+            - list [ref=e51]:
+              - listitem [ref=e52]
+              - listitem [ref=e53]
+              - listitem [ref=e54]
+          - generic [ref=e58]:
+            - heading [level=3] [ref=e59]
+            - list [ref=e60]:
+              - listitem [ref=e61]
+              - listitem [ref=e62]
+              - listitem [ref=e63]
+          - generic [ref=e67]:
+            - heading [level=3] [ref=e68]
+            - list [ref=e69]:
+              - listitem [ref=e70]
+              - listitem [ref=e71]
+              - listitem [ref=e72]
+        - generic [ref=e73]:
+          - heading "节点概览" [level=2] [ref=e74]
+          - generic [ref=e76]:
+            - generic:
+              - generic:
+                - generic:
+                  - generic:
+                    - table:
+                      - rowgroup:
+                        - row "名称 状态 角色 CPU 内存 年龄":
+                          - columnheader "名称"
+                          - columnheader "状态"
+                          - columnheader "角色"
+                          - columnheader "CPU"
+                          - columnheader "内存"
+                          - columnheader "年龄"
+                      - rowgroup:
+                        - row "No data No data":
+                          - cell "No data No data":
+                            - generic:
+                              - generic:
+                                - img "No data"
+                              - generic: No data

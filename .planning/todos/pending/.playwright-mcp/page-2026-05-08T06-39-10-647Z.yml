@@ -1,0 +1,24 @@
+- generic [ref=e5]:
+  - heading "SOM-Platform 登录" [level=3] [ref=e6]
+  - generic [ref=e7]:
+    - generic [ref=e10]:
+      - generic [ref=e13]:
+        - img "user" [ref=e15]:
+          - img [ref=e16]
+        - textbox "邮箱" [ref=e18]
+      - generic [ref=e47]: 请输入邮箱
+    - generic [ref=e21]:
+      - generic [ref=e24]:
+        - img "lock" [ref=e26]:
+          - img [ref=e27]
+        - textbox "密码" [ref=e29]
+        - img "eye-invisible" [ref=e31] [cursor=pointer]:
+          - img [ref=e32]
+      - generic [ref=e50]: 请输入密码
+    - button "登 录" [ref=e40] [cursor=pointer]:
+      - generic [ref=e41]: 登 录
+    - generic [ref=e42]:
+      - link "注册账号" [ref=e43] [cursor=pointer]:
+        - /url: /register
+      - link "忘记密码" [ref=e44] [cursor=pointer]:
+        - /url: /reset-password
