@@ -130,7 +130,7 @@ func TestListHPAs(t *testing.T) {
 	svc := NewHPAService(registry)
 
 	// Call actual service method
-	results, err := svc.ListHPAs(testClusterID, testNamespace, 20, "")
+	results, err := svc.ListHPAs(context.Background(), testClusterID, testNamespace, 20, "")
 	if err != nil {
 		t.Fatalf("ListHPAs failed: %v", err)
 	}
@@ -202,7 +202,7 @@ func TestGetHPA(t *testing.T) {
 	svc := NewHPAService(registry)
 
 	// Call actual service method
-	resp, err := svc.GetHPA(testClusterID, testNamespace, testHPAName)
+	resp, err := svc.GetHPA(context.Background(), testClusterID, testNamespace, testHPAName)
 	if err != nil {
 		t.Fatalf("GetHPA failed: %v", err)
 	}
@@ -261,7 +261,7 @@ func TestUpdateHPAReplicas(t *testing.T) {
 		MaxReplicas: &newMax,
 	}
 
-	result, err := svc.UpdateHPASpec(testClusterID, testNamespace, testHPAName, req)
+	result, err := svc.UpdateHPASpec(context.Background(), testClusterID, testNamespace, testHPAName, req)
 	if err != nil {
 		t.Fatalf("UpdateHPASpec failed: %v", err)
 	}
@@ -292,7 +292,7 @@ func TestUpdateHPAThresholds(t *testing.T) {
 		TargetMemoryPercent: &memTarget,
 	}
 
-	result, err := svc.UpdateHPASpec(testClusterID, testNamespace, testHPAName, req)
+	result, err := svc.UpdateHPASpec(context.Background(), testClusterID, testNamespace, testHPAName, req)
 	if err != nil {
 		t.Fatalf("UpdateHPASpec failed: %v", err)
 	}

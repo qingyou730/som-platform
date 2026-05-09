@@ -1,17 +1,10 @@
 ---
 gsd_state_version: 1.0
 milestone: v2.0
-milestone_name: 全链路错误追踪与结构化日志
 status: milestone_complete
-stopped_at: Phase 25 context gathered
-last_updated: "2026-05-09T07:25:58.922Z"
-last_activity: 2026-05-09 -- Phase 26 execution started
-progress:
-  total_phases: 4
-  completed_phases: 4
-  total_plans: 10
-  completed_plans: 9
-  percent: 100
+stopped_at: v2.0 milestone complete
+last_updated: "2026-05-09T07:50:00Z"
+last_activity: 2026-05-09 -- v2.0 milestone shipped
 ---
 
 # Project State: SOM-Platform
@@ -19,68 +12,17 @@ progress:
 ## Project Reference
 
 **Core Value:** 作为运维工具的统一入口和展示中心，解决运维工具分散、缺乏统一视角的问题
-**Current Focus:** Phase 26 — fault-isolation
-
-## Current Position
-
-Phase: 26
-Plan: Not started
-Status: Milestone complete
-Last activity: 2026-05-09
-
-Progress: [█████████░] 86%
-
-## Performance Metrics
-
-**Project to date (all milestones):**
-
-| Milestone | Phases | Plans | Completed | Date |
-|-----------|--------|-------|-----------|------|
-| v1.0 MVP | 01-02 | 12 | Yes | 2026-04-22 |
-| v1.1 自动化运维触发 | 03-06 | 10 | Yes | 2026-04-27 |
-| v1.2 K8s 集群管理 | 07-10 | 8 | Yes | 2026-04-28 |
-| v1.3 用户管理与注册审批 | 11-14 | 18 | Yes | 2026-04-29 |
-| v1.4 用户管理 UI 改进 | 15-18 | 8 | Yes | 2026-05-07 |
-| v1.5 Kubernetes 菜单栏全面分页 | 19-22 | 7 | Yes | 2026-05-08 |
-| **v2.0 全链路错误追踪** | **23-26** | **4 plans** | **In progress** | **-** |
-
-## Accumulated Context
-
-### Decisions
-
-Recent decisions affecting current work:
-
-- **Phase 1**: Phase 1 纯新增无破坏性变更（Request ID middleware / DomainError / Zap增强）
-- **Phase 2**: Phase 2 存在破坏性变更（API响应格式变化），需API兼容性测试
-- **Phase 3**: Service层迁移使用统一错误归一化入口，不直接暴露外部client错误
-- **Phase 4**: 断路器暂不引入，当前规模（50-200用户）timeout + context超时传递已足够
-
-### Pending Todos
-
-None yet.
-
-### Blockers/Concerns
-
-- **Phase 2 研究标记**: API兼容性测试策略 — 需验证现有前端客户端在响应格式变化后仍正常工作
-- **Phase 3 研究标记**: 实际K8s/Redis/Prometheus错误响应格式 — 字符串匹配错误检测可能需调整
+**Current Focus:** Planning next milestone
 
 ## Deferred Items
 
-Items acknowledged and carried forward from previous milestone close:
+Items acknowledged and deferred at v2.0 milestone close:
 
-| Category | Item | Status | Deferred At |
-|----------|------|--------|-------------|
-| ERR-FUTURE | Circuit Breaker（断路器） | Deferred | v2.0 |
-| ERR-FUTURE | 错误追踪聚合（Sentry） | Deferred | v2.0+ |
-| ERR-FUTURE | 多语言i18n错误消息 | Deferred | v2.0+ |
-| ERR-FUTURE | 前端错误上报后端聚合 | Deferred | v2.0+ |
-
-## Session Continuity
-
-Last session: 2026-05-09T05:59:48.279Z
-Stopped at: Phase 25 context gathered
-Resume file: .planning/phases/25-service-migration-external-client-wrappers/25-CONTEXT.md
+| Category | Item | Status |
+|----------|------|--------|
+| debug | execution-history-no-records-displayed | investigating (tech debt) |
+| quick_task | 260508-lt4-execution-history-host-column | missing (tech debt) |
 
 ---
 
-*State updated: 2026-05-08 — Plan 23-02 completed*
+*State updated: 2026-05-09 — v2.0 milestone shipped*

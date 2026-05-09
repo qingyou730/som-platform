@@ -33,7 +33,7 @@ func (c *MonitoringController) GetMetricsSummary(ctx *gin.Context) {
 	instance := ctx.Query("instance") // optional instance filter
 
 	client := c.getClient(env)
-	summary, err := client.GetMetricSummary(instance)
+	summary, err := client.GetMetricSummary(ctx.Request.Context(), instance)
 	if err != nil {
 		response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_PROMETHEUS_QUERY", "Failed to query Prometheus", errors.LayerHandler, requestIDStr))
 		return
@@ -57,7 +57,7 @@ func (c *MonitoringController) QueryPrometheus(ctx *gin.Context) {
 	}
 
 	client := c.getClient(env)
-	result, err := client.QueryInstant(query)
+	result, err := client.QueryInstant(ctx.Request.Context(), query)
 	if err != nil {
 		response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_PROMETHEUS_QUERY", "Failed to query Prometheus", errors.LayerHandler, requestIDStr))
 		return
@@ -76,7 +76,7 @@ func (c *MonitoringController) GetInstances(ctx *gin.Context) {
 	}
 
 	client := c.getClient(env)
-	instances, err := client.GetInstances()
+	instances, err := client.GetInstances(ctx.Request.Context())
 	if err != nil {
 		response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_PROMETHEUS_QUERY", "Failed to query Prometheus", errors.LayerHandler, requestIDStr))
 		return

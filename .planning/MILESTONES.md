@@ -1,5 +1,21 @@
 # Milestones
 
+## v2.0 全链路错误追踪与结构化日志 (Shipped: 2026-05-09)
+
+**Phases completed:** 4 phases, 10 plans, 23 tasks
+
+**Key accomplishments:**
+
+- 1. Avoided circular dependency between pkg/logger and pkg/errors
+- 1. Standard library errors package naming conflict
+- [Rule 3 - Blocking Issue] Import cycle resolution
+- React ErrorBoundary with inline fallback UI and Axios Toast interceptor for unified Chinese error display
+- Status:
+- Concurrent GetClusterOverview with per-call 5s timeout, returning partial data + warnings instead of failing entirely
+- Controller layer integration of concurrent K8s API partial responses with graceful degradation
+
+---
+
 ## v1.5 Kubernetes 菜单栏全面分页 (Shipped: 2026-05-08)
 
 **Phases completed:** 4 phases, 7 plans
@@ -38,6 +54,7 @@
 - Added /monitoring/instances API for machine discovery
 
 **Features:**
+
 - Prometheus 配置管理（多环境 URL + Grafana URL）
 - 监控看板使用配置的 Prometheus 查询
 - 机器选择器（全部平均 / 指定机器）

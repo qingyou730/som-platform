@@ -1,110 +1,70 @@
 ---
 phase: 26-fault-isolation
-reviewed: 2026-05-09T00:00:00Z
+reviewed: 2026-05-09T08:00:00Z
 depth: standard
 files_reviewed: 3
 files_reviewed_list:
+  - services/workload_service.go
   - controllers/workload_controller.go
   - pkg/response/partial.go
-  - services/workload_service.go
 findings:
-  critical: 0
-  warning: 4
-  info: 2
-  total: 6
+  critical: 1
+  warning: 0
+  info: 0
+  total: 1
 status: issues_found
 ---
+
 # Phase 26: Code Review Report
 
-**Reviewed:** 2026-05-09
+**Reviewed:** 2026-05-09T08:00:00Z
 **Depth:** standard
 **Files Reviewed:** 3
 **Status:** issues_found
 
 ## Summary
 
-Reviewed 3 files in the K8s workload management layer. Found several issues including potential goroutine leaks, error swallowing, and silent parsing failures. The code generally follows good practices for partial error handling and timeout isolation, but has some issues that could cause resource leaks or degraded user experience.
+This gap closure phase addressed 4 warnings from a prior code review (WR-01 through WR-04). The fixes for WR-01 (goroutine leak prevention via buffered channel), WR-03 (strconv.Atoi error handling with fallback), and WR-04 (ServerVersion limitation documentation) are correctly implemented. However, the WR-02 fix introduced a new critical bug: a nil pointer dereference that will cause a panic when event listing fails.
 
-## Warnings
+## Critical Issues
 
-### WR-01: Goroutine leak in version fetch timeout path
+### CR-01: Nil Pointer Dereference in GetPod (WR-02 Fix Incomplete)
 
-**File:** `services/workload_service.go:92-118`
-**Issue:** When the 5-second timeout fires for the version fetch, the outer goroutine returns but the inner goroutine (lines 100-106) is still blocked trying to send on `resultCh`. Since `resultCh` is unbuffered and no receiver exists after the select has already fired, the inner goroutine leaks indefinitely.
-
-**Fix:**
-```go
-// Add buffered channel to prevent goroutine leak
-resultCh := make(chan versionResult, 1)
-go func() {
-    v, err := client.Discovery().ServerVersion()
-    if err != nil {
-        resultCh <- versionResult{err: err}
-    } else {
-        resultCh <- versionResult{gitVersion: v.GitVersion}
-    }
-}()
-select {
-case <-time.After(5 * time.Second):
-    versionErr = errors.New("version fetch timeout")
-case res := <-resultCh:
-    // ... handle result
-}
-```
-Change line 99 from `make(chan versionResult, 1)` to use a buffered channel.
-
-### WR-02: Error ignored in GetPod events listing
-
-**File:** `services/workload_service.go:460`
-**Issue:** The events list error is silently ignored with `_`. If events fail to load, the user gets no indication of this failure.
+**File:** `services/workload_service.go:473-476`
+**Issue:** When `client.CoreV1().Events(namespace).List()` fails, it returns `(nil, err)`. The WR-02 fix logs the error but the function still returns `PodDetailResponse{Pod: pod, Events: events.Items}` where `events` is `nil`. Accessing `events.Items` on a nil pointer causes a panic at runtime.
 
 **Fix:**
 ```go
 events, err := client.CoreV1().Events(namespace).List(ctx, *eventOpts)
 if err != nil {
-    // Log warning but don't fail - pod details are still valuable
-    // Optionally: log.Printf("warning: failed to fetch events: %v", err)
+    // WR-02: Log warning but don't fail - pod details are still valuable
+    fmt.Printf("warning: failed to fetch events for pod %s/%s: %v\n", namespace, podName, err)
+    // Must set events to empty list to avoid nil pointer dereference
+    events = &corev1.EventList{}
 }
+
+return &PodDetailResponse{
+    Pod:    pod,
+    Events: events.Items,
+}, nil
 ```
 
-### WR-03: strconv.Atoi error silently ignored in all controller methods
+Note: The WR-02 fix correctly changed from `events, _ :=` to `events, err :=` with error logging. However, it failed to handle the nil case for `events` before accessing `events.Items`.
 
-**File:** `controllers/workload_controller.go:145,208,271,334,364`
-**Issue:** In multiple methods (ListPods, ListDeployments, ListServices, ListConfigMaps, ListSecrets), `strconv.Atoi` errors are silently ignored with `_`. If a user passes an invalid `limit` query parameter like `?limit=abc`, the error is ignored and an undefined value is used.
+## Verification of Prior Fixes
 
-**Fix:**
-```go
-limit, err := strconv.Atoi(ctx.DefaultQuery("limit", "20"))
-if err != nil {
-    limit = 20 // Fall back to default on invalid input
-}
-```
-
-### WR-04: ServerVersion does not respect request context timeout
-
-**File:** `services/workload_service.go:101`
-**Issue:** The `client.Discovery().ServerVersion()` call is a blocking call that does not accept a context parameter. If the API server is slow to respond, this call could hang indefinitely despite the 5-second timeout wrapper, because the timeout only applies to the select, not to the actual ServerVersion call itself.
-
-**Fix:** This is a limitation of the K8s client library. Document this behavior and consider adding an overall request deadline using the parent context.
+| Warning | Fix Status | Verification |
+|---------|------------|--------------|
+| WR-01 (Goroutine Leak) | Correct | Line 105: `resultCh := make(chan versionResult, 1)` - buffered |
+| WR-03 (strconv.Atoi) | Correct | Lines 146-148, 212-214, 278-280, 344-346, 377-379: proper error handling with fallback |
+| WR-04 (ServerVersion Docs) | Correct | Lines 94-100: detailed comment explaining context limitation |
 
 ## Info
 
-### IN-01: Missing flush in SSE streaming for certain Gin configurations
-
-**File:** `services/workload_service.go:801`
-**Issue:** `c.Writer.Flush()` is called after each log line write, but in certain proxy configurations (nginx with buffering), this may not be sufficient for real-time streaming. The flush behavior can be dependent on Gin version and proxy settings.
-
-**Suggestion:** Consider adding `c.Writer.Flush()` with a note that for production, buffer settings on any reverse proxies should be configured appropriately for SSE.
-
-### IN-02: Hardcoded SSE CORS header allows all origins
-
-**File:** `services/workload_service.go:793`
-**Issue:** `Access-Control-Allow-Origin: *` is hardcoded for the log streaming endpoint. While acceptable for an internal operations platform, this could be made configurable for production deployments with stricter CORS requirements.
-
-**Suggestion:** Consider making the CORS origin configurable via environment variable or configuration file rather than hardcoded wildcard.
+No additional issues found. The WR-01, WR-03, and WR-04 fixes are correctly implemented. IN-01 and IN-02 SSE notes (lines 804-812) are appropriately documented.
 
 ---
 
-_Reviewed: 2026-05-09_
+_Reviewed: 2026-05-09T08:00:00Z_
 _Reviewer: Claude (gsd-code-reviewer)_
 _Depth: standard_

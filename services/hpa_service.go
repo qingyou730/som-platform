@@ -10,6 +10,8 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
+
+	apperrors "som-platform/pkg/errors"
 )
 
 // HPAService provides operations for K8s HPA (Horizontal Pod Autoscaler)
@@ -23,13 +25,11 @@ func NewHPAService(registry IClusterRegistry) *HPAService {
 }
 
 // ListHPAs returns paginated HPAs in a namespace (HPA-01)
-func (s *HPAService) ListHPAs(clusterID uint, namespace string, limit int, continueToken string) (*PaginatedResponse[HPAResponse], error) {
+func (s *HPAService) ListHPAs(ctx context.Context, clusterID uint, namespace string, limit int, continueToken string) (*PaginatedResponse[HPAResponse], error) {
 	client, err := s.registry.GetClientset(clusterID)
 	if err != nil {
 		return nil, err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
 
 	// Validate limit
 	if limit <= 0 {
@@ -51,7 +51,7 @@ func (s *HPAService) ListHPAs(clusterID uint, namespace string, limit int, conti
 
 	hpas, err := client.AutoscalingV2().HorizontalPodAutoscalers(ns).List(ctx, *opts)
 	if err != nil {
-		return nil, err
+		return nil, apperrors.NormalizeK8sError(err, "")
 	}
 
 	items := make([]HPAResponse, 0, len(hpas.Items))
@@ -67,17 +67,15 @@ func (s *HPAService) ListHPAs(clusterID uint, namespace string, limit int, conti
 }
 
 // GetHPA returns HPA details with conditions and events (HPA-02)
-func (s *HPAService) GetHPA(clusterID uint, namespace, name string) (*HPADetailResponse, error) {
+func (s *HPAService) GetHPA(ctx context.Context, clusterID uint, namespace, name string) (*HPADetailResponse, error) {
 	client, err := s.registry.GetClientset(clusterID)
 	if err != nil {
 		return nil, err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
 
 	hpa, err := client.AutoscalingV2().HorizontalPodAutoscalers(namespace).Get(ctx, name, metav1.GetOptions{})
 	if err != nil {
-		return nil, err
+		return nil, apperrors.NormalizeK8sError(err, "")
 	}
 
 	// Get events for this HPA
@@ -91,13 +89,11 @@ func (s *HPAService) GetHPA(clusterID uint, namespace, name string) (*HPADetailR
 
 // UpdateHPASpec updates HPA spec using strategic merge patch (HPA-03, HPA-04)
 // Handles minReplicas/maxReplicas changes and CPU/memory threshold changes
-func (s *HPAService) UpdateHPASpec(clusterID uint, namespace, name string, req *UpdateHPASpecRequest) (*HPAResponse, error) {
+func (s *HPAService) UpdateHPASpec(ctx context.Context, clusterID uint, namespace, name string, req *UpdateHPASpecRequest) (*HPAResponse, error) {
 	client, err := s.registry.GetClientset(clusterID)
 	if err != nil {
 		return nil, err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
 
 	// Build patch data based on request fields
 	patchData := map[string]interface{}{
@@ -147,7 +143,7 @@ func (s *HPAService) UpdateHPASpec(clusterID uint, namespace, name string, req *
 
 	result, err := client.AutoscalingV2().HorizontalPodAutoscalers(namespace).Patch(ctx, name, types.StrategicMergePatchType, patchBytes, metav1.PatchOptions{})
 	if err != nil {
-		return nil, fmt.Errorf("failed to patch HPA: %w", err)
+		return nil, apperrors.NormalizeK8sError(err, "patch HPA")
 	}
 
 	resp := toHPAResponse(result)

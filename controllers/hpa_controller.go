@@ -44,7 +44,7 @@ func (c *HPAController) ListHPAs(ctx *gin.Context) {
 	limit, _ := strconv.Atoi(ctx.DefaultQuery("limit", "20"))
 	continueToken := ctx.Query("continue")
 
-	hpas, err := c.svc.ListHPAs(clusterID, namespace, limit, continueToken)
+	hpas, err := c.svc.ListHPAs(ctx.Request.Context(), clusterID, namespace, limit, continueToken)
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
@@ -75,7 +75,7 @@ func (c *HPAController) GetHPA(ctx *gin.Context) {
 		return
 	}
 
-	hpa, err := c.svc.GetHPA(clusterID, namespace, name)
+	hpa, err := c.svc.GetHPA(ctx.Request.Context(), clusterID, namespace, name)
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
@@ -115,7 +115,7 @@ func (c *HPAController) UpdateHPA(ctx *gin.Context) {
 		return
 	}
 
-	hpa, err := c.svc.UpdateHPASpec(clusterID, namespace, name, &req)
+	hpa, err := c.svc.UpdateHPASpec(ctx.Request.Context(), clusterID, namespace, name, &req)
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {

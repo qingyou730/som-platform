@@ -1,6 +1,7 @@
 package monitoring
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -71,10 +72,16 @@ func NewPrometheusClientWithConfig(cfg config.PrometheusEnv) *PrometheusClient {
 	}
 }
 
-func (c *PrometheusClient) QueryInstant(query string) (*QueryResult, error) {
+func (c *PrometheusClient) QueryInstant(ctx context.Context, query string) (*QueryResult, error) {
 	queryEncoded := url.QueryEscape(query)
 	urlStr := fmt.Sprintf("%s/api/v1/query?query=%s", c.baseURL, queryEncoded)
-	resp, err := c.client.Get(urlStr)
+
+	req, err := http.NewRequestWithContext(ctx, "GET", urlStr, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := c.client.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -87,11 +94,17 @@ func (c *PrometheusClient) QueryInstant(query string) (*QueryResult, error) {
 	return &result, nil
 }
 
-func (c *PrometheusClient) QueryRange(query, start, end, step string) (*QueryResult, error) {
+func (c *PrometheusClient) QueryRange(ctx context.Context, query, start, end, step string) (*QueryResult, error) {
 	queryEncoded := url.QueryEscape(query)
 	urlStr := fmt.Sprintf("%s/api/v1/query_range?query=%s&start=%s&end=%s&step=%s",
 		c.baseURL, queryEncoded, start, end, step)
-	resp, err := c.client.Get(urlStr)
+
+	req, err := http.NewRequestWithContext(ctx, "GET", urlStr, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := c.client.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -104,7 +117,7 @@ func (c *PrometheusClient) QueryRange(query, start, end, step string) (*QueryRes
 	return &result, nil
 }
 
-func (c *PrometheusClient) GetMetricSummary(instance string) (*MetricSummary, error) {
+func (c *PrometheusClient) GetMetricSummary(ctx context.Context, instance string) (*MetricSummary, error) {
 	var cpuQuery, memQuery, diskQuery, netRxQuery, netTxQuery string
 
 	if instance != "" {
@@ -124,11 +137,11 @@ func (c *PrometheusClient) GetMetricSummary(instance string) (*MetricSummary, er
 		netTxQuery = `sum(rate(node_network_transmit_bytes_total[5m]))`
 	}
 
-	cpu, _ := c.queryScalar(cpuQuery)
-	mem, _ := c.queryScalar(memQuery)
-	disk, _ := c.queryScalar(diskQuery)
-	netRx, _ := c.queryScalar(netRxQuery)
-	netTx, _ := c.queryScalar(netTxQuery)
+	cpu, _ := c.queryScalar(ctx, cpuQuery)
+	mem, _ := c.queryScalar(ctx, memQuery)
+	disk, _ := c.queryScalar(ctx, diskQuery)
+	netRx, _ := c.queryScalar(ctx, netRxQuery)
+	netTx, _ := c.queryScalar(ctx, netTxQuery)
 
 	return &MetricSummary{
 		CPU:       cpu,
@@ -140,9 +153,9 @@ func (c *PrometheusClient) GetMetricSummary(instance string) (*MetricSummary, er
 }
 
 // GetInstances returns list of available instance addresses from Prometheus (node_exporter only)
-func (c *PrometheusClient) GetInstances() ([]string, error) {
+func (c *PrometheusClient) GetInstances(ctx context.Context) ([]string, error) {
 	query := `count by (instance) (up{job=~"node-exporter.*"})`
-	result, err := c.QueryInstant(query)
+	result, err := c.QueryInstant(ctx, query)
 	if err != nil {
 		return nil, err
 	}
@@ -158,8 +171,8 @@ func (c *PrometheusClient) GetInstances() ([]string, error) {
 	return instances, nil
 }
 
-func (c *PrometheusClient) queryScalar(query string) (float64, error) {
-	result, err := c.QueryInstant(query)
+func (c *PrometheusClient) queryScalar(ctx context.Context, query string) (float64, error) {
+	result, err := c.QueryInstant(ctx, query)
 	if err != nil {
 		return 0, err
 	}
