@@ -322,6 +322,31 @@ export const k8sApi = {
     return response.data.data;
   },
 
+  updateDeployment: async (
+    clusterId: number,
+    namespace: string,
+    name: string,
+    data: { replicas?: number; mode?: 'scale' | 'restart-fast' | 'restart-rolling'; resourceVersion?: string }
+  ): Promise<DeploymentDetailResponse> => {
+    const response = await apiClient.patch(`/k8s/clusters/${clusterId}/namespaces/${namespace}/deployments/${name}`, data);
+    return response.data.data;
+  },
+
+  deleteDeployment: async (clusterId: number, namespace: string, name: string): Promise<void> => {
+    await apiClient.delete(`/k8s/clusters/${clusterId}/namespaces/${namespace}/deployments/${name}`);
+  },
+
+  countDeploymentPods: async (clusterId: number, namespace: string, deploymentName: string): Promise<number> => {
+    const response = await apiClient.get(`/k8s/clusters/${clusterId}/namespaces/${namespace}/pods`, {
+      params: {
+        fieldSelector: `metadata.ownerReferences.name=${deploymentName},metadata.ownerReferences.kind=Deployment`,
+        limit: 100,
+      },
+    });
+    const data = response.data.data;
+    return data?.items?.length || 0;
+  },
+
   // Services
   listServices: async (
     clusterId: number,

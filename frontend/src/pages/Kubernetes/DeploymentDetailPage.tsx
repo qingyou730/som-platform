@@ -1,10 +1,12 @@
-import { Tabs, Table, Card, Tag, Descriptions, Button, Skeleton, message, Collapse } from 'antd';
+import { useState } from 'react';
+import { Tabs, Table, Card, Tag, Descriptions, Button, Skeleton, message, Collapse, Popover, InputNumber, Alert } from 'antd';
 import type { TableColumnsType } from 'antd';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
 import { useKubernetesStore } from '../../stores/kubernetesStore';
 import { k8sApi } from '../../api/kubernetes';
 import { ArrowLeftOutlined, FileTextOutlined } from '@ant-design/icons';
+import DeleteConfirmModal from '../../components/kubernetes/DeleteConfirmModal';
 
 const DEPLOYMENT_STATUS_COLORS: Record<string, string> = {
   Available: 'green',
@@ -25,15 +27,86 @@ export default function DeploymentDetailPage() {
   const { selectedNamespace } = useOutletContext<{ selectedNamespace: string }>() || {};
   const namespace = selectedNamespace || urlNamespace;
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const selectedClusterId = useKubernetesStore((s) => s.selectedClusterId);
+
+  const [scalePopoverOpen, setScalePopoverOpen] = useState(false);
+  const [restartPopoverOpen, setRestartPopoverOpen] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [scaleReplicas, setScaleReplicas] = useState<number>(0);
 
   const {
     data: deploymentDetail,
     isLoading,
+    refetch,
   } = useQuery({
     queryKey: ['deployment', selectedClusterId, namespace, deployment],
     queryFn: () => k8sApi.getDeployment(selectedClusterId!, namespace, deployment),
     enabled: !!selectedClusterId && !!namespace && !!deployment,
+  });
+
+  const scaleMutation = useMutation({
+    mutationFn: (replicas: number) =>
+      k8sApi.updateDeployment(selectedClusterId!, namespace, deployment!, {
+        replicas,
+        mode: 'scale',
+        resourceVersion: deploymentDetail?.deployment?.metadata?.resourceVersion,
+      }),
+    onSuccess: () => {
+      message.success('扩缩容成功');
+      setScalePopoverOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['deployment', selectedClusterId, namespace, deployment] });
+    },
+    onError: (err: any) => {
+      if (err?.response?.status === 409) {
+        message.error('资源已被其他操作修改，请刷新后重试');
+      } else {
+        message.error(err?.response?.data?.message || '操作失败，请重试');
+      }
+    },
+  });
+
+  const restartMutation = useMutation({
+    mutationFn: (mode: 'restart-fast' | 'restart-rolling') =>
+      k8sApi.updateDeployment(selectedClusterId!, namespace, deployment!, {
+        mode,
+        resourceVersion: deploymentDetail?.deployment?.metadata?.resourceVersion,
+      }),
+    onSuccess: () => {
+      message.success('重启命令已发送');
+      setRestartPopoverOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['deployment', selectedClusterId, namespace, deployment] });
+    },
+    onError: (err: any) => {
+      if (err?.response?.status === 409) {
+        message.error('资源已被其他操作修改，请刷新后重试');
+      } else {
+        message.error(err?.response?.data?.message || '操作失败，请重试');
+      }
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: () => k8sApi.deleteDeployment(selectedClusterId!, namespace, deployment!),
+    onSuccess: () => {
+      message.success('删除成功');
+      setDeleteModalOpen(false);
+      navigate(-1);
+    },
+    onError: (err: any) => {
+      if (err?.response?.status === 409) {
+        message.error('资源已被其他操作修改，请刷新后重试');
+      } else {
+        message.error(err?.response?.data?.message || '删除失败，请重试');
+      }
+    },
+  });
+
+  // Query to count affected pods for delete confirmation
+  const { data: affectedPodCount = 0 } = useQuery({
+    queryKey: ['deployment-pods-count', selectedClusterId, namespace, deployment],
+    queryFn: () => k8sApi.countDeploymentPods(selectedClusterId!, namespace, deployment!),
+    enabled: !!selectedClusterId && !!namespace && !!deployment && deleteModalOpen,
   });
 
   const handleCopyYaml = async () => {
@@ -47,6 +120,22 @@ export default function DeploymentDetailPage() {
     }
   };
 
+  const handleScale = () => {
+    if (scaleReplicas < 0 || scaleReplicas > 1000) {
+      message.error('副本数需在 0-1000 范围内');
+      return;
+    }
+    scaleMutation.mutate(scaleReplicas);
+  };
+
+  const handleRestart = (mode: 'restart-fast' | 'restart-rolling') => {
+    restartMutation.mutate(mode);
+  };
+
+  const handleDelete = () => {
+    deleteMutation.mutate();
+  };
+
   const dep = deploymentDetail?.deployment;
   const spec = dep?.spec || {};
   const status = dep?.status || {};
@@ -58,6 +147,11 @@ export default function DeploymentDetailPage() {
     updated: status.updatedReplicas || 0,
     unavailable: status.unavailableReplicas || 0,
   };
+
+  // Initialize scale replicas when deployment detail loads
+  if (scaleReplicas === 0 && spec.replicas !== undefined && spec.replicas > 0) {
+    setScaleReplicas(spec.replicas);
+  }
 
   // Pod template containers
   const podTemplateContainers = spec.template?.spec?.containers || [];
@@ -149,6 +243,57 @@ export default function DeploymentDetailPage() {
       },
     },
   ];
+
+  // Scale popover content
+  const scalePopoverContent = (
+    <div className="space-y-4 w-48">
+      <div>
+        <label className="text-sm text-gray-600 mb-2 block">目标副本数</label>
+        <InputNumber
+          min={0}
+          max={1000}
+          value={scaleReplicas}
+          onChange={(v) => setScaleReplicas(v || 0)}
+          className="w-full"
+        />
+      </div>
+      <Button
+        type="primary"
+        size="small"
+        block
+        onClick={handleScale}
+        loading={scaleMutation.isPending}
+      >
+        确认扩缩容
+      </Button>
+    </div>
+  );
+
+  // Restart popover content
+  const restartPopoverContent = (
+    <div className="space-y-2 w-64">
+      <Button
+        type="primary"
+        size="small"
+        block
+        onClick={() => handleRestart('restart-fast')}
+        loading={restartMutation.isPending}
+      >
+        快速重启
+      </Button>
+      <div className="text-xs text-gray-500">删除全部 Pod，K8s 自动重建</div>
+      <Button
+        size="small"
+        block
+        onClick={() => handleRestart('restart-rolling')}
+        loading={restartMutation.isPending}
+        className="mt-2"
+      >
+        滚动重启
+      </Button>
+      <div className="text-xs text-gray-500">K8s 原生滚动式重启，更安全</div>
+    </div>
+  );
 
   const tabItems = [
     {
@@ -339,10 +484,61 @@ export default function DeploymentDetailPage() {
             {DEPLOYMENT_STATUS_TEXT[status?.conditions?.[0]?.type || 'Unknown'] || '未知'}
           </Tag>
         )}
+
+        {/* Action Buttons */}
+        <div className="flex items-center gap-2 ml-auto">
+          <Popover
+            content={scalePopoverContent}
+            title="扩缩容"
+            open={scalePopoverOpen}
+            onOpenChange={setScalePopoverOpen}
+            trigger="click"
+          >
+            <Button>扩缩容</Button>
+          </Popover>
+          <Popover
+            content={restartPopoverContent}
+            title="重启 Deployment"
+            open={restartPopoverOpen}
+            onOpenChange={setRestartPopoverOpen}
+            trigger="click"
+          >
+            <Button>重启</Button>
+          </Popover>
+          <Button danger onClick={() => setDeleteModalOpen(true)}>
+            删除
+          </Button>
+        </div>
       </div>
+
+      {/* 409 Conflict Banner */}
+      {(scaleMutation.isError || restartMutation.isError || deleteMutation.isError) && (
+        <Alert
+          type="warning"
+          className="mb-4"
+          message="资源已被其他操作修改，请刷新后重试"
+          showIcon
+          action={
+            <Button size="small" onClick={() => refetch()}>
+              刷新
+            </Button>
+          }
+        />
+      )}
 
       {/* Tabs */}
       <Tabs items={tabItems} />
+
+      {/* Delete Confirmation Modal */}
+      <DeleteConfirmModal
+        open={deleteModalOpen}
+        onCancel={() => setDeleteModalOpen(false)}
+        onConfirm={handleDelete}
+        resourceType="Deployment"
+        resourceName={deployment || ''}
+        affectedCount={affectedPodCount}
+        isDeleting={deleteMutation.isPending}
+      />
     </div>
   );
 }
