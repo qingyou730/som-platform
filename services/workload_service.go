@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -17,6 +18,7 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
+	"k8s.io/apimachinery/pkg/types"
 )
 
 // WorkloadService provides read-only operations for K8s workloads
@@ -883,4 +885,113 @@ func formatMemory(qty resource.Quantity) string {
 		return fmt.Sprintf("%d GiB", giB)
 	}
 	return fmt.Sprintf("%d MiB", miB)
+}
+
+// ==================== Deployment Write Operations (K8S-03, K8S-04, K8S-05, K8S-06) ====================
+
+// ScaleDeployment scales a deployment to the specified replica count
+func (s *WorkloadService) ScaleDeployment(ctx context.Context, clusterID uint, namespace, name string, replicas int32) (*DeploymentDetailResponse, error) {
+	client, err := s.registry.GetClientset(clusterID)
+	if err != nil {
+		return nil, err
+	}
+
+	patchData := map[string]interface{}{
+		"spec": map[string]interface{}{
+			"replicas": replicas,
+		},
+	}
+	patchBytes, err := json.Marshal(patchData)
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal patch data: %w", err)
+	}
+
+	result, err := client.AppsV1().Deployments(namespace).Patch(ctx, name, types.StrategicMergePatchType, patchBytes, metav1.PatchOptions{})
+	if err != nil {
+		return nil, apperrors.NormalizeK8sError(err, "scale deployment")
+	}
+
+	return &DeploymentDetailResponse{Deployment: result}, nil
+}
+
+// RestartDeployment performs a rolling restart of a deployment using kubectl.kubernetes.io/restartedAt annotation
+func (s *WorkloadService) RestartDeployment(ctx context.Context, clusterID uint, namespace, name string) (*DeploymentDetailResponse, error) {
+	client, err := s.registry.GetClientset(clusterID)
+	if err != nil {
+		return nil, err
+	}
+
+	patchData := map[string]interface{}{
+		"spec": map[string]interface{}{
+			"template": map[string]interface{}{
+				"metadata": map[string]interface{}{
+					"annotations": map[string]interface{}{
+						"kubectl.kubernetes.io/restartedAt": time.Now().Format(time.RFC3339),
+					},
+				},
+			},
+		},
+	}
+	patchBytes, err := json.Marshal(patchData)
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal patch data: %w", err)
+	}
+
+	result, err := client.AppsV1().Deployments(namespace).Patch(ctx, name, types.StrategicMergePatchType, patchBytes, metav1.PatchOptions{})
+	if err != nil {
+		return nil, apperrors.NormalizeK8sError(err, "restart deployment")
+	}
+
+	return &DeploymentDetailResponse{Deployment: result}, nil
+}
+
+// DeleteDeployment deletes a deployment
+func (s *WorkloadService) DeleteDeployment(ctx context.Context, clusterID uint, namespace, name string) error {
+	client, err := s.registry.GetClientset(clusterID)
+	if err != nil {
+		return err
+	}
+
+	err = client.AppsV1().Deployments(namespace).Delete(ctx, name, metav1.DeleteOptions{})
+	if err != nil {
+		return apperrors.NormalizeK8sError(err, "delete deployment")
+	}
+
+	return nil
+}
+
+// CountDeploymentPods counts the pods owned by a deployment (for delete confirmation)
+func (s *WorkloadService) CountDeploymentPods(ctx context.Context, clusterID uint, namespace, deploymentName string) (int, error) {
+	client, err := s.registry.GetClientset(clusterID)
+	if err != nil {
+		return 0, err
+	}
+
+	opts := &metav1.ListOptions{
+		FieldSelector: fmt.Sprintf("metadata.ownerReferences.name=%s,metadata.ownerReferences.kind=Deployment", deploymentName),
+	}
+
+	pods, err := client.CoreV1().Pods(namespace).List(ctx, *opts)
+	if err != nil {
+		return 0, apperrors.NormalizeK8sError(err, "list pods")
+	}
+
+	return len(pods.Items), nil
+}
+
+// ==================== Pod Delete Operations (K8S-09, K8S-10) ====================
+
+// DeletePod deletes a pod
+func (s *WorkloadService) DeletePod(ctx context.Context, clusterID uint, namespace, podName string) error {
+	client, err := s.registry.GetClientset(clusterID)
+	if err != nil {
+		return err
+	}
+
+	err = client.CoreV1().Pods(namespace).Delete(ctx, podName, metav1.DeleteOptions{})
+	if err != nil {
+		return apperrors.NormalizeK8sError(err, "delete pod")
+	}
+
+	return nil
 }
