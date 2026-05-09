@@ -2,8 +2,10 @@ package controllers
 
 import (
 	stderrors "errors"
+	"fmt"
 	"net/http"
 	"strconv"
+	"sync"
 
 	"som-platform/pkg/errors"
 	"som-platform/pkg/response"
@@ -259,6 +261,168 @@ func (c *WorkloadController) GetDeployment(ctx *gin.Context) {
 	}
 
 	response.Success(ctx, deployment)
+}
+
+// UpdateDeploymentRequest represents the PATCH request body for deployment operations
+type UpdateDeploymentRequest struct {
+	Replicas       *int32 `json:"replicas,omitempty"`
+	Mode           string `json:"mode,omitempty"` // "scale", "restart-fast", "restart-rolling"
+	ResourceVersion string `json:"resourceVersion,omitempty"`
+}
+
+// UpdateDeployment handles PATCH /api/v1/k8s/clusters/:cluster_id/namespaces/:namespace/deployments/:deployment
+func (c *WorkloadController) UpdateDeployment(ctx *gin.Context) {
+	clusterID, ok := parseClusterID(ctx)
+	if !ok {
+		return
+	}
+
+	namespace := ctx.Param("namespace")
+	deploymentName := ctx.Param("deployment")
+
+	if namespace == "" || deploymentName == "" {
+		requestID, _ := ctx.Get("request_id")
+		requestIDStr, _ := requestID.(string)
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_REQUEST", "namespace and deployment are required", errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	var req UpdateDeploymentRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_REQUEST", "invalid request body", errors.LayerHandler, ""))
+		return
+	}
+
+	// Validate replicas if provided (0-1000)
+	if req.Replicas != nil && (*req.Replicas < 0 || *req.Replicas > 1000) {
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_REPLICAS", "replicas must be between 0 and 1000", errors.LayerHandler, ""))
+		return
+	}
+
+	switch req.Mode {
+	case "scale", "":
+		// Scale operation
+		if req.Replicas == nil {
+			response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_REQUEST", "replicas required for scale mode", errors.LayerHandler, ""))
+			return
+		}
+		result, err := c.svc.ScaleDeployment(ctx.Request.Context(), clusterID, namespace, deploymentName, *req.Replicas)
+		if err != nil {
+			var domainErr *errors.DomainError
+			if stderrors.As(err, &domainErr) {
+				response.Error(ctx, http.StatusInternalServerError, domainErr)
+			} else {
+				response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, ""))
+			}
+			return
+		}
+		response.Success(ctx, result)
+
+	case "restart-rolling":
+		// Rolling restart via annotation
+		result, err := c.svc.RestartDeployment(ctx.Request.Context(), clusterID, namespace, deploymentName)
+		if err != nil {
+			var domainErr *errors.DomainError
+			if stderrors.As(err, &domainErr) {
+				response.Error(ctx, http.StatusInternalServerError, domainErr)
+			} else {
+				response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, ""))
+			}
+			return
+		}
+		response.Success(ctx, result)
+
+	case "restart-fast":
+		// Fast restart: delete all pods and let K8s recreate them
+		// First get the pods owned by this deployment
+		pods, err := c.svc.ListPods(ctx.Request.Context(), clusterID, namespace, 100, "", fmt.Sprintf("metadata.ownerReferences.name=%s,metadata.ownerReferences.kind=Deployment", deploymentName), "")
+		if err != nil {
+			var domainErr *errors.DomainError
+			if stderrors.As(err, &domainErr) {
+				response.Error(ctx, http.StatusInternalServerError, domainErr)
+			} else {
+				response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, ""))
+			}
+			return
+		}
+
+		// Delete all pods concurrently
+		var wg sync.WaitGroup
+		var deleteErr error
+		var mu sync.Mutex
+		for _, pod := range pods.Items {
+			wg.Add(1)
+			go func(podName string) {
+				defer wg.Done()
+				err := c.svc.DeletePod(ctx.Request.Context(), clusterID, namespace, podName)
+				if err != nil {
+					mu.Lock()
+					if deleteErr == nil {
+						deleteErr = err
+					}
+					mu.Unlock()
+				}
+			}(pod.Name)
+		}
+		wg.Wait()
+
+		if deleteErr != nil {
+			var domainErr *errors.DomainError
+			if stderrors.As(deleteErr, &domainErr) {
+				response.Error(ctx, http.StatusInternalServerError, domainErr)
+			} else {
+				response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, ""))
+			}
+			return
+		}
+
+		// Return updated deployment
+		result, err := c.svc.GetDeployment(ctx.Request.Context(), clusterID, namespace, deploymentName)
+		if err != nil {
+			var domainErr *errors.DomainError
+			if stderrors.As(err, &domainErr) {
+				response.Error(ctx, http.StatusInternalServerError, domainErr)
+			} else {
+				response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, ""))
+			}
+			return
+		}
+		response.Success(ctx, result)
+
+	default:
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_MODE", "invalid mode, must be 'scale', 'restart-fast', or 'restart-rolling'", errors.LayerHandler, ""))
+	}
+}
+
+// DeleteDeployment handles DELETE /api/v1/k8s/clusters/:cluster_id/namespaces/:namespace/deployments/:deployment
+func (c *WorkloadController) DeleteDeployment(ctx *gin.Context) {
+	clusterID, ok := parseClusterID(ctx)
+	if !ok {
+		return
+	}
+
+	namespace := ctx.Param("namespace")
+	deploymentName := ctx.Param("deployment")
+
+	if namespace == "" || deploymentName == "" {
+		requestID, _ := ctx.Get("request_id")
+		requestIDStr, _ := requestID.(string)
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_REQUEST", "namespace and deployment are required", errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	err := c.svc.DeleteDeployment(ctx.Request.Context(), clusterID, namespace, deploymentName)
+	if err != nil {
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, ""))
+		}
+		return
+	}
+
+	response.Success(ctx, nil)
 }
 
 // ==================== Service Endpoints (WORKLOAD-05) ====================

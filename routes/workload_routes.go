@@ -31,6 +31,8 @@ func RegisterWorkloadRoutes(rg *gin.RouterGroup, workloadCtrl *controllers.Workl
 				// Deployments (WORKLOAD-03, WORKLOAD-04)
 				namespaces.GET("/deployments", workloadCtrl.ListDeployments)
 				namespaces.GET("/deployments/:deployment", workloadCtrl.GetDeployment)
+				namespaces.PATCH("/deployments/:deployment", workloadCtrl.UpdateDeployment)
+				namespaces.DELETE("/deployments/:deployment", workloadCtrl.DeleteDeployment)
 
 				// Services (WORKLOAD-05)
 				namespaces.GET("/services", workloadCtrl.ListServices)
