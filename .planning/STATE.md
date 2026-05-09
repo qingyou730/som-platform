@@ -1,10 +1,16 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.0
-status: milestone_complete
-stopped_at: v2.0 milestone complete
-last_updated: "2026-05-09T07:50:00Z"
-last_activity: 2026-05-09 -- v2.0 milestone shipped
+milestone: v2.1
+milestone_name: K8s 详情 + 告警规则 + 执行历史 + 仪表盘增强
+status: planning
+last_updated: "2026-05-09T08:08:31.312Z"
+last_activity: 2026-05-09
+progress:
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # Project State: SOM-Platform
@@ -26,3 +32,10 @@ Items acknowledged and deferred at v2.0 milestone close:
 ---
 
 *State updated: 2026-05-09 — v2.0 milestone shipped*
+
+## Current Position
+
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements
+Last activity: 2026-05-09 — Milestone v2.1 started
