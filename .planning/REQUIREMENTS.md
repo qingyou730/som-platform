@@ -10,28 +10,28 @@
 
 ### 1.1 K8s Service 详情页
 
-- [ ] **K8S-01**: 用户可以查看 Service 详情页，包括名称、命名空间、类型、标签、选择器、端口映射、关联 Pod
-- [ ] **K8S-02**: 用户可以从 Service 详情页跳转至关联的 Pod 列表
+- [x] **K8S-01**: 用户可以查看 Service 详情页，包括名称、命名空间、类型、标签、选择器、端口映射、关联 Pod
+- [x] **K8S-02**: 用户可以从 Service 详情页跳转至关联的 Pod 列表
 
 ### 1.2 K8s Deployment 操作
 
-- [ ] **K8S-03**: 用户可以在 Deployment 详情页对 Deployment 进行扩缩容（设置副本数）
-- [ ] **K8S-04**: 用户可以在 Deployment 详情页重启 Deployment（删除 Pod 触发重建）
-- [ ] **K8S-05**: 用户可以在 Deployment 详情页删除 Deployment（带二次确认）
-- [ ] **K8S-06**: K8s 写操作使用 optimistic locking（resourceVersion），遇到 409 Conflict 时自动重试
+- [x] **K8S-03**: 用户可以在 Deployment 详情页对 Deployment 进行扩缩容（设置副本数）
+- [x] **K8S-04**: 用户可以在 Deployment 详情页重启 Deployment（删除 Pod 触发重建）
+- [x] **K8S-05**: 用户可以在 Deployment 详情页删除 Deployment（带二次确认）
+- [x] **K8S-06**: K8s 写操作使用 optimistic locking（resourceVersion），遇到 409 Conflict 时自动重试
 
 ### 1.3 K8s Pod 操作
 
-- [ ] **K8S-07**: 用户可以在 Pod 详情页删除 Pod（带二次确认）
+- [x] **K8S-07**: 用户可以在 Pod 详情页删除 Pod（带二次确认）
 
 ### 1.4 K8s Service 操作
 
-- [ ] **K8S-08**: 用户可以在 Service 详情页删除 Service（带二次确认）
+- [x] **K8S-08**: 用户可以在 Service 详情页删除 Service（带二次确认）
 
 ### 1.5 K8s 操作安全
 
-- [ ] **K8S-09**: 所有删除操作要求用户在确认对话框中输入资源名称进行二次确认
-- [ ] **K8S-10**: 删除操作前显示操作影响的范围（如"将删除 N 个 Pod"）
+- [x] **K8S-09**: 所有删除操作要求用户在确认对话框中输入资源名称进行二次确认
+- [x] **K8S-10**: 删除操作前显示操作影响的范围（如"将删除 N 个 Pod"）
 
 ---
 
