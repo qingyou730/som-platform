@@ -995,3 +995,18 @@ func (s *WorkloadService) DeletePod(ctx context.Context, clusterID uint, namespa
 
 	return nil
 }
+
+// DeleteService deletes a service
+func (s *WorkloadService) DeleteService(ctx context.Context, clusterID uint, namespace, svcName string) error {
+	client, err := s.registry.GetClientset(clusterID)
+	if err != nil {
+		return err
+	}
+
+	err = client.CoreV1().Services(namespace).Delete(ctx, svcName, metav1.DeleteOptions{})
+	if err != nil {
+		return apperrors.NormalizeK8sError(err, "delete service")
+	}
+
+	return nil
+}
