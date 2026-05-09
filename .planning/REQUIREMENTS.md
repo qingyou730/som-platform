@@ -109,13 +109,13 @@
 
 | REQ-ID | Phase | Description |
 |--------|-------|-------------|
-| K8S-01 ~ K8S-02 | Phase 1 | K8s 详情页 |
-| K8S-03 ~ K8S-10 | Phase 1 | K8s 操作 + 安全确认 |
-| DASH-01 ~ DASH-08 | Phase 2 | 仪表盘增强 |
-| ALERT-01 ~ ALERT-08 | Phase 3 | Prometheus 告警规则 |
-| EXEC-01 ~ EXEC-07 | Phase 4 | 执行历史增强 |
+| K8S-01 ~ K8S-02 | Phase 27 | K8s 详情页 |
+| K8S-03 ~ K8S-10 | Phase 27 | K8s 操作 + 安全确认 |
+| DASH-01 ~ DASH-08 | Phase 28 | 仪表盘增强 |
+| ALERT-01 ~ ALERT-08 | Phase 29 | Prometheus 告警规则 |
+| EXEC-01 ~ EXEC-07 | Phase 30 | 执行历史增强 |
 
 ---
 
 *Requirements defined: 2026-05-09*
-*Total active requirements: 28*
+*Total active requirements: 33*
