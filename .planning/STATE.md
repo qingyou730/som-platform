@@ -3,8 +3,9 @@ gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: K8s 详情 + 告警规则 + 执行历史 + 仪表盘增强
 status: planning
-last_updated: "2026-05-09"
-last_activity: 2026-05-09
+stopped_at: Phase 27 UI-SPEC approved
+last_updated: "2026-05-09T08:39:13.289Z"
+last_activity: 2026-05-09 — v2.1 roadmap created
 progress:
   total_phases: 4
   completed_phases: 0
@@ -43,6 +44,7 @@ Progress: [░░░░░░░░░░] 0%
 ## Performance Metrics
 
 **Velocity:**
+
 - Total plans completed: 0 (v2.1 not started)
 - Average duration: N/A
 - Total execution time: 0.0 hours
@@ -57,6 +59,7 @@ Progress: [░░░░░░░░░░] 0%
 | 30 | TBD | - | - |
 
 **Recent Trend:**
+
 - Last 5 plans: N/A (v2.1 not started)
 - Trend: N/A
 
@@ -81,6 +84,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-05-09
-Stopped at: v2.1 roadmap created
-Resume file: None
+Last session: 2026-05-09T08:39:13.283Z
+Stopped at: Phase 27 UI-SPEC approved
+Resume file: .planning/phases/27-k8s/27-UI-SPEC.md
