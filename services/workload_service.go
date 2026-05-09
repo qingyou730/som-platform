@@ -468,6 +468,8 @@ func (s *WorkloadService) GetPod(ctx context.Context, clusterID uint, namespace,
 		// WR-02: Log warning but don't fail - pod details are still valuable
 		// Events are supplementary info; pod data is the primary concern
 		fmt.Printf("warning: failed to fetch events for pod %s/%s: %v\n", namespace, podName, err)
+		// CR-01 fix: avoid nil pointer dereference on events.Items
+		events = &corev1.EventList{}
 	}
 
 	return &PodDetailResponse{
