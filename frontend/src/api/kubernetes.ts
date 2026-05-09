@@ -336,6 +336,14 @@ export const k8sApi = {
     await apiClient.delete(`/k8s/clusters/${clusterId}/namespaces/${namespace}/deployments/${name}`);
   },
 
+  deletePod: async (clusterId: number, namespace: string, podName: string): Promise<void> => {
+    await apiClient.delete(`/k8s/clusters/${clusterId}/namespaces/${namespace}/pods/${podName}`);
+  },
+
+  deleteService: async (clusterId: number, namespace: string, svcName: string): Promise<void> => {
+    await apiClient.delete(`/k8s/clusters/${clusterId}/namespaces/${namespace}/services/${svcName}`);
+  },
+
   countDeploymentPods: async (clusterId: number, namespace: string, deploymentName: string): Promise<number> => {
     const response = await apiClient.get(`/k8s/clusters/${clusterId}/namespaces/${namespace}/pods`, {
       params: {

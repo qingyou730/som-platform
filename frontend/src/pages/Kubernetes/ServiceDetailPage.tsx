@@ -1,9 +1,11 @@
-import { Tabs, Table, Card, Tag, Descriptions, Button, Skeleton, message, Collapse } from 'antd';
+import { useState } from 'react';
+import { Tabs, Table, Card, Tag, Descriptions, Button, Skeleton, message, Collapse, Alert } from 'antd';
 import type { TableColumnsType } from 'antd';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
 import { useKubernetesStore } from '../../stores/kubernetesStore';
 import { k8sApi, type PodResponse } from '../../api/kubernetes';
+import DeleteConfirmModal from '../../components/kubernetes/DeleteConfirmModal';
 import { ArrowLeftOutlined, FileTextOutlined } from '@ant-design/icons';
 
 const SERVICE_TYPE_COLORS: Record<string, string> = {
@@ -24,6 +26,9 @@ export default function ServiceDetailPage() {
   const namespace = selectedNamespace || urlNamespace;
   const navigate = useNavigate();
   const selectedClusterId = useKubernetesStore((s) => s.selectedClusterId);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [showConflictBanner, setShowConflictBanner] = useState(false);
+  const queryClient = useQueryClient();
 
   // Fetch service detail
   const {
@@ -33,6 +38,22 @@ export default function ServiceDetailPage() {
     queryKey: ['service', selectedClusterId, namespace, service],
     queryFn: () => k8sApi.getService(selectedClusterId!, namespace, service),
     enabled: !!selectedClusterId && !!namespace && !!service,
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: () => k8sApi.deleteService(selectedClusterId!, namespace, service!),
+    onSuccess: () => {
+      message.success('删除成功');
+      navigate(-1);
+    },
+    onError: (err: any) => {
+      const errorCode = err?.response?.data?.code;
+      if (errorCode === 'ERR_K8S_CONFLICT' || err?.message?.includes('409')) {
+        setShowConflictBanner(true);
+      } else {
+        message.error(err?.response?.data?.message || '操作失败');
+      }
+    },
   });
 
   // Fetch related pods using label selector
@@ -366,10 +387,44 @@ export default function ServiceDetailPage() {
             {SERVICE_TYPE_TEXT[serviceType] || serviceType}
           </Tag>
         )}
+        {/* Delete button */}
+        <div className="ml-auto">
+          <Button danger onClick={() => setDeleteModalOpen(true)}>删除</Button>
+        </div>
       </div>
+
+      {/* 409 Conflict Banner */}
+      {showConflictBanner && (
+        <Alert
+          type="warning"
+          message="资源已被其他操作修改"
+          description="请刷新页面后重试操作"
+          showIcon
+          className="mb-4"
+          action={
+            <Button size="small" onClick={() => {
+              setShowConflictBanner(false);
+              queryClient.invalidateQueries({ queryKey: ['service', selectedClusterId, namespace, service] });
+            }}>
+              刷新
+            </Button>
+          }
+        />
+      )}
 
       {/* Tabs */}
       <Tabs items={tabItems} />
+
+      {/* Delete Confirm Modal */}
+      <DeleteConfirmModal
+        open={deleteModalOpen}
+        onCancel={() => setDeleteModalOpen(false)}
+        onConfirm={() => deleteMutation.mutate()}
+        resourceType="Service"
+        resourceName={service || ''}
+        affectedCount={0}
+        isDeleting={deleteMutation.isPending}
+      />
     </div>
   );
 }

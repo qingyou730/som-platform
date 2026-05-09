@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Tabs, Table, Card, Tag, Descriptions, Button, Skeleton, message, Collapse } from 'antd';
+import { Tabs, Table, Card, Tag, Descriptions, Button, Skeleton, message, Collapse, Alert } from 'antd';
 import type { TableColumnsType } from 'antd';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
 import { useKubernetesStore } from '../../stores/kubernetesStore';
 import { k8sApi } from '../../api/kubernetes';
 import LogViewer from '../../components/kubernetes/LogViewer';
+import DeleteConfirmModal from '../../components/kubernetes/DeleteConfirmModal';
 import { ArrowLeftOutlined, FileTextOutlined } from '@ant-design/icons';
 
 const POD_STATUS_COLORS: Record<string, string> = {
@@ -31,6 +32,9 @@ export default function PodDetailPage() {
   const navigate = useNavigate();
   const selectedClusterId = useKubernetesStore((s) => s.selectedClusterId);
   const [logViewerOpen, setLogViewerOpen] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [showConflictBanner, setShowConflictBanner] = useState(false);
+  const queryClient = useQueryClient();
 
   const {
     data: podDetail,
@@ -39,6 +43,22 @@ export default function PodDetailPage() {
     queryKey: ['pod', selectedClusterId, namespace, pod],
     queryFn: () => k8sApi.getPod(selectedClusterId!, namespace, pod),
     enabled: !!selectedClusterId && !!namespace && !!pod,
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: () => k8sApi.deletePod(selectedClusterId!, namespace, pod!),
+    onSuccess: () => {
+      message.success('删除成功');
+      navigate(-1);
+    },
+    onError: (err: any) => {
+      const errorCode = err?.response?.data?.code;
+      if (errorCode === 'ERR_K8S_CONFLICT' || err?.message?.includes('409')) {
+        setShowConflictBanner(true);
+      } else {
+        message.error(err?.response?.data?.message || '操作失败');
+      }
+    },
   });
 
   const handleCopyYaml = async () => {
@@ -306,7 +326,30 @@ export default function PodDetailPage() {
             {POD_STATUS_TEXT[podInfo?.status?.phase || ''] || podInfo?.status?.phase}
           </Tag>
         )}
+        {/* Delete button */}
+        <div className="ml-auto">
+          <Button danger onClick={() => setDeleteModalOpen(true)}>删除</Button>
+        </div>
       </div>
+
+      {/* 409 Conflict Banner */}
+      {showConflictBanner && (
+        <Alert
+          type="warning"
+          message="资源已被其他操作修改"
+          description="请刷新页面后重试操作"
+          showIcon
+          className="mb-4"
+          action={
+            <Button size="small" onClick={() => {
+              setShowConflictBanner(false);
+              queryClient.invalidateQueries({ queryKey: ['pod', selectedClusterId, namespace, pod] });
+            }}>
+              刷新
+            </Button>
+          }
+        />
+      )}
 
       {/* Tabs */}
       <Tabs items={tabItems} />
@@ -319,6 +362,17 @@ export default function PodDetailPage() {
         namespace={namespace}
         pod={pod}
         containers={containers.map((c: any) => c.name)}
+      />
+
+      {/* Delete Confirm Modal */}
+      <DeleteConfirmModal
+        open={deleteModalOpen}
+        onCancel={() => setDeleteModalOpen(false)}
+        onConfirm={() => deleteMutation.mutate()}
+        resourceType="Pod"
+        resourceName={pod || ''}
+        affectedCount={1}
+        isDeleting={deleteMutation.isPending}
       />
     </div>
   );
