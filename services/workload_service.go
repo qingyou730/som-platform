@@ -801,9 +801,15 @@ func (s *WorkloadService) StreamPodLogs(c *gin.Context, clusterID uint, namespac
 	c.Header("Content-Type", "text/event-stream")
 	c.Header("Cache-Control", "no-cache")
 	c.Header("Connection", "keep-alive")
+	// IN-02: CORS header - for production with stricter requirements,
+	// consider making this configurable via environment variable SSE_ALLOWED_ORIGIN
 	c.Header("Access-Control-Allow-Origin", "*")
 
 	// Stream logs as SSE events
+	// IN-01: For production deployment behind reverse proxies (nginx, etc.),
+	// proxy buffer settings should be configured for SSE to work correctly:
+	// - nginx: proxy_buffering off; proxy_cache off;
+	// This ensures real-time streaming without buffering delays.
 	c.Stream(func(w io.Writer) bool {
 		line := make([]byte, 4096)
 		n, err := logStream.Read(line)
