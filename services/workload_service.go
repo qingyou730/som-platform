@@ -457,7 +457,12 @@ func (s *WorkloadService) GetPod(ctx context.Context, clusterID uint, namespace,
 		FieldSelector: fmt.Sprintf("involvedObject.name=%s,involvedObject.namespace=%s,involvedObject.kind=Pod",
 			podName, namespace),
 	}
-	events, _ := client.CoreV1().Events(namespace).List(ctx, *eventOpts)
+	events, err := client.CoreV1().Events(namespace).List(ctx, *eventOpts)
+	if err != nil {
+		// WR-02: Log warning but don't fail - pod details are still valuable
+		// Events are supplementary info; pod data is the primary concern
+		fmt.Printf("warning: failed to fetch events for pod %s/%s: %v\n", namespace, podName, err)
+	}
 
 	return &PodDetailResponse{
 		Pod:    pod,
