@@ -2,6 +2,7 @@ package routes
 
 import (
 	"som-platform/controllers"
+	"som-platform/pkg/errors"
 	"som-platform/pkg/response"
 	"som-platform/services"
 
@@ -38,10 +39,19 @@ func RegisterPrometheusConfigRoutesWithMiddleware(rg *gin.RouterGroup, jwtMW *jw
 	configs.Use(middleware)
 	{
 		// These handlers will return 503 error since db is nil
-		configs.GET("", func(c *gin.Context) { response.Error(c, 503, "database unavailable"); c.Abort() })
-		configs.GET("/:id", func(c *gin.Context) { response.Error(c, 503, "database unavailable"); c.Abort() })
-		configs.POST("", func(c *gin.Context) { response.Error(c, 503, "database unavailable"); c.Abort() })
-		configs.PUT("/:id", func(c *gin.Context) { response.Error(c, 503, "database unavailable"); c.Abort() })
-		configs.DELETE("/:id", func(c *gin.Context) { response.Error(c, 503, "database unavailable"); c.Abort() })
+		configs.GET("", dbUnavailableHandler())
+		configs.GET("/:id", dbUnavailableHandler())
+		configs.POST("", dbUnavailableHandler())
+		configs.PUT("/:id", dbUnavailableHandler())
+		configs.DELETE("/:id", dbUnavailableHandler())
+	}
+}
+
+func dbUnavailableHandler() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		requestID, _ := c.Get("request_id")
+		requestIDStr, _ := requestID.(string)
+		response.Error(c, 503, errors.New("ERR_DB_UNAVAILABLE", "database unavailable", errors.LayerHandler, requestIDStr))
+		c.Abort()
 	}
 }

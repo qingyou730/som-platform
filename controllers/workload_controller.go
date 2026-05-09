@@ -24,9 +24,11 @@ func NewWorkloadController(svc *services.WorkloadService) *WorkloadController {
 
 // parseClusterID extracts and validates cluster_id from URL params
 func parseClusterID(ctx *gin.Context) (uint, bool) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	id, err := strconv.ParseUint(ctx.Param("cluster_id"), 10, 64)
 	if err != nil {
-		response.Error(ctx, http.StatusBadRequest, "invalid cluster_id")
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_CLUSTER_ID", "invalid cluster_id", errors.LayerHandler, requestIDStr))
 		return 0, false
 	}
 	return uint(id), true
@@ -45,9 +47,9 @@ func (c *WorkloadController) GetClusterOverview(ctx *gin.Context) {
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+			response.Error(ctx, http.StatusInternalServerError, domainErr)
 		} else {
-			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+			response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, ""))
 		}
 		return
 	}
@@ -66,9 +68,9 @@ func (c *WorkloadController) ListNodes(ctx *gin.Context) {
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+			response.Error(ctx, http.StatusInternalServerError, domainErr)
 		} else {
-			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+			response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, ""))
 		}
 		return
 	}
@@ -87,9 +89,9 @@ func (c *WorkloadController) ListNamespaces(ctx *gin.Context) {
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+			response.Error(ctx, http.StatusInternalServerError, domainErr)
 		} else {
-			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+			response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, ""))
 		}
 		return
 	}
@@ -119,9 +121,9 @@ func (c *WorkloadController) ListPods(ctx *gin.Context) {
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+			response.Error(ctx, http.StatusInternalServerError, domainErr)
 		} else {
-			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+			response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, ""))
 		}
 		return
 	}
@@ -140,7 +142,9 @@ func (c *WorkloadController) GetPod(ctx *gin.Context) {
 	podName := ctx.Param("pod")
 
 	if namespace == "" || podName == "" {
-		response.Error(ctx, http.StatusBadRequest, "namespace and pod are required")
+		requestID, _ := ctx.Get("request_id")
+		requestIDStr, _ := requestID.(string)
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_REQUEST", "namespace and pod are required", errors.LayerHandler, requestIDStr))
 		return
 	}
 
@@ -148,9 +152,9 @@ func (c *WorkloadController) GetPod(ctx *gin.Context) {
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+			response.Error(ctx, http.StatusInternalServerError, domainErr)
 		} else {
-			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+			response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, ""))
 		}
 		return
 	}
@@ -180,9 +184,9 @@ func (c *WorkloadController) ListDeployments(ctx *gin.Context) {
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+			response.Error(ctx, http.StatusInternalServerError, domainErr)
 		} else {
-			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+			response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, ""))
 		}
 		return
 	}
@@ -201,7 +205,9 @@ func (c *WorkloadController) GetDeployment(ctx *gin.Context) {
 	deploymentName := ctx.Param("deployment")
 
 	if namespace == "" || deploymentName == "" {
-		response.Error(ctx, http.StatusBadRequest, "namespace and deployment are required")
+		requestID, _ := ctx.Get("request_id")
+		requestIDStr, _ := requestID.(string)
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_REQUEST", "namespace and deployment are required", errors.LayerHandler, requestIDStr))
 		return
 	}
 
@@ -209,9 +215,9 @@ func (c *WorkloadController) GetDeployment(ctx *gin.Context) {
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+			response.Error(ctx, http.StatusInternalServerError, domainErr)
 		} else {
-			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+			response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, ""))
 		}
 		return
 	}
@@ -241,9 +247,9 @@ func (c *WorkloadController) ListServices(ctx *gin.Context) {
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+			response.Error(ctx, http.StatusInternalServerError, domainErr)
 		} else {
-			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+			response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, ""))
 		}
 		return
 	}
@@ -262,7 +268,9 @@ func (c *WorkloadController) GetService(ctx *gin.Context) {
 	serviceName := ctx.Param("service")
 
 	if namespace == "" || serviceName == "" {
-		response.Error(ctx, http.StatusBadRequest, "namespace and service are required")
+		requestID, _ := ctx.Get("request_id")
+		requestIDStr, _ := requestID.(string)
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_REQUEST", "namespace and service are required", errors.LayerHandler, requestIDStr))
 		return
 	}
 
@@ -270,9 +278,9 @@ func (c *WorkloadController) GetService(ctx *gin.Context) {
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+			response.Error(ctx, http.StatusInternalServerError, domainErr)
 		} else {
-			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+			response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, ""))
 		}
 		return
 	}
@@ -302,9 +310,9 @@ func (c *WorkloadController) ListConfigMaps(ctx *gin.Context) {
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+			response.Error(ctx, http.StatusInternalServerError, domainErr)
 		} else {
-			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+			response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, ""))
 		}
 		return
 	}
@@ -332,9 +340,9 @@ func (c *WorkloadController) ListSecrets(ctx *gin.Context) {
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+			response.Error(ctx, http.StatusInternalServerError, domainErr)
 		} else {
-			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+			response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, ""))
 		}
 		return
 	}
@@ -355,7 +363,9 @@ func (c *WorkloadController) StreamPodLogs(ctx *gin.Context) {
 	podName := ctx.Param("pod")
 
 	if namespace == "" || podName == "" {
-		response.Error(ctx, http.StatusBadRequest, "namespace and pod are required")
+		requestID, _ := ctx.Get("request_id")
+		requestIDStr, _ := requestID.(string)
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_REQUEST", "namespace and pod are required", errors.LayerHandler, requestIDStr))
 		return
 	}
 

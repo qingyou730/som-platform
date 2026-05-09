@@ -3,6 +3,7 @@ package controllers
 import (
 	"net/http"
 
+	"som-platform/pkg/errors"
 	"som-platform/pkg/monitoring"
 	"som-platform/pkg/response"
 	"som-platform/services"
@@ -23,6 +24,8 @@ func NewMonitoringController(svc *services.PrometheusConfigService) *MonitoringC
 }
 
 func (c *MonitoringController) GetMetricsSummary(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	env := ctx.Query("env")
 	if env == "" {
 		env = "prod"
@@ -32,7 +35,7 @@ func (c *MonitoringController) GetMetricsSummary(ctx *gin.Context) {
 	client := c.getClient(env)
 	summary, err := client.GetMetricSummary(instance)
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "Failed to query Prometheus")
+		response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_PROMETHEUS_QUERY", "Failed to query Prometheus", errors.LayerHandler, requestIDStr))
 		return
 	}
 
@@ -40,11 +43,13 @@ func (c *MonitoringController) GetMetricsSummary(ctx *gin.Context) {
 }
 
 func (c *MonitoringController) QueryPrometheus(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	query := ctx.Query("query")
 	env := ctx.Query("env")
 
 	if query == "" {
-		response.Error(ctx, http.StatusBadRequest, "query parameter required")
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_REQUEST", "query parameter required", errors.LayerHandler, requestIDStr))
 		return
 	}
 	if env == "" {
@@ -54,7 +59,7 @@ func (c *MonitoringController) QueryPrometheus(ctx *gin.Context) {
 	client := c.getClient(env)
 	result, err := client.QueryInstant(query)
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "Failed to query Prometheus")
+		response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_PROMETHEUS_QUERY", "Failed to query Prometheus", errors.LayerHandler, requestIDStr))
 		return
 	}
 
@@ -63,6 +68,8 @@ func (c *MonitoringController) QueryPrometheus(ctx *gin.Context) {
 
 // GetInstances returns list of available instances from Prometheus
 func (c *MonitoringController) GetInstances(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	env := ctx.Query("env")
 	if env == "" {
 		env = "prod"
@@ -71,7 +78,7 @@ func (c *MonitoringController) GetInstances(ctx *gin.Context) {
 	client := c.getClient(env)
 	instances, err := client.GetInstances()
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "Failed to query Prometheus")
+		response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_PROMETHEUS_QUERY", "Failed to query Prometheus", errors.LayerHandler, requestIDStr))
 		return
 	}
 

@@ -5,7 +5,6 @@ import (
 	"runtime/debug"
 
 	"som-platform/pkg/logger"
-	"som-platform/pkg/response"
 
 	"github.com/gin-gonic/gin"
 	"go.uber.org/zap"
@@ -31,9 +30,18 @@ func PanicRecoveryHandler() gin.HandlerFunc {
 					zap.String("stack", string(debug.Stack())),
 				)
 
-				// Return generic Chinese error JSON per D-16
+				// Build DomainError and call c.JSON directly to avoid import cycle
+				// (pkg/response imports pkg/errors, so pkg/errors cannot import pkg/response)
+				domainErr := New("ERR_PANIC", "服务器内部错误，请稍后重试", LayerHandler, reqIDStr)
+
+				// Return structured error JSON
 				// Do NOT call c.Abort() to let middleware chain continue cleanly
-				response.Error(c, http.StatusInternalServerError, "服务器内部错误，请稍后重试")
+				c.JSON(http.StatusInternalServerError, gin.H{
+					"code":       http.StatusInternalServerError,
+					"message":    domainErr.Message,
+					"data":       nil,
+					"requestId":  reqIDStr,
+				})
 			}
 		}()
 		c.Next()

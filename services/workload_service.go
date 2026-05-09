@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"time"
 
+	"som-platform/pkg/errors"
 	"som-platform/pkg/response"
 
 	"github.com/gin-gonic/gin"
@@ -589,7 +590,9 @@ func (s *WorkloadService) ListSecrets(clusterID uint, namespace, fieldSelector, 
 func (s *WorkloadService) StreamPodLogs(c *gin.Context, clusterID uint, namespace, podName string) error {
 	client, err := s.registry.GetClientset(clusterID)
 	if err != nil {
-		response.Error(c, 400, "invalid cluster")
+		requestID, _ := c.Get("request_id")
+		requestIDStr, _ := requestID.(string)
+		response.Error(c, 400, errors.New("ERR_INVALID_CLUSTER", "invalid cluster", errors.LayerService, requestIDStr))
 		return err
 	}
 
@@ -627,7 +630,9 @@ func (s *WorkloadService) StreamPodLogs(c *gin.Context, clusterID uint, namespac
 	req := client.CoreV1().Pods(namespace).GetLogs(podName, opts)
 	logStream, err := req.Stream(context.Background())
 	if err != nil {
-		response.Error(c, 500, "failed to get log stream: "+err.Error())
+		requestID, _ := c.Get("request_id")
+		requestIDStr, _ := requestID.(string)
+		response.Error(c, 500, errors.New("ERR_LOG_STREAM", "failed to get log stream: "+err.Error(), errors.LayerService, requestIDStr))
 		return err
 	}
 	defer logStream.Close()

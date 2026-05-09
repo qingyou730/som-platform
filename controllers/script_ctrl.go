@@ -32,6 +32,8 @@ type CreateScriptRequest struct {
 
 // ListScripts handles GET /api/v1/scripts
 func (c *ScriptController) ListScripts(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	page, _ := strconv.Atoi(ctx.DefaultQuery("page", "1"))
 	pageSize, _ := strconv.Atoi(ctx.DefaultQuery("pageSize", "20"))
 	interpreter := ctx.Query("interpreter")
@@ -45,7 +47,7 @@ func (c *ScriptController) ListScripts(ctx *gin.Context) {
 
 	scripts, total, err := c.svc.ListScripts(page, pageSize, interpreter)
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "Failed to list scripts")
+		response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_LIST_SCRIPTS", "Failed to list scripts", errors.LayerHandler, requestIDStr))
 		return
 	}
 
@@ -64,15 +66,17 @@ func (c *ScriptController) ListScripts(ctx *gin.Context) {
 
 // GetScript handles GET /api/v1/scripts/:id
 func (c *ScriptController) GetScript(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	id, err := strconv.ParseUint(ctx.Param("id"), 10, 64)
 	if err != nil {
-		response.Error(ctx, http.StatusBadRequest, "Invalid script ID")
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_SCRIPT_ID", "Invalid script ID", errors.LayerHandler, requestIDStr))
 		return
 	}
 
 	script, err := c.svc.GetScript(uint(id))
 	if err != nil {
-		response.Error(ctx, http.StatusNotFound, "Script not found")
+		response.Error(ctx, http.StatusNotFound, errors.New("ERR_SCRIPT_NOT_FOUND", "Script not found", errors.LayerHandler, requestIDStr))
 		return
 	}
 
@@ -91,15 +95,17 @@ func (c *ScriptController) GetScript(ctx *gin.Context) {
 
 // CreateScript handles POST /api/v1/scripts
 func (c *ScriptController) CreateScript(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	var req CreateScriptRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		response.Error(ctx, http.StatusBadRequest, "请求参数无效")
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_REQUEST", "请求参数无效", errors.LayerHandler, requestIDStr))
 		return
 	}
 
 	// Validate description length
 	if len(req.Description) > 256 {
-		response.Error(ctx, http.StatusBadRequest, "Description must be 256 characters or less")
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_DESCRIPTION_TOO_LONG", "Description must be 256 characters or less", errors.LayerHandler, requestIDStr))
 		return
 	}
 
@@ -107,18 +113,18 @@ func (c *ScriptController) CreateScript(ctx *gin.Context) {
 	if err != nil {
 		// Check for size limit error (application-level string comparison, not exposing raw error)
 		if err.Error() == "script size exceeds 64KB limit" {
-			response.Error(ctx, http.StatusRequestEntityTooLarge, "Script size exceeds 64KB limit")
+			response.Error(ctx, http.StatusRequestEntityTooLarge, errors.New("ERR_SCRIPT_TOO_LARGE", "Script size exceeds 64KB limit", errors.LayerHandler, requestIDStr))
 			return
 		}
 		if err.Error() == "invalid interpreter: must be one of bash, sh, python3" {
-			response.Error(ctx, http.StatusBadRequest, err.Error())
+			response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_INTERPRETER", err.Error(), errors.LayerHandler, requestIDStr))
 			return
 		}
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+			response.Error(ctx, http.StatusInternalServerError, domainErr)
 		} else {
-			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+			response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, requestIDStr))
 		}
 		return
 	}
@@ -128,22 +134,24 @@ func (c *ScriptController) CreateScript(ctx *gin.Context) {
 
 // UpdateScript handles PUT /api/v1/scripts/:id
 func (c *ScriptController) UpdateScript(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	id, err := strconv.ParseUint(ctx.Param("id"), 10, 64)
 	if err != nil {
-		response.Error(ctx, http.StatusBadRequest, "Invalid script ID")
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_SCRIPT_ID", "Invalid script ID", errors.LayerHandler, requestIDStr))
 		return
 	}
 
 	var updates map[string]interface{}
 	if err := ctx.ShouldBindJSON(&updates); err != nil {
-		response.Error(ctx, http.StatusBadRequest, "Invalid request")
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_REQUEST", "Invalid request", errors.LayerHandler, requestIDStr))
 		return
 	}
 
 	// Validate description length if present
 	if desc, ok := updates["description"].(string); ok {
 		if len(desc) > 256 {
-			response.Error(ctx, http.StatusBadRequest, "Description must be 256 characters or less")
+			response.Error(ctx, http.StatusBadRequest, errors.New("ERR_DESCRIPTION_TOO_LONG", "Description must be 256 characters or less", errors.LayerHandler, requestIDStr))
 			return
 		}
 	}
@@ -151,21 +159,21 @@ func (c *ScriptController) UpdateScript(ctx *gin.Context) {
 	// Validate interpreter if present
 	if interp, ok := updates["interpreter"].(string); ok {
 		if !models.ValidateInterpreter(interp) {
-			response.Error(ctx, http.StatusBadRequest, "Invalid interpreter: must be one of bash, sh, python3")
+			response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_INTERPRETER", "Invalid interpreter: must be one of bash, sh, python3", errors.LayerHandler, requestIDStr))
 			return
 		}
 	}
 
 	if err := c.svc.UpdateScript(uint(id), updates); err != nil {
 		if err.Error() == "script size exceeds 64KB limit" {
-			response.Error(ctx, http.StatusRequestEntityTooLarge, err.Error())
+			response.Error(ctx, http.StatusRequestEntityTooLarge, errors.New("ERR_SCRIPT_TOO_LARGE", err.Error(), errors.LayerHandler, requestIDStr))
 			return
 		}
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+			response.Error(ctx, http.StatusInternalServerError, domainErr)
 		} else {
-			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+			response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, requestIDStr))
 		}
 		return
 	}
@@ -175,18 +183,20 @@ func (c *ScriptController) UpdateScript(ctx *gin.Context) {
 
 // DeleteScript handles DELETE /api/v1/scripts/:id
 func (c *ScriptController) DeleteScript(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	id, err := strconv.ParseUint(ctx.Param("id"), 10, 64)
 	if err != nil {
-		response.Error(ctx, http.StatusBadRequest, "Invalid script ID")
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_SCRIPT_ID", "Invalid script ID", errors.LayerHandler, requestIDStr))
 		return
 	}
 
 	if err := c.svc.DeleteScript(uint(id)); err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+			response.Error(ctx, http.StatusInternalServerError, domainErr)
 		} else {
-			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+			response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, requestIDStr))
 		}
 		return
 	}

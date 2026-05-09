@@ -40,6 +40,8 @@ type UpdateClusterRequest struct {
 
 // ListClusters handles GET /api/v1/clusters
 func (c *K8sController) ListClusters(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	page, _ := strconv.Atoi(ctx.DefaultQuery("page", "1"))
 	pageSize, _ := strconv.Atoi(ctx.DefaultQuery("pageSize", "20"))
 
@@ -53,13 +55,13 @@ func (c *K8sController) ListClusters(ctx *gin.Context) {
 	// Get userID from JWT context for permission filtering
 	userID, exists := ctx.Get("userId")
 	if !exists {
-		response.Error(ctx, http.StatusUnauthorized, "User not authenticated")
+		response.Error(ctx, http.StatusUnauthorized, errors.New("ERR_UNAUTHORIZED", "User not authenticated", errors.LayerHandler, requestIDStr));
 		return
 	}
 
 	clusters, total, err := c.svc.ListClustersWithAuth(userID.(uint), page, pageSize)
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "Failed to list clusters")
+		response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_LIST_CLUSTERS", "Failed to list clusters", errors.LayerHandler, requestIDStr));
 		return
 	}
 
@@ -79,15 +81,17 @@ func (c *K8sController) ListClusters(ctx *gin.Context) {
 
 // GetCluster handles GET /api/v1/clusters/:id
 func (c *K8sController) GetCluster(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	id, err := strconv.ParseUint(ctx.Param("id"), 10, 64)
 	if err != nil {
-		response.Error(ctx, http.StatusBadRequest, "Invalid cluster ID")
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_CLUSTER_ID", "Invalid cluster ID", errors.LayerHandler, requestIDStr));
 		return
 	}
 
 	cluster, err := c.svc.GetCluster(uint(id))
 	if err != nil {
-		response.Error(ctx, http.StatusNotFound, "Cluster not found")
+		response.Error(ctx, http.StatusNotFound, errors.New("ERR_CLUSTER_NOT_FOUND", "Cluster not found", errors.LayerHandler, requestIDStr));
 		return
 	}
 
@@ -96,16 +100,18 @@ func (c *K8sController) GetCluster(ctx *gin.Context) {
 
 // CreateCluster handles POST /api/v1/clusters
 func (c *K8sController) CreateCluster(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	var req CreateClusterRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		response.Error(ctx, http.StatusBadRequest, "请求参数无效")
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_REQUEST", "请求参数无效", errors.LayerHandler, requestIDStr));
 		return
 	}
 
 	// Get userID from JWT context
 	userID, exists := ctx.Get("userId")
 	if !exists {
-		response.Error(ctx, http.StatusUnauthorized, "User not authenticated")
+		response.Error(ctx, http.StatusUnauthorized, errors.New("ERR_UNAUTHORIZED", "User not authenticated", errors.LayerHandler, requestIDStr));
 		return
 	}
 
@@ -113,9 +119,9 @@ func (c *K8sController) CreateCluster(ctx *gin.Context) {
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+			response.Error(ctx, http.StatusInternalServerError, domainErr);
 		} else {
-			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+			response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, requestIDStr));
 		}
 		return
 	}
@@ -125,15 +131,17 @@ func (c *K8sController) CreateCluster(ctx *gin.Context) {
 
 // UpdateCluster handles PUT /api/v1/clusters/:id
 func (c *K8sController) UpdateCluster(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	id, err := strconv.ParseUint(ctx.Param("id"), 10, 64)
 	if err != nil {
-		response.Error(ctx, http.StatusBadRequest, "Invalid cluster ID")
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_CLUSTER_ID", "Invalid cluster ID", errors.LayerHandler, requestIDStr));
 		return
 	}
 
 	var req UpdateClusterRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		response.Error(ctx, http.StatusBadRequest, "Invalid request")
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_REQUEST", "Invalid request", errors.LayerHandler, requestIDStr));
 		return
 	}
 
@@ -147,7 +155,7 @@ func (c *K8sController) UpdateCluster(ctx *gin.Context) {
 	}
 
 	if err := c.svc.UpdateCluster(uint(id), updates); err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "Failed to update cluster")
+		response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_UPDATE_CLUSTER", "Failed to update cluster", errors.LayerHandler, requestIDStr));
 		return
 	}
 
@@ -156,14 +164,16 @@ func (c *K8sController) UpdateCluster(ctx *gin.Context) {
 
 // DeleteCluster handles DELETE /api/v1/clusters/:id
 func (c *K8sController) DeleteCluster(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	id, err := strconv.ParseUint(ctx.Param("id"), 10, 64)
 	if err != nil {
-		response.Error(ctx, http.StatusBadRequest, "Invalid cluster ID")
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_CLUSTER_ID", "Invalid cluster ID", errors.LayerHandler, requestIDStr));
 		return
 	}
 
 	if err := c.svc.DeleteCluster(uint(id)); err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "Failed to delete cluster")
+		response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_DELETE_CLUSTER", "Failed to delete cluster", errors.LayerHandler, requestIDStr));
 		return
 	}
 
@@ -172,15 +182,17 @@ func (c *K8sController) DeleteCluster(ctx *gin.Context) {
 
 // TestConnectivity handles POST /api/v1/clusters/:id/test
 func (c *K8sController) TestConnectivity(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	id, err := strconv.ParseUint(ctx.Param("id"), 10, 64)
 	if err != nil {
-		response.Error(ctx, http.StatusBadRequest, "Invalid cluster ID")
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_CLUSTER_ID", "Invalid cluster ID", errors.LayerHandler, requestIDStr));
 		return
 	}
 
 	health, err := c.svc.TestConnectivity(uint(id))
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "Failed to test connectivity")
+		response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_TEST_CONNECTIVITY", "Failed to test connectivity", errors.LayerHandler, requestIDStr));
 		return
 	}
 
@@ -195,9 +207,11 @@ type TestKubeconfigRequest struct {
 // TestKubeconfig handles POST /api/v1/clusters/test-kubeconfig
 // Tests connectivity for a new kubeconfig before saving (no auth required)
 func (c *K8sController) TestKubeconfig(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	var req TestKubeconfigRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		response.Error(ctx, http.StatusBadRequest, "请求参数无效")
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_REQUEST", "请求参数无效", errors.LayerHandler, requestIDStr));
 		return
 	}
 

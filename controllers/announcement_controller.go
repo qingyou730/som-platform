@@ -24,15 +24,17 @@ func NewAnnouncementController(svc *services.AnnouncementService) *AnnouncementC
 // List handles GET /api/v1/announcements (admin only)
 // Returns paginated announcement list sorted by priority DESC, created_at DESC
 func (ctrl *AnnouncementController) List(c *gin.Context) {
+	requestID, _ := c.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	page, _ := strconv.Atoi(c.DefaultQuery("page", "1"))
 	pageSize, _ := strconv.Atoi(c.DefaultQuery("pageSize", "20"))
 	announcements, total, err := ctrl.svc.List(page, pageSize)
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(c, 500, domainErr.Message)
+			response.Error(c, 500, domainErr)
 		} else {
-			response.Error(c, 500, "系统内部错误，请稍后重试")
+			response.Error(c, 500, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, requestIDStr))
 		}
 		return
 	}
@@ -41,10 +43,12 @@ func (ctrl *AnnouncementController) List(c *gin.Context) {
 
 // GetByID handles GET /api/v1/announcements/:id (admin only)
 func (ctrl *AnnouncementController) GetByID(c *gin.Context) {
+	requestID, _ := c.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	announcement, err := ctrl.svc.GetByID(uint(id))
 	if err != nil {
-		response.Error(c, 404, "announcement not found")
+		response.Error(c, 404, errors.New("ERR_NOT_FOUND", "announcement not found", errors.LayerHandler, requestIDStr))
 		return
 	}
 	response.Success(c, announcement)
@@ -52,6 +56,8 @@ func (ctrl *AnnouncementController) GetByID(c *gin.Context) {
 
 // Create handles POST /api/v1/announcements (admin only)
 func (ctrl *AnnouncementController) Create(c *gin.Context) {
+	requestID, _ := c.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	var req struct {
 		Title     string `json:"title" binding:"required,max=255"`
 		Content   string `json:"content" binding:"required"`
@@ -61,7 +67,7 @@ func (ctrl *AnnouncementController) Create(c *gin.Context) {
 		ExpiredAt string `json:"expiredAt"` // RFC3339 format, optional, UTC
 	}
 	if err := c.ShouldBind(&req); err != nil {
-		response.Error(c, 400, "请求参数无效")
+		response.Error(c, 400, errors.New("ERR_INVALID_REQUEST", "请求参数无效", errors.LayerHandler, requestIDStr))
 		return
 	}
 
@@ -92,9 +98,9 @@ func (ctrl *AnnouncementController) Create(c *gin.Context) {
 	if err := ctrl.svc.Create(announcement); err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(c, 500, domainErr.Message)
+			response.Error(c, 500, domainErr)
 		} else {
-			response.Error(c, 500, "系统内部错误，请稍后重试")
+			response.Error(c, 500, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, requestIDStr))
 		}
 		return
 	}
@@ -103,10 +109,12 @@ func (ctrl *AnnouncementController) Create(c *gin.Context) {
 
 // Update handles PUT /api/v1/announcements/:id (admin only)
 func (ctrl *AnnouncementController) Update(c *gin.Context) {
+	requestID, _ := c.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	var req map[string]interface{}
 	if err := c.ShouldBind(&req); err != nil {
-		response.Error(c, 400, "请求参数无效")
+		response.Error(c, 400, errors.New("ERR_INVALID_REQUEST", "请求参数无效", errors.LayerHandler, requestIDStr))
 		return
 	}
 
@@ -125,9 +133,9 @@ func (ctrl *AnnouncementController) Update(c *gin.Context) {
 	if err := ctrl.svc.Update(uint(id), req); err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(c, 500, domainErr.Message)
+			response.Error(c, 500, domainErr)
 		} else {
-			response.Error(c, 500, "系统内部错误，请稍后重试")
+			response.Error(c, 500, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, requestIDStr))
 		}
 		return
 	}
@@ -136,13 +144,15 @@ func (ctrl *AnnouncementController) Update(c *gin.Context) {
 
 // Delete handles DELETE /api/v1/announcements/:id (admin only, soft delete)
 func (ctrl *AnnouncementController) Delete(c *gin.Context) {
+	requestID, _ := c.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	if err := ctrl.svc.Delete(uint(id)); err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(c, 500, domainErr.Message)
+			response.Error(c, 500, domainErr)
 		} else {
-			response.Error(c, 500, "系统内部错误，请稍后重试")
+			response.Error(c, 500, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, requestIDStr))
 		}
 		return
 	}
@@ -152,14 +162,16 @@ func (ctrl *AnnouncementController) Delete(c *gin.Context) {
 // GetActive handles GET /api/v1/announcements/active
 // Returns active (not expired, within time window, unread) announcements for current user
 func (ctrl *AnnouncementController) GetActive(c *gin.Context) {
+	requestID, _ := c.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	userID := c.MustGet("userId").(uint)
 	announcements, err := ctrl.svc.GetActiveForUser(userID)
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(c, 500, domainErr.Message)
+			response.Error(c, 500, domainErr)
 		} else {
-			response.Error(c, 500, "系统内部错误，请稍后重试")
+			response.Error(c, 500, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, requestIDStr))
 		}
 		return
 	}
@@ -170,14 +182,16 @@ func (ctrl *AnnouncementController) GetActive(c *gin.Context) {
 // D-15: Called when user clicks close button on normal/high priority banner
 // REVIEW FIX (HIGH): Service handles idempotency via ON DUPLICATE KEY UPDATE
 func (ctrl *AnnouncementController) MarkAsRead(c *gin.Context) {
+	requestID, _ := c.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	id, _ := strconv.ParseUint(c.Param("id"), 10, 64)
 	userID := c.MustGet("userId").(uint)
 	if err := ctrl.svc.MarkAsRead(userID, uint(id)); err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(c, 500, domainErr.Message)
+			response.Error(c, 500, domainErr)
 		} else {
-			response.Error(c, 500, "系统内部错误，请稍后重试")
+			response.Error(c, 500, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, requestIDStr))
 		}
 		return
 	}

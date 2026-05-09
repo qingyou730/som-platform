@@ -40,22 +40,24 @@ func NewAuthController(authService *services.AuthService, jwtMiddleware *jwt.Gin
 }
 
 func (ctrl *AuthController) Register(c *gin.Context) {
+	requestID, _ := c.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	var req struct {
 		Email    string `json:"email" binding:"required,email"`
 		Username string `json:"username" binding:"required,min=3,max=50"`
 		Password string `json:"password" binding:"required,min=6"`
 	}
 	if err := c.ShouldBind(&req); err != nil {
-		response.Error(c, 400, "请求参数无效")
+		response.Error(c, 400, errors.New("ERR_INVALID_REQUEST", "请求参数无效", errors.LayerHandler, requestIDStr))
 		return
 	}
 	user, err := ctrl.authService.Register(req.Email, req.Username, req.Password)
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(c, 400, domainErr.Message)
+			response.Error(c, 400, domainErr)
 		} else {
-			response.Error(c, 400, "请求参数无效")
+			response.Error(c, 400, errors.New("ERR_INVALID_REQUEST", "请求参数无效", errors.LayerHandler, requestIDStr))
 		}
 		return
 	}
@@ -63,32 +65,34 @@ func (ctrl *AuthController) Register(c *gin.Context) {
 }
 
 func (ctrl *AuthController) Login(c *gin.Context) {
+	requestID, _ := c.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	var req struct {
 		Email    string `json:"email" binding:"required,email"`
 		Password string `json:"password" binding:"required"`
 	}
 	if err := c.ShouldBind(&req); err != nil {
-		response.Error(c, 400, "请求参数无效")
+		response.Error(c, 400, errors.New("ERR_INVALID_REQUEST", "请求参数无效", errors.LayerHandler, requestIDStr))
 		return
 	}
 
 	user, err := ctrl.authService.Login(req.Email, req.Password)
 	if err != nil {
-		response.Error(c, 401, "invalid email or password")
+		response.Error(c, 401, errors.New("ERR_AUTH_FAILED", "invalid email or password", errors.LayerHandler, requestIDStr))
 		return
 	}
 
 	// AUTH-01: Check user status before issuing JWT (D-02: new users = pending)
 	// Login only succeeds if Status == approved
 	if user.Status != models.UserStatusApproved {
-		response.Error(c, 403, "account pending approval or rejected")
+		response.Error(c, 403, errors.New("ERR_ACCOUNT_NOT_APPROVED", "account pending approval or rejected", errors.LayerHandler, requestIDStr))
 		return
 	}
 
 	// Generate JWT access token
 	token, expire, err := ctrl.jwtMiddleware.TokenGenerator(user)
 	if err != nil {
-		response.Error(c, 500, "failed to generate token")
+		response.Error(c, 500, errors.New("ERR_TOKEN_GENERATION", "failed to generate token", errors.LayerHandler, requestIDStr))
 		return
 	}
 
@@ -98,7 +102,7 @@ func (ctrl *AuthController) Login(c *gin.Context) {
 		// Generate returns: cookieValue (userId_sessionId), token (UUID), sessionID, error
 		cookieValue, _, sessID, err := ctrl.refreshTokenSvc.Generate(c.Request.Context(), user.ID)
 		if err != nil {
-			response.Error(c, 500, "failed to generate refresh token")
+			response.Error(c, 500, errors.New("ERR_REFRESH_TOKEN", "failed to generate refresh token", errors.LayerHandler, requestIDStr))
 			return
 		}
 		sessionID = sessID
@@ -150,24 +154,26 @@ func (ctrl *AuthController) Logout(c *gin.Context) {
 // Reads refresh_token from cookie (format: userId_sessionId_token), validates via RefreshTokenService,
 // and issues new JWT access token
 func (ctrl *AuthController) RefreshToken(c *gin.Context) {
+	requestID, _ := c.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	// Read refresh token from httpOnly cookie
 	// Cookie value format: userId_sessionId_token (set by Generate())
 	cookieValue, err := c.Cookie("refresh_token")
 	if err != nil || cookieValue == "" {
-		response.Error(c, 401, "refresh token missing")
+		response.Error(c, 401, errors.New("ERR_REFRESH_TOKEN_MISSING", "refresh token missing", errors.LayerHandler, requestIDStr))
 		return
 	}
 
 	// Parse cookie value to get userId, sessionId, and token (format: userId_sessionId_token)
 	parts := strings.Split(cookieValue, "_")
 	if len(parts) < 3 {
-		response.Error(c, 401, "invalid refresh token format")
+		response.Error(c, 401, errors.New("ERR_INVALID_TOKEN_FORMAT", "invalid refresh token format", errors.LayerHandler, requestIDStr))
 		return
 	}
 
 	userID, err := strconv.ParseUint(parts[0], 10, 32)
 	if err != nil {
-		response.Error(c, 401, "invalid refresh token")
+		response.Error(c, 401, errors.New("ERR_INVALID_TOKEN", "invalid refresh token", errors.LayerHandler, requestIDStr))
 		return
 	}
 	sessionID := parts[1]
@@ -175,27 +181,27 @@ func (ctrl *AuthController) RefreshToken(c *gin.Context) {
 
 	// Validate refresh token against Redis
 	if ctrl.refreshTokenSvc == nil || !ctrl.refreshTokenSvc.Validate(c.Request.Context(), uint(userID), sessionID, token) {
-		response.Error(c, 401, "refresh token invalid or expired")
+		response.Error(c, 401, errors.New("ERR_TOKEN_INVALID", "refresh token invalid or expired", errors.LayerHandler, requestIDStr))
 		return
 	}
 
 	// Fetch user from database
 	var user models.User
 	if err := ctrl.db.First(&user, userID).Error; err != nil {
-		response.Error(c, 401, "user not found")
+		response.Error(c, 401, errors.New("ERR_USER_NOT_FOUND", "user not found", errors.LayerHandler, requestIDStr))
 		return
 	}
 
 	// Check user is still approved
 	if user.Status != models.UserStatusApproved {
-		response.Error(c, 403, "account not approved")
+		response.Error(c, 403, errors.New("ERR_ACCOUNT_NOT_APPROVED", "account not approved", errors.LayerHandler, requestIDStr))
 		return
 	}
 
 	// Generate new JWT access token
 	token, expire, err := ctrl.jwtMiddleware.TokenGenerator(user)
 	if err != nil {
-		response.Error(c, 500, "failed to generate token")
+		response.Error(c, 500, errors.New("ERR_TOKEN_GENERATION", "failed to generate token", errors.LayerHandler, requestIDStr))
 		return
 	}
 
@@ -207,7 +213,7 @@ func (ctrl *AuthController) RefreshToken(c *gin.Context) {
 	// Generate new refresh token
 	newCookieValue, _, _, err := ctrl.refreshTokenSvc.Generate(c.Request.Context(), user.ID)
 	if err != nil {
-		response.Error(c, 500, "failed to generate refresh token")
+		response.Error(c, 500, errors.New("ERR_REFRESH_TOKEN", "failed to generate refresh token", errors.LayerHandler, requestIDStr))
 		return
 	}
 
@@ -235,19 +241,21 @@ func (ctrl *AuthController) setRefreshTokenCookie(c *gin.Context, cookieValue st
 }
 
 func (ctrl *AuthController) ResetPassword(c *gin.Context) {
+	requestID, _ := c.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	var req struct {
 		Email string `json:"email" binding:"required,email"`
 	}
 	if err := c.ShouldBind(&req); err != nil {
-		response.Error(c, 400, "请求参数无效")
+		response.Error(c, 400, errors.New("ERR_INVALID_REQUEST", "请求参数无效", errors.LayerHandler, requestIDStr))
 		return
 	}
 	if err := ctrl.authService.ResetPassword(req.Email); err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(c, 400, domainErr.Message)
+			response.Error(c, 400, domainErr)
 		} else {
-			response.Error(c, 400, "请求参数无效")
+			response.Error(c, 400, errors.New("ERR_INVALID_REQUEST", "请求参数无效", errors.LayerHandler, requestIDStr))
 		}
 		return
 	}
@@ -255,10 +263,12 @@ func (ctrl *AuthController) ResetPassword(c *gin.Context) {
 }
 
 func (ctrl *AuthController) GetCurrentUser(c *gin.Context) {
+	requestID, _ := c.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	userId := c.MustGet("userId").(uint)
 	var user models.User
 	if err := ctrl.db.Preload("Role").First(&user, userId).Error; err != nil {
-		response.Error(c, 404, "user not found")
+		response.Error(c, 404, errors.New("ERR_USER_NOT_FOUND", "user not found", errors.LayerHandler, requestIDStr))
 		return
 	}
 	response.Success(c, user)

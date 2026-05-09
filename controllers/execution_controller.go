@@ -31,6 +31,8 @@ type SubmitExecutionRequest struct {
 
 // ListExecutions handles GET /api/v1/executions
 func (c *ExecutionController) ListExecutions(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	page, _ := strconv.Atoi(ctx.DefaultQuery("page", "1"))
 	pageSize, _ := strconv.Atoi(ctx.DefaultQuery("pageSize", "20"))
 
@@ -43,7 +45,7 @@ func (c *ExecutionController) ListExecutions(ctx *gin.Context) {
 
 	items, total, err := c.execSvc.ListExecutionResponses(page, pageSize)
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "Failed to list executions")
+		response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_LIST_EXECUTIONS", "Failed to list executions", errors.LayerHandler, requestIDStr))
 		return
 	}
 
@@ -57,21 +59,23 @@ func (c *ExecutionController) ListExecutions(ctx *gin.Context) {
 
 // GetExecution handles GET /api/v1/executions/:executionId
 func (c *ExecutionController) GetExecution(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	executionID := ctx.Param("executionId")
 	if executionID == "" {
-		response.Error(ctx, http.StatusBadRequest, "executionId is required")
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_REQUEST", "executionId is required", errors.LayerHandler, requestIDStr))
 		return
 	}
 
 	execution, err := c.execSvc.GetExecution(executionID)
 	if err != nil {
-		response.Error(ctx, http.StatusNotFound, "Execution not found")
+		response.Error(ctx, http.StatusNotFound, errors.New("ERR_NOT_FOUND", "Execution not found", errors.LayerHandler, requestIDStr))
 		return
 	}
 
 	hostExecutions, err := c.execSvc.GetHostExecutions(executionID)
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "Failed to get host executions")
+		response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_HOST_EXECUTIONS", "Failed to get host executions", errors.LayerHandler, requestIDStr))
 		return
 	}
 
@@ -89,9 +93,11 @@ func (c *ExecutionController) GetExecution(ctx *gin.Context) {
 // SubmitExecution handles POST /api/v1/executions
 // Returns 202 immediately per D-03
 func (c *ExecutionController) SubmitExecution(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	var req SubmitExecutionRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		response.Error(ctx, http.StatusBadRequest, "请求参数无效")
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_REQUEST", "请求参数无效", errors.LayerHandler, requestIDStr))
 		return
 	}
 
@@ -99,7 +105,7 @@ func (c *ExecutionController) SubmitExecution(ctx *gin.Context) {
 		req.Mode = "serial"
 	}
 	if req.Mode != "serial" && req.Mode != "parallel" {
-		response.Error(ctx, http.StatusBadRequest, "Mode must be 'serial' or 'parallel'")
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_MODE", "Mode must be 'serial' or 'parallel'", errors.LayerHandler, requestIDStr))
 		return
 	}
 
@@ -111,9 +117,9 @@ func (c *ExecutionController) SubmitExecution(ctx *gin.Context) {
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+			response.Error(ctx, http.StatusInternalServerError, domainErr)
 		} else {
-			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+			response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, requestIDStr))
 		}
 		return
 	}
@@ -130,18 +136,20 @@ func (c *ExecutionController) SubmitExecution(ctx *gin.Context) {
 
 // CancelExecution handles DELETE /api/v1/executions/:executionId
 func (c *ExecutionController) CancelExecution(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	executionID := ctx.Param("executionId")
 	if executionID == "" {
-		response.Error(ctx, http.StatusBadRequest, "executionId is required")
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_REQUEST", "executionId is required", errors.LayerHandler, requestIDStr))
 		return
 	}
 
 	if err := c.execSvc.CancelExecution(executionID); err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(ctx, http.StatusBadRequest, domainErr.Message)
+			response.Error(ctx, http.StatusBadRequest, domainErr)
 		} else {
-			response.Error(ctx, http.StatusBadRequest, "系统内部错误，请稍后重试")
+			response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, requestIDStr))
 		}
 		return
 	}

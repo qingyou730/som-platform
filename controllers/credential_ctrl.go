@@ -34,6 +34,8 @@ type CreateCredentialRequest struct {
 
 // ListCredentials handles GET /api/v1/credentials
 func (c *CredentialController) ListCredentials(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	page, _ := strconv.Atoi(ctx.DefaultQuery("page", "1"))
 	pageSize, _ := strconv.Atoi(ctx.DefaultQuery("pageSize", "20"))
 
@@ -46,7 +48,7 @@ func (c *CredentialController) ListCredentials(ctx *gin.Context) {
 
 	creds, total, err := c.svc.ListCredentials(page, pageSize)
 	if err != nil {
-		response.Error(ctx, http.StatusInternalServerError, "Failed to list credentials")
+		response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_LIST_CREDENTIALS", "Failed to list credentials", errors.LayerHandler, requestIDStr));
 		return
 	}
 
@@ -66,15 +68,17 @@ func (c *CredentialController) ListCredentials(ctx *gin.Context) {
 
 // GetCredential handles GET /api/v1/credentials/:id
 func (c *CredentialController) GetCredential(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	id, err := strconv.ParseUint(ctx.Param("id"), 10, 64)
 	if err != nil {
-		response.Error(ctx, http.StatusBadRequest, "Invalid credential ID")
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_CREDENTIAL_ID", "Invalid credential ID", errors.LayerHandler, requestIDStr));
 		return
 	}
 
 	cred, err := c.svc.GetCredential(uint(id))
 	if err != nil {
-		response.Error(ctx, http.StatusNotFound, "Credential not found")
+		response.Error(ctx, http.StatusNotFound, errors.New("ERR_CREDENTIAL_NOT_FOUND", "Credential not found", errors.LayerHandler, requestIDStr));
 		return
 	}
 
@@ -83,16 +87,18 @@ func (c *CredentialController) GetCredential(ctx *gin.Context) {
 
 // CreateCredential handles POST /api/v1/credentials
 func (c *CredentialController) CreateCredential(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	var req CreateCredentialRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		response.Error(ctx, http.StatusBadRequest, "请求参数无效")
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_REQUEST", "请求参数无效", errors.LayerHandler, requestIDStr));
 		return
 	}
 
 	// Validate name format (alphanumeric, dash, underscore only)
 	for _, ch := range req.Name {
 		if !((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') || ch == '-' || ch == '_') {
-			response.Error(ctx, http.StatusBadRequest, "Invalid name: only alphanumeric, dash, and underscore allowed")
+			response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_NAME", "Invalid name: only alphanumeric, dash, and underscore allowed", errors.LayerHandler, requestIDStr));
 			return
 		}
 	}
@@ -103,33 +109,33 @@ func (c *CredentialController) CreateCredential(ctx *gin.Context) {
 	switch req.Type {
 	case "password":
 		if req.Password == "" {
-			response.Error(ctx, http.StatusBadRequest, "Password is required for password-type credentials")
+			response.Error(ctx, http.StatusBadRequest, errors.New("ERR_PASSWORD_REQUIRED", "Password is required for password-type credentials", errors.LayerHandler, requestIDStr));
 			return
 		}
 		cred, err = c.svc.CreatePasswordCredential(req.Name, req.Username, req.Password)
 
 	case "private_key":
 		if req.PrivateKey == "" {
-			response.Error(ctx, http.StatusBadRequest, "Private key is required for private_key-type credentials")
+			response.Error(ctx, http.StatusBadRequest, errors.New("ERR_PRIVATE_KEY_REQUIRED", "Private key is required for private_key-type credentials", errors.LayerHandler, requestIDStr));
 			return
 		}
 		if !strings.HasPrefix(req.PrivateKey, "-----BEGIN") {
-			response.Error(ctx, http.StatusBadRequest, "Invalid private key format: must begin with -----BEGIN")
+			response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_KEY_FORMAT", "Invalid private key format: must begin with -----BEGIN", errors.LayerHandler, requestIDStr));
 			return
 		}
 		cred, err = c.svc.CreatePrivateKeyCredential(req.Name, req.Username, req.PrivateKey)
 
 	default:
-		response.Error(ctx, http.StatusBadRequest, "Invalid credential type")
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_CREDENTIAL_TYPE", "Invalid credential type", errors.LayerHandler, requestIDStr));
 		return
 	}
 
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+			response.Error(ctx, http.StatusInternalServerError, domainErr);
 		} else {
-			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+			response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, requestIDStr));
 		}
 		return
 	}
@@ -139,9 +145,11 @@ func (c *CredentialController) CreateCredential(ctx *gin.Context) {
 
 // UpdateCredential handles PUT /api/v1/credentials/:id
 func (c *CredentialController) UpdateCredential(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	id, err := strconv.ParseUint(ctx.Param("id"), 10, 64)
 	if err != nil {
-		response.Error(ctx, http.StatusBadRequest, "Invalid credential ID")
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_CREDENTIAL_ID", "Invalid credential ID", errors.LayerHandler, requestIDStr));
 		return
 	}
 
@@ -153,13 +161,13 @@ func (c *CredentialController) UpdateCredential(ctx *gin.Context) {
 	}
 
 	if err := ctx.ShouldBindJSON(&req); err != nil {
-		response.Error(ctx, http.StatusBadRequest, "请求参数无效")
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_REQUEST", "请求参数无效", errors.LayerHandler, requestIDStr));
 		return
 	}
 
 	cred, err := c.svc.GetCredential(uint(id))
 	if err != nil {
-		response.Error(ctx, http.StatusNotFound, "Credential not found")
+		response.Error(ctx, http.StatusNotFound, errors.New("ERR_CREDENTIAL_NOT_FOUND", "Credential not found", errors.LayerHandler, requestIDStr));
 		return
 	}
 
@@ -172,9 +180,9 @@ func (c *CredentialController) UpdateCredential(ctx *gin.Context) {
 		if err := c.svc.UpdateCredentialFields(uint(id), updates); err != nil {
 			var domainErr *errors.DomainError
 			if stderrors.As(err, &domainErr) {
-				response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+				response.Error(ctx, http.StatusInternalServerError, domainErr);
 			} else {
-				response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+				response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, requestIDStr));
 			}
 			return
 		}
@@ -183,9 +191,9 @@ func (c *CredentialController) UpdateCredential(ctx *gin.Context) {
 		if err := c.svc.UpdateCredentialFields(uint(id), updates); err != nil {
 			var domainErr *errors.DomainError
 			if stderrors.As(err, &domainErr) {
-				response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+				response.Error(ctx, http.StatusInternalServerError, domainErr);
 			} else {
-				response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+				response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, requestIDStr));
 			}
 			return
 		}
@@ -198,9 +206,9 @@ func (c *CredentialController) UpdateCredential(ctx *gin.Context) {
 			if err := c.svc.UpdateCredentialPassword(uint(id), req.Password); err != nil {
 				var domainErr *errors.DomainError
 				if stderrors.As(err, &domainErr) {
-					response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+					response.Error(ctx, http.StatusInternalServerError, domainErr);
 				} else {
-					response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+					response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, requestIDStr));
 				}
 				return
 			}
@@ -210,9 +218,9 @@ func (c *CredentialController) UpdateCredential(ctx *gin.Context) {
 			if err := c.svc.UpdateCredentialPrivateKey(uint(id), req.PrivateKey); err != nil {
 				var domainErr *errors.DomainError
 				if stderrors.As(err, &domainErr) {
-					response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+					response.Error(ctx, http.StatusInternalServerError, domainErr);
 				} else {
-					response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+					response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, requestIDStr));
 				}
 				return
 			}
@@ -224,18 +232,20 @@ func (c *CredentialController) UpdateCredential(ctx *gin.Context) {
 
 // DeleteCredential handles DELETE /api/v1/credentials/:id
 func (c *CredentialController) DeleteCredential(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
 	id, err := strconv.ParseUint(ctx.Param("id"), 10, 64)
 	if err != nil {
-		response.Error(ctx, http.StatusBadRequest, "Invalid credential ID")
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_CREDENTIAL_ID", "Invalid credential ID", errors.LayerHandler, requestIDStr));
 		return
 	}
 
 	if err := c.svc.DeleteCredential(uint(id)); err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
-			response.Error(ctx, http.StatusInternalServerError, domainErr.Message)
+			response.Error(ctx, http.StatusInternalServerError, domainErr);
 		} else {
-			response.Error(ctx, http.StatusInternalServerError, "系统内部错误，请稍后重试")
+			response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, requestIDStr));
 		}
 		return
 	}
