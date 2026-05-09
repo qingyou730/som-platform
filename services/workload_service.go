@@ -2,12 +2,14 @@ package services
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"strconv"
+	"sync"
 	"time"
 
-	"som-platform/pkg/errors"
+	apperrors "som-platform/pkg/errors"
 	"som-platform/pkg/response"
 
 	"github.com/gin-gonic/gin"
@@ -29,76 +31,241 @@ func NewWorkloadService(registry *ClusterRegistry) *WorkloadService {
 
 // ==================== Cluster Overview (OVERVIEW-01, OVERVIEW-02, OVERVIEW-03) ====================
 
-// GetClusterOverview returns cluster overview statistics
-func (s *WorkloadService) GetClusterOverview(clusterID uint) (*ClusterOverviewResponse, error) {
+// ClusterOverviewResult holds the results from concurrent K8s API calls
+type ClusterOverviewResult struct {
+	Version        string
+	VersionErr     error
+	NodeCount      int
+	NodesErr       error
+	NamespaceCount int
+	NamespacesErr  error
+	PodStats       PodStats
+	PodsErr        error
+}
+
+// PodStats holds aggregated pod statistics
+type PodStats struct {
+	Total   int
+	Running int
+	Failed  int
+	Pending int
+}
+
+// GetClusterOverview returns cluster overview with partial results on timeout
+// If some K8s calls timeout, returns successfully-loaded data + warnings instead of failing entirely
+// Per ERR-ISOLATION-02 and ERR-ISOLATION-04
+func (s *WorkloadService) GetClusterOverview(ctx context.Context, clusterID uint) (*ClusterOverviewResult, []response.PartialError) {
 	client, err := s.registry.GetClientset(clusterID)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get clientset: %w", err)
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-
-	// API Server version
-	version, err := client.Discovery().ServerVersion()
-	if err != nil {
-		return nil, fmt.Errorf("failed to get server version: %w", err)
+		return nil, []response.PartialError{{
+			Field:   "clientset",
+			Code:    "ERR_K8S_CLIENT_INIT_FAILED",
+			Message: "无法连接到集群",
+		}}
 	}
 
-	// Node count - list all nodes without limit to get accurate count
-	nodes, err := client.CoreV1().Nodes().List(ctx, metav1.ListOptions{})
-	if err != nil {
-		return nil, fmt.Errorf("failed to list nodes: %w", err)
-	}
-	nodeCount := len(nodes.Items)
+	// Result channel and panic recovery channel
+	resultCh := make(chan ClusterOverviewResult, 1)
+	panicCh := make(chan any, 1)
 
-	// Namespace count - list all namespaces without limit to get accurate count
-	namespaces, err := client.CoreV1().Namespaces().List(ctx, metav1.ListOptions{})
-	if err != nil {
-		return nil, fmt.Errorf("failed to list namespaces: %w", err)
-	}
-	nsCount := len(namespaces.Items)
+	// Spawn concurrent fetch in goroutine with panic recovery
+	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				panicCh <- r
+			}
+		}()
 
-	// Pod stats across all namespaces
-	allPods, err := client.CoreV1().Pods("").List(ctx, metav1.ListOptions{})
-	if err != nil {
-		return nil, fmt.Errorf("failed to list pods: %w", err)
-	}
-	var running, failed, pending int64
-	totalPods := len(allPods.Items)
-	for _, pod := range allPods.Items {
-		switch pod.Status.Phase {
-		case corev1.PodRunning:
-			running++
-		case corev1.PodFailed:
-			failed++
-		case corev1.PodPending:
-			pending++
+		wg := sync.WaitGroup{}
+		wg.Add(4) // Version, Nodes, Namespaces, Pods
+
+		var version string
+		var versionErr error
+		var nodeCount int
+		var nodesErr error
+		var namespaceCount int
+		var namespacesErr error
+		var podStats PodStats
+		var podsErr error
+
+		// API Server version fetch (5s timeout per call)
+		go func() {
+			defer wg.Done()
+			// ServerVersion doesn't accept ctx; use select for timeout
+			type versionResult struct {
+				gitVersion string
+				err        error
+			}
+			resultCh := make(chan versionResult, 1)
+			go func() {
+				v, err := client.Discovery().ServerVersion()
+				if err != nil {
+					resultCh <- versionResult{err: err}
+				} else {
+					resultCh <- versionResult{gitVersion: v.GitVersion}
+				}
+			}()
+			select {
+			case <-time.After(5 * time.Second):
+				versionErr = errors.New("version fetch timeout")
+			case res := <-resultCh:
+				if res.err != nil {
+					versionErr = apperrors.NormalizeK8sError(res.err, "")
+				} else {
+					version = res.gitVersion
+				}
+			}
+		}()
+
+		// Node list fetch (5s timeout)
+		go func() {
+			defer wg.Done()
+			ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+			defer cancel()
+			nodes, err := client.CoreV1().Nodes().List(ctx, metav1.ListOptions{})
+			if err != nil {
+				nodesErr = apperrors.NormalizeK8sError(err, "list nodes")
+				return
+			}
+			nodeCount = len(nodes.Items)
+		}()
+
+		// Namespace list fetch (5s timeout)
+		go func() {
+			defer wg.Done()
+			ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+			defer cancel()
+			namespaces, err := client.CoreV1().Namespaces().List(ctx, metav1.ListOptions{})
+			if err != nil {
+				namespacesErr = apperrors.NormalizeK8sError(err, "list namespaces")
+				return
+			}
+			namespaceCount = len(namespaces.Items)
+		}()
+
+		// Pod stats fetch (5s timeout)
+		go func() {
+			defer wg.Done()
+			ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+			defer cancel()
+			allPods, err := client.CoreV1().Pods("").List(ctx, metav1.ListOptions{})
+			if err != nil {
+				podsErr = apperrors.NormalizeK8sError(err, "list pods")
+				return
+			}
+			podStats.Total = len(allPods.Items)
+			for _, pod := range allPods.Items {
+				switch pod.Status.Phase {
+				case corev1.PodRunning:
+					podStats.Running++
+				case corev1.PodFailed:
+					podStats.Failed++
+				case corev1.PodPending:
+					podStats.Pending++
+				}
+			}
+		}()
+
+		wg.Wait()
+
+		resultCh <- ClusterOverviewResult{
+			Version:        version,
+			VersionErr:     versionErr,
+			NodeCount:      nodeCount,
+			NodesErr:       nodesErr,
+			NamespaceCount: namespaceCount,
+			NamespacesErr:  namespacesErr,
+			PodStats:       podStats,
+			PodsErr:        podsErr,
 		}
-	}
+	}()
 
-	return &ClusterOverviewResponse{
-		APIServerVersion: version.GitVersion,
-		NodeCount:         nodeCount,
-		NamespaceCount:     nsCount,
-		TotalPods:         totalPods,
-		RunningPods:       int(running),
-		FailedPods:        int(failed),
-		PendingPods:       int(pending),
-	}, nil
+	// Wait for results or request cancellation
+	select {
+	case <-ctx.Done():
+		return nil, []response.PartialError{{
+			Field:   "request",
+			Code:    "ERR_TIMEOUT",
+			Message: "请求超时，请稍后重试",
+		}}
+	case <-panicCh:
+		// Log panic but don't crash - return error
+		return nil, []response.PartialError{{
+			Field:   "internal",
+			Code:    "ERR_INTERNAL_PANIC",
+			Message: "服务器内部错误，请稍后重试",
+		}}
+	case result := <-resultCh:
+		// Build response from successful data + collect warnings
+		var warnings []response.PartialError
+
+		if result.VersionErr != nil {
+			warnings = append(warnings, response.PartialError{
+				Field:   "version",
+				Code:    getErrorCode(result.VersionErr),
+				Message: getErrorMessage(result.VersionErr),
+			})
+		}
+		if result.NodesErr != nil {
+			warnings = append(warnings, response.PartialError{
+				Field:   "nodes",
+				Code:    getErrorCode(result.NodesErr),
+				Message: getErrorMessage(result.NodesErr),
+			})
+		}
+		if result.NamespacesErr != nil {
+			warnings = append(warnings, response.PartialError{
+				Field:   "namespaces",
+				Code:    getErrorCode(result.NamespacesErr),
+				Message: getErrorMessage(result.NamespacesErr),
+			})
+		}
+		if result.PodsErr != nil {
+			warnings = append(warnings, response.PartialError{
+				Field:   "pods",
+				Code:    getErrorCode(result.PodsErr),
+				Message: getErrorMessage(result.PodsErr),
+			})
+		}
+
+		return &result, warnings
+	}
+}
+
+// getErrorCode extracts error code from error
+func getErrorCode(err error) string {
+	if err == nil {
+		return ""
+	}
+	var domainErr *apperrors.DomainError
+	if errors.As(err, &domainErr) {
+		return domainErr.Code
+	}
+	return "ERR_UNKNOWN"
+}
+
+// getErrorMessage extracts Chinese message from error
+func getErrorMessage(err error) string {
+	if err == nil {
+		return ""
+	}
+	var domainErr *apperrors.DomainError
+	if errors.As(err, &domainErr) {
+		return domainErr.Message
+	}
+	return "数据加载失败"
 }
 
 // ListNodes returns a list of nodes with their status and resources
-func (s *WorkloadService) ListNodes(clusterID uint) ([]NodeResponse, error) {
+func (s *WorkloadService) ListNodes(ctx context.Context, clusterID uint) ([]NodeResponse, error) {
 	client, err := s.registry.GetClientset(clusterID)
 	if err != nil {
 		return nil, err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
 
 	nodes, err := client.CoreV1().Nodes().List(ctx, metav1.ListOptions{})
 	if err != nil {
-		return nil, err
+		return nil, apperrors.NormalizeK8sError(err, "")
 	}
 
 	result := make([]NodeResponse, 0, len(nodes.Items))
@@ -163,17 +330,15 @@ func (s *WorkloadService) ListNodes(clusterID uint) ([]NodeResponse, error) {
 }
 
 // ListNamespaces returns all namespaces
-func (s *WorkloadService) ListNamespaces(clusterID uint) ([]NamespaceResponse, error) {
+func (s *WorkloadService) ListNamespaces(ctx context.Context, clusterID uint) ([]NamespaceResponse, error) {
 	client, err := s.registry.GetClientset(clusterID)
 	if err != nil {
 		return nil, err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
 
 	namespaces, err := client.CoreV1().Namespaces().List(ctx, metav1.ListOptions{})
 	if err != nil {
-		return nil, err
+		return nil, apperrors.NormalizeK8sError(err, "")
 	}
 
 	result := make([]NamespaceResponse, 0, len(namespaces.Items))
@@ -190,13 +355,11 @@ func (s *WorkloadService) ListNamespaces(clusterID uint) ([]NamespaceResponse, e
 // ==================== Pod Operations (WORKLOAD-01, WORKLOAD-02) ====================
 
 // ListPods returns paginated pods in a namespace
-func (s *WorkloadService) ListPods(clusterID uint, namespace string, limit int, continueToken, fieldSelector, labelSelector string) (*PodListResponse, error) {
+func (s *WorkloadService) ListPods(ctx context.Context, clusterID uint, namespace string, limit int, continueToken, fieldSelector, labelSelector string) (*PodListResponse, error) {
 	client, err := s.registry.GetClientset(clusterID)
 	if err != nil {
 		return nil, err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
 
 	// Validate limit
 	if limit <= 0 {
@@ -224,7 +387,7 @@ func (s *WorkloadService) ListPods(clusterID uint, namespace string, limit int, 
 
 	pods, err := client.CoreV1().Pods(ns).List(ctx, *opts)
 	if err != nil {
-		return nil, err
+		return nil, apperrors.NormalizeK8sError(err, "")
 	}
 
 	items := make([]PodResponse, 0, len(pods.Items))
@@ -278,17 +441,15 @@ func (s *WorkloadService) ListPods(clusterID uint, namespace string, limit int, 
 }
 
 // GetPod returns pod details with events
-func (s *WorkloadService) GetPod(clusterID uint, namespace, podName string) (*PodDetailResponse, error) {
+func (s *WorkloadService) GetPod(ctx context.Context, clusterID uint, namespace, podName string) (*PodDetailResponse, error) {
 	client, err := s.registry.GetClientset(clusterID)
 	if err != nil {
 		return nil, err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
 
 	pod, err := client.CoreV1().Pods(namespace).Get(ctx, podName, metav1.GetOptions{})
 	if err != nil {
-		return nil, err
+		return nil, apperrors.NormalizeK8sError(err, "")
 	}
 
 	// Get events for this pod
@@ -307,13 +468,11 @@ func (s *WorkloadService) GetPod(clusterID uint, namespace, podName string) (*Po
 // ==================== Deployment Operations (WORKLOAD-03, WORKLOAD-04) ====================
 
 // ListDeployments returns paginated deployments in a namespace
-func (s *WorkloadService) ListDeployments(clusterID uint, namespace, fieldSelector, labelSelector string, limit int, continueToken string) (*PaginatedResponse[DeploymentResponse], error) {
+func (s *WorkloadService) ListDeployments(ctx context.Context, clusterID uint, namespace, fieldSelector, labelSelector string, limit int, continueToken string) (*PaginatedResponse[DeploymentResponse], error) {
 	client, err := s.registry.GetClientset(clusterID)
 	if err != nil {
 		return nil, err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
 
 	// Validate limit
 	if limit <= 0 {
@@ -341,7 +500,7 @@ func (s *WorkloadService) ListDeployments(clusterID uint, namespace, fieldSelect
 
 	deploys, err := client.AppsV1().Deployments(ns).List(ctx, *opts)
 	if err != nil {
-		return nil, err
+		return nil, apperrors.NormalizeK8sError(err, "")
 	}
 
 	items := make([]DeploymentResponse, 0, len(deploys.Items))
@@ -369,17 +528,15 @@ func (s *WorkloadService) ListDeployments(clusterID uint, namespace, fieldSelect
 }
 
 // GetDeployment returns deployment details
-func (s *WorkloadService) GetDeployment(clusterID uint, namespace, name string) (*DeploymentDetailResponse, error) {
+func (s *WorkloadService) GetDeployment(ctx context.Context, clusterID uint, namespace, name string) (*DeploymentDetailResponse, error) {
 	client, err := s.registry.GetClientset(clusterID)
 	if err != nil {
 		return nil, err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
 
 	deploy, err := client.AppsV1().Deployments(namespace).Get(ctx, name, metav1.GetOptions{})
 	if err != nil {
-		return nil, err
+		return nil, apperrors.NormalizeK8sError(err, "")
 	}
 
 	return &DeploymentDetailResponse{Deployment: deploy}, nil
@@ -388,13 +545,11 @@ func (s *WorkloadService) GetDeployment(clusterID uint, namespace, name string) 
 // ==================== Service Operations (WORKLOAD-05) ====================
 
 // ListServices returns paginated services in a namespace
-func (s *WorkloadService) ListServices(clusterID uint, namespace, fieldSelector, labelSelector string, limit int, continueToken string) (*PaginatedResponse[ServiceResponse], error) {
+func (s *WorkloadService) ListServices(ctx context.Context, clusterID uint, namespace, fieldSelector, labelSelector string, limit int, continueToken string) (*PaginatedResponse[ServiceResponse], error) {
 	client, err := s.registry.GetClientset(clusterID)
 	if err != nil {
 		return nil, err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
 
 	// Validate limit
 	if limit <= 0 {
@@ -422,7 +577,7 @@ func (s *WorkloadService) ListServices(clusterID uint, namespace, fieldSelector,
 
 	svcs, err := client.CoreV1().Services(ns).List(ctx, *opts)
 	if err != nil {
-		return nil, err
+		return nil, apperrors.NormalizeK8sError(err, "")
 	}
 
 	items := make([]ServiceResponse, 0, len(svcs.Items))
@@ -455,17 +610,15 @@ func (s *WorkloadService) ListServices(clusterID uint, namespace, fieldSelector,
 }
 
 // GetService returns service details
-func (s *WorkloadService) GetService(clusterID uint, namespace, name string) (*ServiceDetailResponse, error) {
+func (s *WorkloadService) GetService(ctx context.Context, clusterID uint, namespace, name string) (*ServiceDetailResponse, error) {
 	client, err := s.registry.GetClientset(clusterID)
 	if err != nil {
 		return nil, err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
 
 	svc, err := client.CoreV1().Services(namespace).Get(ctx, name, metav1.GetOptions{})
 	if err != nil {
-		return nil, err
+		return nil, apperrors.NormalizeK8sError(err, "")
 	}
 
 	return &ServiceDetailResponse{Service: svc}, nil
@@ -474,13 +627,11 @@ func (s *WorkloadService) GetService(clusterID uint, namespace, name string) (*S
 // ==================== ConfigMap/Secret Operations (WORKLOAD-06) ====================
 
 // ListConfigMaps returns paginated configmaps in a namespace
-func (s *WorkloadService) ListConfigMaps(clusterID uint, namespace, fieldSelector, labelSelector string, limit int, continueToken string) (*PaginatedResponse[ConfigMapResponse], error) {
+func (s *WorkloadService) ListConfigMaps(ctx context.Context, clusterID uint, namespace, fieldSelector, labelSelector string, limit int, continueToken string) (*PaginatedResponse[ConfigMapResponse], error) {
 	client, err := s.registry.GetClientset(clusterID)
 	if err != nil {
 		return nil, err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
 
 	// Validate limit
 	if limit <= 0 {
@@ -508,7 +659,7 @@ func (s *WorkloadService) ListConfigMaps(clusterID uint, namespace, fieldSelecto
 
 	cms, err := client.CoreV1().ConfigMaps(ns).List(ctx, *opts)
 	if err != nil {
-		return nil, err
+		return nil, apperrors.NormalizeK8sError(err, "")
 	}
 
 	items := make([]ConfigMapResponse, 0, len(cms.Items))
@@ -529,13 +680,11 @@ func (s *WorkloadService) ListConfigMaps(clusterID uint, namespace, fieldSelecto
 }
 
 // ListSecrets returns paginated secrets in a namespace
-func (s *WorkloadService) ListSecrets(clusterID uint, namespace, fieldSelector, labelSelector string, limit int, continueToken string) (*PaginatedResponse[SecretResponse], error) {
+func (s *WorkloadService) ListSecrets(ctx context.Context, clusterID uint, namespace, fieldSelector, labelSelector string, limit int, continueToken string) (*PaginatedResponse[SecretResponse], error) {
 	client, err := s.registry.GetClientset(clusterID)
 	if err != nil {
 		return nil, err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
 
 	// Validate limit
 	if limit <= 0 {
@@ -563,7 +712,7 @@ func (s *WorkloadService) ListSecrets(clusterID uint, namespace, fieldSelector, 
 
 	secrets, err := client.CoreV1().Secrets(ns).List(ctx, *opts)
 	if err != nil {
-		return nil, err
+		return nil, apperrors.NormalizeK8sError(err, "")
 	}
 
 	items := make([]SecretResponse, 0, len(secrets.Items))
@@ -592,7 +741,7 @@ func (s *WorkloadService) StreamPodLogs(c *gin.Context, clusterID uint, namespac
 	if err != nil {
 		requestID, _ := c.Get("request_id")
 		requestIDStr, _ := requestID.(string)
-		response.Error(c, 400, errors.New("ERR_INVALID_CLUSTER", "invalid cluster", errors.LayerService, requestIDStr))
+		response.Error(c, 400, apperrors.New("ERR_INVALID_CLUSTER", "invalid cluster", apperrors.LayerService, requestIDStr))
 		return err
 	}
 
@@ -628,11 +777,11 @@ func (s *WorkloadService) StreamPodLogs(c *gin.Context, clusterID uint, namespac
 	}
 
 	req := client.CoreV1().Pods(namespace).GetLogs(podName, opts)
-	logStream, err := req.Stream(context.Background())
+	logStream, err := req.Stream(c.Request.Context())
 	if err != nil {
 		requestID, _ := c.Get("request_id")
 		requestIDStr, _ := requestID.(string)
-		response.Error(c, 500, errors.New("ERR_LOG_STREAM", "failed to get log stream: "+err.Error(), errors.LayerService, requestIDStr))
+		response.Error(c, 500, apperrors.New("ERR_LOG_STREAM", "failed to get log stream: "+err.Error(), apperrors.LayerService, requestIDStr))
 		return err
 	}
 	defer logStream.Close()
