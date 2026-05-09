@@ -31,6 +31,7 @@ import PodDetailPage from './pages/Kubernetes/PodDetailPage';
 import DeploymentDetailPage from './pages/Kubernetes/DeploymentDetailPage';
 import HPAListPage from './pages/Kubernetes/HPAListPage';
 import HPADetailPage from './pages/Kubernetes/HPADetailPage';
+import ServiceDetailPage from './pages/Kubernetes/ServiceDetailPage';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
@@ -74,6 +75,7 @@ export default function App() {
                 <Route path="namespaces/:namespace/deployments" element={<DeploymentListPage />} />
                 <Route path="namespaces/:namespace/deployments/:deployment" element={<DeploymentDetailPage />} />
                 <Route path="namespaces/:namespace/services" element={<ServiceListPage />} />
+                <Route path="namespaces/:namespace/services/:service" element={<ServiceDetailPage />} />
                 <Route path="namespaces/:namespace/configmaps" element={<ConfigMapListPage />} />
                 <Route path="namespaces/:namespace/secrets" element={<SecretListPage />} />
                 <Route path="hpa" element={<HPAListPage />} />

@@ -335,6 +335,11 @@ export const k8sApi = {
     return response.data.data;
   },
 
+  getService: async (clusterId: number, namespace: string, name: string): Promise<{ service: any }> => {
+    const response = await apiClient.get(`/k8s/clusters/${clusterId}/namespaces/${namespace}/services/${name}`);
+    return response.data.data;
+  },
+
   // ConfigMaps/Secrets
   listConfigMaps: async (
     clusterId: number,
