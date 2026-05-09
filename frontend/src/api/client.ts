@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { message } from 'antd';
 import { useAuthStore } from '../stores/authStore';
 
 const api = axios.create({
@@ -68,6 +69,13 @@ api.interceptors.response.use(
         isRefreshing = false;
       }
     }
+
+    // API error Toast notification (D-11, D-12, D-13)
+    // Show Toast on first failure, don't wait for react-query retry
+    if (error.response?.data?.message) {
+      message.error(error.response.data.message, 3);
+    }
+
     return Promise.reject(error);
   }
 );
@@ -138,6 +146,12 @@ k8sApi.interceptors.response.use(
       }
       return { data: { code: 0, message: 'success', data: emptyData }, status: 200, statusText: 'OK', headers: {}, config: originalRequest };
     }
+
+    // API error Toast notification
+    if (error.response?.data?.message) {
+      message.error(error.response.data.message, 3);
+    }
+
     return Promise.reject(error);
   }
 );
