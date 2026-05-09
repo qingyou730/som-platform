@@ -1,70 +1,66 @@
-# Stack Research: Full-Chain Error Tracking + Structured Logging
+# Stack Research: v2.1 K8s Detail Pages + Alert Rules + Execution History + Dashboard
 
-**Domain:** Error handling and structured logging enhancements for Go/Gin REST API
-**Project:** SOM-Platform v2.0 milestone
-**Researched:** 2026-05-08
-**Confidence:** HIGH
+**Domain:** SOM-Platform v2.1 milestone features
+**Project:** SOM-Platform
+**Researched:** 2026-05-09
+**Confidence:** MEDIUM-HIGH
 
 ---
 
 ## Executive Summary
 
-The v2.0 milestone requires enhancing error propagation and structured logging. The existing codebase already uses Zap (go.uber.org/zap) for logging. This research identifies minimal additions needed:
+The v2.1 milestone requires K8s resource detail pages with actions, Prometheus alert rule management, execution history enhancements, and dashboard real-time updates. Analysis shows:
 
-1. **No new error handling libraries required** -- Go 1.20+ standard `errors` package with `fmt.Errorf` + `%w` is sufficient
-2. **Request ID middleware** -- Add `gin-contrib/requestid` or write custom middleware
-3. **Zap enhancement** -- Configure existing Zap with caller skip and function name encoding
-4. **Response struct update** -- Add `requestId` to error responses
+1. **No new backend libraries required** -- Existing `client-go v0.32.0` supports all K8s operations (Get, Watch, GetLogs, Patch, Delete). Existing SSE implementation handles real-time updates.
+2. **Optional Prometheus v1 API client** -- `prometheus/client_golang v1.14+` provides typed client for `/api/v1/rules`, but existing custom HTTP client suffices for read-only operations.
+3. **Frontend state management** -- Existing Zustand v5 + TanStack Query v5 cover all real-time dashboard needs with `refetchInterval`.
 
 ---
 
 ## Recommended Stack
 
-### Core Technologies
+### Core Technologies (v2.1 Additions)
 
 | Technology | Version | Purpose | Why Recommended |
 |------------|---------|---------|-----------------|
-| Zap | v1.35.x (current stable) | Structured logging | Already in use; just enhance configuration |
-| Go standard `errors` | built-in (Go 1.20+) | Error wrapping with %w, Is(), As() | Sufficient for error chain traversal |
-| `gin-contrib/requestid` | latest | Request ID middleware | Gin official ecosystem, minimal footprint |
+| `prometheus/client_golang` | v1.14+ | Prometheus v1 API typed client | Official Prometheus library. Provides typed `Rules()`, `Alerts()`, `Targets()` methods. **Optional** -- existing custom HTTP client in `pkg/monitoring/prometheus.go` already works for queries. |
+| `k8s.io/client-go/watch` (existing) | v0.32.0 | K8s Watch interface | Already available via client-go. For real-time K8s resource updates on detail pages. No new dependency. |
+
+### Core Technologies (Already in Use)
+
+| Technology | Version | Purpose |
+|------------|---------|---------|
+| `k8s.io/client-go` | v0.32.0 | K8s typed client for all resource operations |
+| `k8s.io/api/apps/v1` | v0.32.0 | Apps API types (Deployment, StatefulSet, HPA) |
+| `k8s.io/api/core/v1` | v0.32.0 | Core API types (Pod, Service, ConfigMap, Secret) |
+| `coder/websocket` | v1.8.14 | WebSocket support (already in use) |
+| SSE (Gin streaming) | built-in | Server-Sent Events (already implemented in workload_service.go) |
 
 ### Supporting Libraries
 
 | Library | Version | Purpose | When to Use |
 |---------|---------|---------|-------------|
-| `github.com/google/uuid` | v1.x | UUID generation | If gin-contrib/requestid insufficient |
-| `go.uber.org/zap/exp/zapslog` | (same as zap) | Bridge to slog.Handler | Future migration path to Go 1.21+ slog |
+| `github.com/prometheus/alertmanager` | v0.28+ | Alertmanager API v2 client | Only if building Alertmanager alert management (silences, receivers). **Not required** for Prometheus rule display. |
+| `github.com/google/uuid` | v1.x | UUID generation | Already in go.mod. For generating request IDs. |
 
 ### Development Tools
 
 | Tool | Purpose | Notes |
 |------|---------|-------|
-| Zap `AddCallerSkip(N)` | Skip N frames in caller annotation | Critical for wrapper/helper functions |
-| Zap `EncoderConfig.FunctionKey` | Include function name in logs | Set `FunctionKey: "func"` in EncoderConfig |
-| Zap `ShortCallerEncoder` | Compact file:line format | Preferred over FullCallerEncoder for production |
+| `swag` | API docs from Go comments | Already in project. For documenting new endpoints (K8s detail actions, alert rules CRUD). |
 
 ---
 
-## Installation
+## No New Libraries Required
 
-```bash
-# No new Go dependencies required for error handling
-# Go 1.20+ errors package is built-in
+The existing stack already covers v2.1 requirements:
 
-# Optional: Request ID middleware (or write custom - see Integration section)
-go get github.com/gin-contrib/requestid
-```
-
----
-
-## Alternatives Considered
-
-| Recommended | Alternative | When to Use Alternative |
-|-------------|-------------|-------------------------|
-| Standard `errors` package | `cockroachdb/errors` | Only if Sentry integration or PII-free details required |
-| `gin-contrib/requestid` | Manual UUID middleware | Only if custom request ID format/header names needed |
-| Zap with enhanced config | `zerolog` | Only if microsecond performance critical (zap is already sufficient) |
-| Zap + standard errors | `logrus` + `goerr` | Avoid; both are deprecated/maintenance-mode |
+| Feature | Existing Support | Missing Capabilities |
+|---------|-----------------|----------------------|
+| K8s resource detail pages | `client-go v0.32.0` with typed clients | None -- Get, List, Watch, GetLogs all available |
+| K8s resource actions (scale, restart, delete) | `client-go v0.32.0` Patch/Delete | None -- Scale via `AppsV1().Deployments().UpdateScale()` |
+| Dashboard real-time stats | SSE + `coder/websocket` | None -- implement polling endpoint + use TanStack Query `refetchInterval` |
+| Prometheus rule queries | Custom HTTP client in `pkg/monitoring/prometheus.go` | None -- can call `/api/v1/rules` with existing client |
 
 ---
 
@@ -72,313 +68,103 @@ go get github.com/gin-contrib/requestid
 
 | Avoid | Why | Use Instead |
 |-------|-----|-------------|
-| `pkg/errors` (Dave Cheney) | Go 1.20+ `%w` makes it redundant; maintenance-only | `fmt.Errorf` with `%w` |
-| `goerr` | Redundant with Go 1.20+ error handling | Standard `errors.Is/As` |
-| `logrus` | In maintenance mode since 2021 | Zap (already in use) |
-| Custom error wrapper types | Unnecessary complexity | Standard library is sufficient |
-
----
-
-## Integration with Existing Code
-
-### Current State (from codebase inspection)
-
-**pkg/logger/logger.go** -- Basic production config, no caller skip:
-```go
-cfg := zap.NewProductionConfig()
-logger, err = cfg.Build()  // Missing AddCallerSkip
-```
-
-**middleware/recovery.go** -- Panic recovery with basic logging:
-```go
-logger.L().Error("panic recovered",
-    zap.Any("error", err),
-    zap.String("path", c.Request.URL.Path),
-    zap.String("method", c.Request.Method),
-    zap.String("stack", string(debug.Stack())),
-)
-```
-
-**pkg/response/response.go** -- No request ID in error responses:
-```go
-func Error(c *gin.Context, httpCode int, message string) {
-    c.JSON(httpCode, gin.H{
-        "code":    httpCode,
-        "message": message,
-        "data":    nil,
-    })
-}
-```
-
----
-
-### Recommended Changes
-
-#### 1. Enhanced Zap Logger Configuration
-
-Modify `pkg/logger/logger.go`:
-
-```go
-package logger
-
-import (
-    "go.uber.org/zap"
-    "go.uber.org/zap/zapcore"
-)
-
-var logger *zap.Logger
-
-func Init(level string, enableCaller bool) {
-    var zapLevel zapcore.Level
-    switch level {
-    case "debug":
-        zapLevel = zapcore.DebugLevel
-    case "info":
-        zapLevel = zapcore.InfoLevel
-    case "warn":
-        zapLevel = zapcore.WarnLevel
-    case "error":
-        zapLevel = zapcore.ErrorLevel
-    default:
-        zapLevel = zapcore.InfoLevel
-    }
-
-    cfg := zap.NewProductionConfig()
-    cfg.Level = zap.NewAtomicLevelAt(zapLevel)
-
-    // Add function name to logs
-    cfg.EncoderConfig.FunctionKey = "func"
-
-    // Configure caller encoding
-    cfg.EncoderConfig.CallerKey = "caller"
-
-    var err error
-    // AddCallerSkip(1) to skip logger wrapper frames
-    // Use WithOptions to apply caller skip
-    logger = zap.New(cfg.Build(),
-        zap.AddCallerSkip(1),
-        zap.AddStacktrace(zapcore.ErrorLevel),
-    )
-}
-
-func L() *zap.Logger {
-    return logger
-}
-```
-
-#### 2. Request ID Middleware
-
-Create `middleware/requestid.go`:
-
-```go
-package middleware
-
-import (
-    "github.com/gin-gonic/gin"
-    "github.com/google/uuid"
-)
-
-const RequestIdKey = "X-Request-ID"
-
-func RequestId() gin.HandlerFunc {
-    return func(c *gin.Context) {
-        requestId := c.GetHeader(RequestIdKey)
-        if requestId == "" {
-            requestId = uuid.New().String()
-        }
-        c.Set(RequestIdKey, requestId)
-        c.Header(RequestIdKey, requestId)
-        c.Next()
-    }
-}
-```
-
-Register in `routes/router.go`:
-
-```go
-func Setup(...) *gin.Engine {
-    r := gin.New()
-    r.Use(middleware.RequestId())      // Add request ID propagation
-    r.Use(middleware.Recovery())
-    r.Use(middleware.CorsMiddleware())
-    // ...
-}
-```
-
-#### 3. Enhanced Response with Request ID
-
-Update `pkg/response/response.go`:
-
-```go
-package response
-
-import (
-    "net/http"
-
-    "github.com/gin-gonic/gin"
-    "github.com/google/uuid"
-)
-
-const RequestIdKey = "X-Request-ID"
-
-func Success(c *gin.Context, data interface{}) {
-    requestId, _ := c.Get(RequestIdKey)
-    c.JSON(http.StatusOK, gin.H{
-        "code":      0,
-        "message":   "success",
-        "data":      data,
-        "requestId": requestId,
-    })
-}
-
-func Error(c *gin.Context, httpCode int, message string) {
-    requestId, exists := c.Get(RequestIdKey)
-    if !exists {
-        requestId = uuid.New().String()
-    }
-    c.JSON(httpCode, gin.H{
-        "code":      httpCode,
-        "message":   message,
-        "data":      nil,
-        "requestId": requestId,
-    })
-}
-```
-
-#### 4. Error Wrapping Pattern (Best Practice)
-
-Use `fmt.Errorf` with `%w` for error wrapping (Go 1.20+):
-
-```go
-import "fmt"
-
-// In service layer
-func (s *SomeService) DoSomething(ctx context.Context, id uint) error {
-    err := s.repo.Fetch(ctx, id)
-    if err != nil {
-        if errors.Is(err, sql.ErrNoRows) {
-            return fmt.Errorf("SomeService.DoSomething id=%d: %w", id, err)
-        }
-        return fmt.Errorf("SomeService.DoSomething: %w", err)
-    }
-    return nil
-}
-
-// In controller layer - check wrapped errors
-err := s.service.DoSomething(c.Request.Context(), id)
-if err != nil {
-    if errors.Is(err, sql.ErrNoRows) {
-        response.Error(c, 404, "resource not found")
-        return
-    }
-    logger.L().Error("DoSomething failed",
-        zap.Error(err),
-        zap.Uint("id", id),
-        zap.String("requestId", c.GetString("X-Request-ID")),
-    )
-    response.Error(c, 500, "internal error")
-    return
-}
-```
-
-#### 5. Enhanced Recovery Middleware with Request ID
-
-Update `middleware/recovery.go`:
-
-```go
-package middleware
-
-import (
-    "runtime/debug"
-
-    "github.com/gin-gonic/gin"
-    "github.com/google/uuid"
-    "go.uber.org/zap"
-
-    "som-platform/pkg/logger"
-    "som-platform/pkg/response"
-)
-
-func Recovery() gin.HandlerFunc {
-    return func(c *gin.Context) {
-        defer func() {
-            if err := recover(); err != nil {
-                requestId, exists := c.Get("X-Request-ID")
-                if !exists {
-                    requestId = uuid.New().String()
-                }
-
-                logger.L().Error("panic recovered",
-                    zap.Any("error", err),
-                    zap.String("path", c.Request.URL.Path),
-                    zap.String("method", c.Request.Method),
-                    zap.String("requestId", requestId.(string)),
-                    zap.String("stack", string(debug.Stack())),
-                )
-
-                c.JSON(500, gin.H{
-                    "code":      500,
-                    "message":   "internal server error",
-                    "data":      nil,
-                    "requestId": requestId,
-                })
-                c.Abort()
-            }
-        }()
-        c.Next()
-    }
-}
-```
+| `k8s.io/client-go/informers` | Overkill for detail pages. Informers are for controllers watching many resources with caching. | Direct `client-go` Get/Watch methods |
+| Separate Alertmanager client | Not needed unless building Alertmanager integration. Prometheus `/api/v1/rules` suffices for rule display. | Existing Prometheus HTTP client |
+| `gorilla/websocket` | Project already uses `coder/websocket`. Gorilla is archived (last release 2022). | `coder/websocket` v1.8.14 (existing) |
+| Additional state management | Zustand v5 + TanStack Query v5 cover all needs | TanStack Query `useQuery` with `refetchInterval` for polling |
 
 ---
 
 ## Stack Patterns by Variant
 
-**If using Zap production config (current situation):**
-- Use `zap.NewProductionConfig()` with customized `EncoderConfig`
-- Set `FunctionKey: "func"` to capture function names
-- Use `ShortCallerEncoder` (default) for production
-- Add `zap.AddCallerSkip(1)` via `WithOptions` for wrapper functions
-
-**If adding request-scope logger:**
+**If adding Prometheus v1 API typed client:**
 ```go
-func getLoggerWithRequestId(c *gin.Context) *zap.Logger {
-    requestId, _ := c.Get("X-Request-ID")
-    return logger.L().With(zap.String("requestId", requestId.(string)))
-}
+import (
+    "github.com/prometheus/client_golang/api"
+    v1 "github.com/prometheus/client_golang/api/prometheus/v1"
+)
+
+// Replace existing custom client
+client, _ := api.NewClient(api.Config{Address: "http://prometheus:9090"})
+v1api := v1.NewAPI(client)
+
+// Type-safe method calls
+rules, warnings, err := v1api.Rules(ctx)
+alerts, warnings, err := v1api.Alerts(ctx)
 ```
+- Use when: Need type-safe Prometheus API access, future metrics instrumentation
+- Skip when: Existing custom HTTP client works fine
+
+**If adding real-time K8s resource updates on detail pages:**
+```go
+// Backend: Watch via client-go
+watcher, err := client.CoreV1().Pods(namespace).Watch(ctx, metav1.ListOptions{
+    FieldSelector: fmt.Sprintf("metadata.name=%s", podName),
+})
+
+// Frontend: SSE or polling via TanStack Query
+const { data } = useQuery({
+    queryKey: ['pod', clusterId, namespace, podName],
+    queryFn: () => k8sApi.getPod(clusterId, namespace, podName),
+    refetchInterval: 30000, // 30s polling for detail pages
+})
+```
+- Use when: Detail pages need live resource status
+- Skip when: Static detail view sufficient
+
+**If dashboard needs WebSocket for real-time stats:**
+```go
+// Already available via coder/websocket
+// See services/execution_service.go for WebSocket implementation pattern
+```
+- Use SSE for dashboard stats (simpler, one-way)
+- Use WebSocket only if bidirectional communication needed
 
 ---
 
 ## Version Compatibility
 
-| Package | Compatible With | Notes |
-|---------|-----------------|-------|
-| Zap v1.35.x | Go 1.20+ | Current stable; verified via Context7 |
-| Go standard errors | Go 1.20+ | Built-in |
-| gin-contrib/requestid | Gin v1.10.x | Verified compatible |
-| github.com/google/uuid | Go 1.17+ | Pure Go, no dependencies |
+| Package A | Compatible With | Notes |
+|-----------|-----------------|-------|
+| `client-go v0.32.0` | K8s 1.26-1.32 clusters | If supporting older clusters (1.26+), client-go 0.32 works |
+| `prometheus/client_golang v1.14+` | Prometheus 2.39+ | API v1 client requires Prometheus 2.39+ for full features |
+| `Gin v1.12.0` | Go 1.24+ | Already using Go 1.25.0 in go.mod |
+| `coder/websocket v1.8.14` | All modern browsers | WebSocket 1.8.14 supports permessage-deflate |
 
 ---
 
-## Confidence Assessment
+## Alternatives Considered
 
-| Area | Confidence | Notes |
-|------|------------|-------|
-| No new error handling deps | HIGH | Go 1.20+ standard library sufficient |
-| Zap caller skip pattern | HIGH | Verified via Context7 documentation |
-| Request ID middleware | HIGH | Standard pattern, minimal complexity |
-| Integration with existing code | HIGH | Inspected existing logger.go, recovery.go, response.go |
+| Recommended | Alternative | When to Use Alternative |
+|-------------|-------------|-------------------------|
+| Existing custom Prometheus client | `prometheus/client_golang` v1 API | Only if prefer type-safe API or need future metrics instrumentation |
+| SSE for dashboard stats | WebSocket for all real-time | SSE simpler for one-way server push; WebSocket only if bidirectional needed |
+| Client-go Watch for real-time K8s | Informers for caching | Informers only for controllers; overkill for detail pages |
+
+---
+
+## Installation
+
+```bash
+# Optional: Prometheus v1 API client (if choosing typed client over custom HTTP)
+go get github.com/prometheus/client_golang@v1.14.0
+
+# Optional: Alertmanager client (only if building Alertmanager integration)
+go get github.com/prometheus/alertmanager@v0.28.0
+
+# Frontend: no new packages needed
+# Existing Zustand v5 + TanStack Query v5 cover all needs
+```
 
 ---
 
 ## Sources
 
-- [Context7: /uber-go/zap](https://context7.com/uber-go/zap) -- Zap caller skip, function key, production config (HIGH confidence)
-- [Context7: /gin-gonic/gin](https://context7.com/gin-gonic/gin) -- Gin middleware context, recovery patterns (HIGH confidence)
-- [Context7: /golang/go](https://context7.com/golang/go) -- Go errors.Is, errors.As, fmt.Errorf %w (HIGH confidence)
-- [Context7: /cockroachdb/errors](https://context7.com/cockroachdb/errors) -- Error wrapping alternatives (MEDIUM confidence; alternative not needed)
+- [Context7: prometheus/client_golang](https://context7.com/prometheus/client_golang) -- API v1 client capabilities, Rules/Alerts support (HIGH confidence)
+- [Context7: kubernetes/client-go](https://context7.com/kubernetes/client-go) -- Watch, GetLogs, Informers patterns (HIGH confidence)
+- [Context7: prometheus/alertmanager](https://context7.com/prometheus/alertmanager) -- Alertmanager API v2 endpoints (MEDIUM confidence)
+- Existing codebase: `pkg/monitoring/prometheus.go`, `services/workload_service.go`, `go.mod`
 
 ---
-*Stack research for: Full-chain error tracking and structured logging*
-*Researched: 2026-05-08*
+*Stack research for: SOM-Platform v2.1 K8s detail pages, alert rules, execution history, dashboard*
+*Researched: 2026-05-09*

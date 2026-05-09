@@ -1,198 +1,163 @@
 # Project Research Summary
 
-**Project:** SOM-Platform v2.0 — Full-Chain Error Tracking & Structured Logging
-**Domain:** Go/Gin REST API — error handling and structured logging enhancements
-**Researched:** 2026-05-08
-**Confidence:** HIGH
+**Project:** SOM-Platform v2.1
+**Domain:** Kubernetes Operations Platform + Monitoring + Automation
+**Researched:** 2026-05-09
+**Confidence:** MEDIUM
 
 ## Executive Summary
 
-SOM-Platform v2.0 addresses the critical gap in error handling and observability. The current codebase has 220+ `if err != nil` patterns but only 4 `fmt.Errorf %w` calls and 4 `errors.Is/As/Unwrap` calls, resulting in errors that lose context, leak internal details to clients, and cannot be correlated across layers. Research confirms this is a well-understood domain with standard Go 1.20+ patterns requiring no new dependencies.
+The v2.1 milestone adds four distinct feature groups to SOM-Platform: K8s resource detail pages with write actions, Prometheus alert rule CRUD, execution history enhancement, and real-time dashboard statistics. Research confirms **no new backend libraries are required** -- existing `client-go v0.32.0`, `Zap`, `Redis`, and `GORM` cover all v2.1 needs. The frontend requires only existing TanStack Query v5 + Zustand v5 patterns with no new packages.
 
-The recommended approach is phased: (1) add request ID propagation and structured error types as pure additive changes with no breaking APIs, (2) update response format to include request ID (breaking but localized), (3) migrate service layer to use error wrappers for external clients, (4) finalize repository layer and circuit breaker integration. This order respects dependencies while delivering observability early.
-
-Key risks are error message leaking (30+ controller locations use `err.Error()` in responses), context.Background() usage in request paths (causing timeout propagation failures), and breaking API compatibility when adding requestId to responses. Mitigation strategies are well-documented in research.
+The recommended approach follows the existing Gin MVC backend pattern and React SPA frontend pattern already established in the codebase. K8s write operations (scale/restart/delete) extend `WorkloadService` with proper optimistic locking via `resourceVersion`. Dashboard stats require a new `DashboardService` with Redis caching (60s TTL) to avoid polling overload. Prometheus alert rules follow the proven `PrometheusConfigService` pattern with PromQL validation before save. Critical pitfalls include K8s race conditions (K1), missing delete confirmations (K2), Prometheus rule validation (P1), execution history N+1 queries (E1/E2), and dashboard polling overload (D1) -- all preventable with standard patterns documented in PITFALLS.md.
 
 ## Key Findings
 
 ### Recommended Stack
 
-**No new dependencies required.** Go 1.20+ standard library `errors` package (`errors.Is`, `errors.As`, `fmt.Errorf %w`) is sufficient for full-chain error handling. The existing Zap logger needs configuration enhancement (caller skip, function key) but no version change.
+No new libraries required. Existing stack covers all v2.1 requirements.
 
 **Core technologies:**
-- **Go standard `errors`**: Error wrapping with `%w`, `errors.Is/As` — already sufficient, no cockroachdb/errors needed
-- **Zap v1.35.x**: Already in use; enhance with `AddCallerSkip(1)` and `EncoderConfig.FunctionKey`
-- **`github.com/google/uuid`**: Request ID generation (pure Go, no dependencies)
-- **`gin-contrib/requestid`** (optional): Or write custom 10-line middleware
+- `client-go v0.32.0` -- K8s operations (Get, Watch, Patch, Scale, Delete) -- already in use, no upgrade needed
+- `coder/websocket v1.8.14` -- existing WebSocket support for execution logs
+- SSE (built-in Gin streaming) -- simpler than WebSocket for dashboard one-way stats推送
+- `prometheus/client_golang v1.14+` -- **optional**, existing custom HTTP client in `pkg/monitoring/prometheus.go` suffices for read-only rule queries
+- Redis (`go-redis/v9`) -- existing for session, add dashboard presence tracking
+
+**Frontend -- no new packages needed:**
+- TanStack Query v5 with `refetchInterval` for dashboard polling
+- Zustand v5 for state management
+- Ant Design v5 for UI components
 
 ### Expected Features
 
-**Must have (table stakes) — v2.0 MVP:**
-- Request ID middleware — generates UUID per request, stores in context, returns in `X-Request-ID` header
-- `DomainError` type with codes — custom error type with `Code`, `Message`, `Cause`, `Layer` fields and `Unwrap()`
-- Error helpers per domain — `NewK8sError()`, `NewDBError()`, `NewAuthError()` constructors
-- Unified error response — `Response` struct with `{code, message, data, requestId}`
-- Structured logger with request ID — contextual logger attaching request ID to all log entries
-- K8s error normalization — map client-go errors to DomainError with meaningful codes
-- Panic recovery middleware — `gin.Recovery()` with structured logging
+**Must have (table stakes):**
+- K8s Service detail page -- completes the "四件套" (Deployment/Pod/HPA/Service), users expect all four
+- K8s Deployment scale operation -- most common K8s write operation, verified in existing HPADetailPage patterns
+- Prometheus alert rule list view -- "能看到" requirement before "能修改"
+- Dashboard real stats from API -- replace hardcoded 0 values that make platform look broken
 
-**Should have (competitive) — v2.x:**
-- Prometheus error normalization — map query API errors
-- SSH executor error normalization — map connection and auth errors
-- Duration tracking in service layer — `time.Since()` logged on all operations
-- Log level classification — WARN for retries/fallbacks
+**Should have (competitive):**
+- K8s resource delete with confirmation modal -- prevents accidents, expected in production tools
+- Prometheus alert rule Create/Edit/Delete -- full CRUD after list view validated
+- Execution history filtering -- date range, status, script name filters for 100+ records
+- Dashboard online user presence -- real-time feel with Redis TTL-based tracking
 
 **Defer (v3+):**
-- Circuit breaker — overkill for 50-200 users, adds complexity
-- Frontend ErrorBoundary integration
-- Error tracking aggregation (Sentry)
-- Structured log sampling
+- Alert rule preview/testing (Prometheus query API integration, HIGH complexity)
+- Execution history retry (complex parameter preservation)
+- Execution history statistics aggregation (requires async job queue)
+- K8s YAML online editor (anti-pattern -- use kubectl for edits)
 
 ### Architecture Approach
 
-Layered architecture with clear boundaries: HTTP middleware (new: RequestID, Logging) -> Controllers (thin, parse/respond) -> Services (business logic, external client calls) -> Repositories (GORM) + External Clients (K8s, Prometheus, SSH, Redis).
-
-New components: `pkg/apperrors` (core error type), `pkg/k8serrors` (K8s normalization), `pkg/exterrors` (Prometheus/SSH/Redis normalization), `middleware/requestid`, `middleware/logging`. Modify: `middleware/recovery`, `pkg/response`, all controllers, all services, repositories.
+v2.1 follows the existing Gin MVC backend and React SPA frontend patterns without introducing new architectural concepts. Four new services emerge: `DashboardService` (stats + Redis presence), `AlertRuleService` (Prometheus rule CRUD), and extensions to `WorkloadService` (scale/restart/delete). Frontend adds TanStack Query hooks (`useDashboardStats`, `useAlertRules`) and detail pages (ServiceDetailPage, AlertRulesPage).
 
 **Major components:**
-1. `pkg/apperrors` — structured error type with layer, operation, message, cause, request ID, stack, details
-2. `middleware/requestid` — generates/extracts X-Request-ID, sets in context and response header
-3. `middleware/logging` — structured HTTP request logging with request ID, method, path, status, latency, caller
-4. `pkg/k8serrors` / `pkg/exterrors` — external client error normalization with error type detection
-5. `pkg/breaker` — circuit breaker (already exists, needs integration with external callers)
+1. **WorkloadService** (MODIFIED) -- K8s write operations: ScaleDeployment, RestartDeployment, DeleteDeployment/Service/Pod
+2. **AlertRuleService** (NEW) -- Alert rule CRUD with PromQL validation, Prometheus API sync
+3. **DashboardService** (NEW) -- Stats aggregation with Redis presence tracking
+4. **Frontend hooks** (NEW) -- useDashboardStats (60s polling), useAlertRules (CRUD), k8s action mutations with optimistic UI
 
 ### Critical Pitfalls
 
-1. **E1: Error message leaking** — 30+ controller locations expose `err.Error()` directly to clients. Prevention: never use `err.Error()` in response messages; log details server-side only.
-2. **E2: Error context lost via `%v` instead of `%w`** — only 4 `fmt.Errorf %w` calls vs 220 error handling sites. Prevention: lint with `errorlint`, audit all `fmt.Errorf` calls.
-3. **E4: Request ID not propagated** — no correlation ID across service/DB/K8s/logs. Prevention: middleware injects request ID into context, contextual logger extracts it.
-4. **E7: External client errors not wrapped** — K8s/Prometheus/SSH/Redis errors returned as opaque types. Prevention: wrap all external calls with `*ExternalError` type.
-5. **E10: Timeout deadlines not propagated** — `context.Background()` used in request paths instead of derived timeout context. Prevention: audit `context.Background()` usage in service layer.
+1. **K1: K8s write ops without optimistic locking** -- concurrent scale requests cause race conditions. Always use `resourceVersion` in PATCH, retry on HTTP 409 Conflict.
+2. **K2: K8s delete without confirmation** -- accidental production deletions. Require confirmation modal with resource name typing.
+3. **P1: Prometheus rule changes break Prometheus** -- malformed PromQL causes reload failure. Validate syntax before save, never directly modify Prometheus rule files.
+4. **E1: Execution history query performance** -- missing composite indexes on `(created_at, status)`, `(script_id)`, `(created_by)` causes UI freeze at 10k+ rows.
+5. **E2: Execution history N+1 query problem** -- `WithHostNames` makes separate DB call per execution row. Use batch `WHERE id IN (?,?)` query.
+6. **D1: Dashboard polling overload** -- 4 stats x 50 users = 200 requests/min without caching. Redis cache with 60s TTL required.
 
 ## Implications for Roadmap
 
-Based on research, a 4-phase approach is recommended, respecting dependency order and risk profile.
+Based on research, four-phase structure recommended:
 
-### Phase 1: Foundation — Error Infrastructure
-**Rationale:** Pure additive changes with zero breaking risk. Sets up the core types and middleware that all other phases depend on.
+### Phase 1: K8s Detail Pages + Actions
+**Rationale:** Most critical table stakes feature, requires careful optimistic locking implementation. Completion unblocks full K8s operational capability.
 
-**Delivers:**
-- `pkg/apperrors` — structured error type with `Wrap()`, `NewExternalError()`, `NewNotFoundError()`, `WithRequestID()`, `WithDetail()`
-- Enhanced `pkg/logger` — caller skip configuration, function key in logs
-- `middleware/requestid` — request ID generation and propagation
-- `middleware/logging` — structured HTTP request/response logging
-- Updated `routes/router.go` — wires in new middleware
+**Delivers:** Service detail page, Deployment scale/restart/delete, Pod delete, Service delete -- all with confirmation modals and optimistic locking.
 
-**Addresses:** Features 1-2 (Request ID, DomainError type), Pitfalls E2, E4
+**Addresses:** K8s Service detail page, K8s resource operations from FEATURES.md
 
-**Avoids:** E8 (no breaking changes), E2 (introduce proper `%w` wrapping from start)
+**Avoids:** K1 (resourceVersion + retry), K2 (confirmation modals)
 
----
+### Phase 2: Dashboard Enhancement
+**Rationale:** Independent of other phases, provides early visible value (real numbers vs hardcoded 0). Foundation for future presence features.
 
-### Phase 2: Response Layer — API Error Format
-**Rationale:** Breaking change to response format but localized impact. All controllers must be updated to handle new `response.Error` signature.
+**Delivers:** `/dashboard/stats` API endpoint with Redis presence tracking, DashboardPage with real data, 60s polling via TanStack Query.
 
-**Delivers:**
-- Updated `pkg/response` — adds `requestId` to Success/Error responses
-- All ~15 controller files updated — extract request ID, pass to services, handle errors with structured logging
-- Panic recovery middleware enhanced with request ID in logs
+**Addresses:** Dashboard real stats from FEATURES.md
 
-**Addresses:** Feature 3 (Unified Error Response), Feature 4 (Structured logging), Pitfalls E1, E3, E5
+**Avoids:** D1 (Redis cache with TTL), D1 (staleTime 0 + refetchInterval 60000)
 
-**Avoids:** E1 (generic messages to clients, raw errors only in logs)
+### Phase 3: Prometheus Alert Rules
+**Rationale:** Follows Dashboard phase pattern (new service + controller + routes). Alert rules are read-only list initially, full CRUD in v2.x after validation.
 
-**Research Flag:** This phase has breaking API changes. Need API compatibility testing plan before starting.
+**Delivers:** AlertRule model, AlertRuleService, AlertRuleController, `/monitoring/rules` CRUD routes, AlertRulesPage with list/create/edit/delete.
 
----
+**Addresses:** Prometheus alert rule list + CRUD from FEATURES.md
 
-### Phase 3: Service Layer — External Client Wrappers
-**Rationale:** External client errors (K8s, Prometheus, SSH, Redis) are the primary source of opaque errors. Wrapping them enables fault isolation in Phase 4.
+**Avoids:** P1 (PromQL validation before save, dry-run if available)
 
-**Delivers:**
-- `pkg/k8serrors` — K8s client-go error normalization with error type detection
-- `pkg/exterrors` — Prometheus/SSH/Redis error normalization
-- `pkg/breaker` integration with external callers
-- Service layer migration (~10 service files) — start with WorkloadService, ExecutionService
+### Phase 4: Execution History Enhancement
+**Rationale:** Smallest change, can run parallel to Phase 3. Filter UI additions follow existing ExecutionsPage pattern.
 
-**Addresses:** Features 5-6 (External Client Normalization, Error Recovery), Pitfalls E7, E9, E10
+**Delivers:** Filter parameters on ListExecutions API (status, scriptId, dateFrom, dateTo), updated ExecutionsPage with filter controls, N+1 query fix with batch host lookup.
 
-**Avoids:** E7 (all external errors wrapped), E10 (timeout context propagation)
+**Addresses:** Execution history filtering from FEATURES.md
 
-**Research Flag:** Need to test error normalization with actual K8s/Redis/Prometheus error responses.
-
----
-
-### Phase 4: Repository Layer — Fault Isolation
-**Rationale:** Lowest risk, lowest priority. Repository GORM errors are well-structured; circuit breaker is overkill for scale but provides graceful degradation.
-
-**Delivers:**
-- Repository methods — wrap GORM errors with `apperrors`
-- Circuit breaker integration with `pkg/breaker`
-- Graceful degradation responses — partial data when clusters unreachable
-- Audit log error handling — log errors instead of silent drops
-
-**Addresses:** Feature 7 (Log Level Classification), Pitfalls E11
-
-**Skippable:** Circuit breaker can be deferred if Phase 3 shows external errors are properly wrapped and timeout contexts are propagated.
-
----
+**Avoids:** E1 (add composite indexes), E2 (batch host name lookup with IN clause)
 
 ### Phase Ordering Rationale
 
-- **Phase 1 before Phase 2**: Request ID middleware must exist before response can include request ID
-- **Phase 2 before Phase 3**: Controllers need updated error handling before services can return structured errors
-- **Phase 3 before Phase 4**: External client errors must be wrapped before circuit breaker can make decisions
-- **No breaking changes until Phase 2**: All Phase 1 work is additive, allowing rollback
-- **Circuit breaker deferrable**: Not needed at 50-200 user scale if timeouts are properly propagated
+- **Phase 1 first:** K8s operations are most complex (race conditions, optimistic locking) and most valuable to users. Build this carefully.
+- **Phase 2 second:** Independent backend change that delivers visible platform improvement quickly. No dependencies.
+- **Phase 3-4 parallelizable:** Alert Rules and Execution History share no code. Can develop concurrently after Phase 2.
+- **Dependency note:** K8s actions (Phase 1) requires no Phase 2-4 code, so backend/frontend can split differently if needed.
 
 ### Research Flags
 
-**Needs research during planning:**
-- **Phase 2**: API compatibility testing strategy — how to verify existing clients still work when response format changes
-- **Phase 3**: Actual error response shapes from K8s/Redis/Prometheus — string-matching error detection may need refinement
+Phases likely needing deeper research during planning:
+- **Phase 1 (K8s Actions):** Complex integration with K8s API, may need `/gsd-research-phase` for specific action patterns (e.g., HPA scale vs Deployment scale differences)
+- **Phase 3 (Alert Rules):** Prometheus rule sync mechanism (ConfigMap vs API) needs validation against actual Prometheus Operator setup
 
-**Standard patterns (skip research):**
-- **Phase 1**: Go error wrapping, Zap configuration, Gin middleware — all well-documented
-- **Phase 4 (partial)**: GORM error handling via `errors.Is(err, gorm.ErrRecordNotFound)`
+Phases with standard patterns (skip research-phase):
+- **Phase 2 (Dashboard):** Redis presence + aggregation queries are well-documented, existing patterns in codebase
+- **Phase 4 (Execution History):** Filter UI + query optimization are straightforward extensions
 
 ## Confidence Assessment
 
 | Area | Confidence | Notes |
 |------|------------|-------|
-| Stack | HIGH | Go 1.20+ standard library sufficient; Zap already in use; verified via Context7 |
-| Features | HIGH | Based on Go/REST API industry standards; no speculation |
-| Architecture | HIGH | Layered patterns well-established; circuit breaker optional |
-| Pitfalls | HIGH | Codebase analysis of 220+ `if err != nil` patterns confirms issues |
+| Stack | HIGH | All v2.1 features extend existing libraries without new dependencies |
+| Features | MEDIUM | Based on codebase analysis + competitor comparison, not user research |
+| Architecture | HIGH | Direct extension of proven MVC + SPA patterns, build order well-reasoned |
+| Pitfalls | MEDIUM | Based on codebase analysis + common patterns, some pitfalls need scale to manifest |
 
-**Overall confidence:** HIGH
+**Overall confidence:** MEDIUM
 
 ### Gaps to Address
 
-- **Context propagation audit**: Services currently don't accept `context.Context` uniformly. Phase 1 planning needs to scope which service methods require ctx migration.
-- **Error code namespace**: STACK.md and ARCHITECTURE.md have slight naming differences (`ErrCodeK8sNotFound` vs `ErrCodeK8sNotFound`). Need to align before Phase 1.
-- **Frontend ErrorBoundary**: Not covered in research. May need separate spike if frontend error handling is required for v2.0.
+- **Prometheus Operator compatibility:** Research assumes PrometheusRule CRD available in cluster. Needs validation against actual K8s cluster configuration.
+- **Online presence tracking scale:** Redis SCAN for "online:*" keys works at 50-200 users but may need ZADD optimization at higher scale.
+- **User validation of feature priorities:** Feature priorities based on "table stakes vs differentiators" logic, not direct user feedback. PM validation recommended before Phase 3-4 order lock.
 
 ## Sources
 
 ### Primary (HIGH confidence)
-- Context7 `/uber-go/zap` — Zap caller skip, function key, production config
-- Context7 `/gin-gonic/gin` — Gin middleware context, recovery patterns
-- Context7 `/golang/go` — Go errors.Is, errors.As, fmt.Errorf %w
-- Go 1.20+ standard library `errors` package documentation
-- Kubernetes client-go error handling patterns (official documentation)
+- Existing codebase analysis: `services/workload_service.go`, `services/execution_svc.go`, `pkg/monitoring/prometheus.go`, `go.mod`
+- K8s client-go patterns: Context7 library (kubernetes/client-go, prometheus/client_golang)
+- TanStack Query patterns: Official documentation for optimistic updates and refetchInterval
 
 ### Secondary (MEDIUM confidence)
-- Context7 `/cockroachdb/errors` — alternative error handling (not needed)
-- Existing codebase analysis (220+ error patterns, 4 %w calls, 30+ error leaking locations)
+- Feature landscape: Codebase patterns + competitor analysis (阿里云 ACK, 腾讯云 TKE)
+- Pitfall patterns: Common K8s/Prometheus/dashboard pitfalls from community knowledge
+- Architecture patterns: Proven MVC + SPA patterns already in project
 
-### Codebase Sources Analyzed
-- `controllers/workload_controller.go` — error leaking via `err.Error()`
-- `controllers/menu_controller.go` — raw `err.Error()` in responses
-- `services/workload_service.go` — 28 error wrapping patterns
-- `pkg/monitoring/prometheus.go` — raw errors without wrapping
-- `middleware/recovery.go` — panic recovery without cleanup
-- `pkg/logger/logger.go` — global logger without request context
+### Tertiary (LOW confidence)
+- Scaling considerations: Redis presence tracking approach not validated under load
+- Feature prioritization: Based on logic rather than user research, needs PM validation
 
 ---
-*Research completed: 2026-05-08*
+*Research completed: 2026-05-09*
 *Ready for roadmap: yes*

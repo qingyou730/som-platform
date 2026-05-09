@@ -1,1000 +1,716 @@
-# Architecture Research: Full-Chain Error Tracking + Structured Logging
+# Architecture Research: v2.1 K8s Detail Pages + Alert Rules + Execution History + Dashboard
 
-**Domain:** Go/Gin REST API — layered architecture with external client integration
-**Project:** SOM-Platform v2.0
-**Researched:** 2026-05-08
+**Domain:** Kubernetes Operations Platform + Monitoring + Automation
+**Project:** SOM-Platform v2.1
+**Researched:** 2026-05-09
 **Confidence:** HIGH
-
----
 
 ## Executive Summary
 
-当前平台的错误处理处于"无结构、无链路、无上下文"的初级阶段：每个错误只是 `%w` 包装后向上冒泡，日志散乱，外部 client 错误未归一化，request ID 不存在，全链路追踪无从谈起。
+v2.1 adds four distinct feature groups to the existing SOM-Platform: K8s resource detail pages with actions, Prometheus alert rule CRUD, execution history enhancement, and real-time dashboard statistics. Each feature integrates cleanly with the existing Gin MVC backend and React SPA frontend following established patterns.
 
-本次增强需要新增 **1 个 error 包**（结构化错误类型）、**1 个 request ID 中间件**、**1 个 logging 中间件**、**1 个 external error wrapper 包**，并修改 **4 层现有代码**（middleware/recovery、controllers、services、response），同时引入 **circuit breaker 集成**。
-
-**关键约束：可用性第一**，所有改动必须向后兼容。
-
----
-
-## System Overview (Current)
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                     HTTP Layer (Gin)                         │
-│  Recovery → CORS → JWT → AuditLog → [Route Handlers]          │
-├─────────────────────────────────────────────────────────────┤
-│                    Controllers Layer                         │
-│  WorkloadController / K8sController / AuthController ...     │
-│  Thin: parse params → call service → response.Error/Success  │
-├─────────────────────────────────────────────────────────────┤
-│                     Services Layer                           │
-│  WorkloadService / AuthService / ExecutionService ...        │
-│  Business logic, external client calls, GORM ops             │
-│  Errors wrapped with fmt.Errorf("...: %w", err)             │
-├─────────────────────────────────────────────────────────────┤
-│    Repositories          │        External Clients           │
-│    (GORM models)        │   client-go / prometheus /        │
-│    Direct DB ops        │   SSH executor / Redis            │
-└──────────────────────────┴─────────────────────────────────┘
-```
-
-### Current Error Flow
-
-```
-HTTP Request
-    ↓
-Recovery middleware (panic only, no structured log)
-    ↓
-Controller.method(ctx)
-    ↓
-svc.DoSomething(ctx, args)  // fmt.Errorf("doing X: %w", err)
-    ↓
-repo.Find(ctx, id)         // GORM returns raw error
-    OR
-k8sClient.Pods(ns).Get()  // client-go returns raw error
-    ↓
-response.Error(ctx, 500, "doing X: original error")  // error string in HTTP body
-```
-
-**Problems:**
-1. No request ID — log entries cannot be correlated across layers
-2. No caller info (func/line) — cannot trace where error originated
-3. External client errors (K8s/Prometheus/SSH) not wrapped — no distinction between internal and external failures
-4. `response.Error` loses structured information — only string message
-5. No fault isolation — one K8s timeout can crash the request
-6. Audit log runs in goroutine, errors silently lost
+**Key findings:**
+- K8s write actions (scale/restart/delete) extend the existing WorkloadService with new methods
+- Alert rules require a new model/service/controller following the PrometheusConfigService pattern
+- Dashboard stats need a new service with Redis for online presence tracking
+- All frontend features use TanStack Query hooks following existing patterns
 
 ---
 
-## Recommended Architecture (After Enhancement)
+## System Overview
+
+### Current Architecture (v1.5)
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│              NEW: RequestID Middleware (first)               │
-│  Generates UUID, sets c.Set("requestID", id), response hdr  │
-├─────────────────────────────────────────────────────────────┤
-│                     HTTP Layer (Gin)                        │
-│  RequestID → Recovery → CORS → JWT → AuditLog → [Handlers]  │
-├─────────────────────────────────────────────────────────────┤
-│           NEW: Logging Middleware (wraps handlers)           │
-│  Logs: request ID / method / path / status / duration /     │
-│        caller func / file:line at each layer boundary       │
-├─────────────────────────────────────────────────────────────┤
-│                    Controllers Layer                        │
-│  Thin: parse params → call service → response.Error/Success  │
-│  MODIFIED: response.Error includes requestID from context    │
-├─────────────────────────────────────────────────────────────┤
-│           NEW: pkg/apperrors (structured errors)            │
-│  AppError{layer, operation, message, cause, requestID,       │
-│           stack, details} with Wrap() and WithRequestID()   │
-├─────────────────────────────────────────────────────────────┤
-│                     Services Layer                          │
-│  MODIFIED: use apperrors.Wrap(err, layer, op)              │
-│  MODIFIED: external client calls wrapped by client wrappers │
-├─────────────────────────────────────────────────────────────┤
-│  NEW: pkg/k8serrors    │  NEW: pkg/exterrors               │
-│  K8s error normalizer │  Prometheus/SSH/Redis normalizer    │
-├─────────────────────────────────────────────────────────────┤
-│    Repositories          │        External Clients          │
-│    MODIFIED: errors    │   Wrapped by client wrappers      │
-│    wrapped with        │   circuit breaker integrated      │
-│    apperrors           │                                  │
-└─────────────────────────┴─────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                           Frontend (React SPA)                               │
+├─────────────────────────────────────────────────────────────────────────────┤
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐                   │
+│  │Dashboard │  │  K8s    │  │Monitoring│  │Operations│                   │
+│  │  Page    │  │  List   │  │  Page    │  │  Pages   │                   │
+│  │(static)  │  │  Pages  │  │          │  │          │                   │
+│  └──────────┘  └──────────┘  └──────────┘  └──────────┘                   │
+│       │             │             │             │                            │
+│  ┌────┴─────────────┴─────────────┴─────────────┴────┐                     │
+│  │              TanStack Query + React Router v7     │                     │
+│  └────────────────────────┬──────────────────────────┘                     │
+└───────────────────────────┼────────────────────────────────────────────────┘
+                            │ HTTP/REST
+┌───────────────────────────┼────────────────────────────────────────────────┐
+│                           ▼                                                │
+│  ┌────────────────────────────────────────────────────────────────────┐    │
+│  │                      Backend (Go Gin MVC)                           │    │
+│  ├────────────────────────────────────────────────────────────────────┤    │
+│  │  Routes: /k8s/*  /monitoring/*  /executions/*  /users/*           │    │
+│  │  Controllers: WorkloadCtrl  ExecCtrl  AlertCtrl  UserCtrl          │    │
+│  │  Services: WorkloadService  ExecutionService  AuthService          │    │
+│  │  Models: Execution  User  K8sCluster  Script  Credential           │    │
+│  └────────────────────────────────────────────────────────────────────┘    │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+### v2.1 Architecture Extension
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                           Frontend (v2.1 Extensions)                        │
+├─────────────────────────────────────────────────────────────────────────────┤
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌─────────────┐  │
+│  │   Dashboard  │  │K8s Detail Pgs │  │ Alert Rules  │  │ Exec History│  │
+│  │  (enhanced)  │  │(+ actions)    │  │    Page      │  │(enhancement)│  │
+│  └──────┬───────┘  └──────┬───────┘  └──────┬───────┘  └──────┬──────┘  │
+│         │                  │                  │                  │          │
+│  ┌──────┴──────────────────┴──────────────────┴──────────────────┴────┐    │
+│  │  NEW: useDashboardStats  │ k8sApi (actions) │ useAlertRules       │    │
+│  └───────────────────────────────────────────────────────────────────┘    │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                      │
+                                      ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                           Backend (v2.1 Extensions)                          │
+├─────────────────────────────────────────────────────────────────────────────┤
+│  Routes (NEW)                                                              │
+│  ├── /dashboard/stats  → DashboardController.GetStats                       │
+│  ├── /monitoring/rules → AlertRuleController (CRUD)                        │
+│  └── /k8s/.../scale|restart|delete (NEW action routes)                   │
+│                                                                             │
+│  Controllers (NEW)                                                         │
+│  ├── DashboardController (NEW)                                             │
+│  └── AlertRuleController (NEW)                                             │
+│  Controllers (MODIFIED)                                                    │
+│  └── WorkloadController (NEW action handlers)                              │
+│                                                                             │
+│  Services (NEW)                                                            │
+│  ├── DashboardService (NEW) - stats aggregation + Redis presence            │
+│  └── AlertRuleService (NEW) - Prometheus rule CRUD                        │
+│  Services (MODIFIED)                                                       │
+│  └── WorkloadService (NEW: ScaleDeployment, RestartDeployment, etc.)        │
+│                                                                             │
+│  Models (NEW)                                                              │
+│  └── AlertRule (NEW)                                                       │
+└─────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## Layer-by-Layer Integration Strategy
+## Component Responsibilities
 
-### Layer 1: NEW — `pkg/apperrors` (Core Error Type)
-
-**New file:** `pkg/apperrors/errors.go`
-
-```go
-package apperrors
-
-import (
-    "errors"
-    "fmt"
-    "runtime/debug"
-)
-
-type Layer string
-
-const (
-    LayerHTTP     Layer = "http"
-    LayerService  Layer = "service"
-    LayerRepo     Layer = "repository"
-    LayerExternal Layer = "external"
-)
-
-type AppError struct {
-    Layer     Layer
-    Operation string
-    Message   string
-    Cause     error
-    RequestID string
-    Stack     string
-    Details   []Field
-}
-
-type Field struct {
-    Key   string
-    Value string
-}
-
-func (e *AppError) Error() string {
-    return fmt.Sprintf("[%s] %s: %s", e.Layer, e.Operation, e.Message)
-}
-
-func (e *AppError) Unwrap() error { return e.Cause }
-
-// Wrap creates an AppError from an existing error.
-// Captures stack trace at call site.
-func Wrap(err error, layer Layer, operation string, message string) *AppError {
-    if err == nil {
-        return nil
-    }
-    return &AppError{
-        Layer:     layer,
-        Operation: operation,
-        Message:   message,
-        Cause:     err,
-        Stack:     string(debug.Stack()),
-        Details:   []Field{},
-    }
-}
-
-// NewExternalError creates an AppError for external client failures.
-// Use for K8s/Prometheus/SSH/Redis errors.
-func NewExternalError(operation string, cause error) *AppError {
-    return &AppError{
-        Layer:     LayerExternal,
-        Operation: operation,
-        Message:   "external service error",
-        Cause:     cause,
-        Stack:     string(debug.Stack()),
-        Details:   []Field{},
-    }
-}
-
-// NewNotFoundError creates an AppError for not-found errors.
-func NewNotFoundError(resource string, id interface{}) *AppError {
-    return &AppError{
-        Layer:     LayerRepo,
-        Operation: "Find",
-        Message:   fmt.Sprintf("%s not found: %v", resource, id),
-        Cause:     nil,
-        Details:   []Field{},
-    }
-}
-
-func (e *AppError) WithRequestID(id string) *AppError {
-    e.RequestID = id
-    return e
-}
-
-func (e *AppError) WithDetail(key, value string) *AppError {
-    e.Details = append(e.Details, Field{Key: key, Value: value})
-    return e
-}
-
-// IsExternalError checks if error is from external client (for circuit breaker).
-func IsExternalError(err error) bool {
-    var appErr *AppError
-    if errors.As(err, &appErr) {
-        return appErr.Layer == LayerExternal
-    }
-    return false
-}
-```
-
-**Confidence:** HIGH — standard Go error wrapping pattern, no library needed.
+| Component | Layer | Responsibility | New/Modified |
+|-----------|-------|-----------------|--------------|
+| `WorkloadService` | Backend | K8s read + write operations | **MODIFIED** |
+| `AlertRuleService` | Backend | Alert rule CRUD, Prometheus API proxy | **NEW** |
+| `DashboardService` | Backend | Stats aggregation, online presence | **NEW** |
+| `WorkloadController` | Backend | K8s action HTTP handlers | **MODIFIED** |
+| `AlertRuleController` | Backend | Alert rule HTTP handlers | **NEW** |
+| `DashboardController` | Backend | Stats HTTP handlers | **NEW** |
+| `AlertRule` | Backend | Alert rule DB model | **NEW** |
+| `DashboardPage` | Frontend | Real-time stats display | **MODIFIED** |
+| `ServiceDetailPage` | Frontend | Service detail + actions | **NEW** |
+| `AlertRulesPage` | Frontend | Alert rule CRUD UI | **NEW** |
+| `ExecutionsPage` | Frontend | Enhanced with filters | **MODIFIED** |
 
 ---
 
-### Layer 2: NEW — Request ID Middleware
+## Recommended Project Structure
 
-**New file:** `middleware/requestid.go`
+```
+backend/
+├── services/
+│   ├── workload_service.go       # MODIFIED: add ScaleDeployment, Restart, Delete
+│   ├── alert_rule_service.go    # NEW: alert rule CRUD
+│   └── dashboard_service.go     # NEW: stats + presence
+├── routes/
+│   ├── workload_routes.go       # MODIFIED: add action routes
+│   ├── alert_rule_routes.go     # NEW: /monitoring/rules CRUD
+│   └── dashboard_routes.go      # NEW: /dashboard/stats
+├── controllers/
+│   ├── workload_controller.go   # MODIFIED: action handlers
+│   ├── alert_rule_controller.go # NEW
+│   └── dashboard_controller.go  # NEW
+└── models/
+    ├── alert_rule.go            # NEW: AlertRule model
+    └── ...
 
-```go
-package middleware
-
-import (
-    "github.com/gin-gonic/gin"
-    "github.com/google/uuid"
-)
-
-func RequestID() gin.HandlerFunc {
-    return func(c *gin.Context) {
-        // Check for incoming request ID header first (for distributed tracing)
-        requestID := c.GetHeader("X-Request-ID")
-        if requestID == "" {
-            requestID = uuid.New().String()
-        }
-
-        // Set in context for propagation
-        c.Set("requestID", requestID)
-
-        // Set in response header for client correlation
-        c.Header("X-Request-ID", requestID)
-
-        c.Next()
-    }
-}
+frontend/src/
+├── pages/
+│   ├── Dashboard/
+│   │   └── DashboardPage.tsx   # MODIFIED: real data from API
+│   ├── Kubernetes/
+│   │   ├── ServiceDetailPage.tsx    # NEW
+│   │   └── DeploymentDetailPage.tsx # MODIFIED: action buttons
+│   └── Monitoring/
+│       └── AlertRulesPage.tsx       # NEW
+├── hooks/
+│   ├── useDashboardStats.ts     # NEW
+│   └── useAlertRules.ts         # NEW
+└── api/
+    ├── kubernetes.ts            # MODIFIED: action APIs
+    ├── dashboard.ts             # NEW
+    └── alertRules.ts           # NEW
 ```
 
-**Changes to `routes/router.go`:**
-- Add `middleware.RequestID()` as the **first** middleware in the chain (before Recovery)
+### Structure Rationale
 
-**Confidence:** HIGH — standard practice, no complexity.
+- **services/**: Business logic - WorkloadService pattern proven, extending for actions
+- **routes/**: Follows existing `/api/v1/` group pattern with service instantiation inline
+- **controllers/**: Thin HTTP wrappers - AlertRuleController follows PrometheusConfigController pattern
+- **pages/**: Feature-based page organization matching existing structure
+- **hooks/**: TanStack Query hooks for data fetching - consistent with `useExecutions.ts` pattern
 
 ---
 
-### Layer 3: NEW — Logging Middleware
+## Data Flow
 
-**New file:** `middleware/logging.go`
-
-```go
-package middleware
-
-import (
-    "strconv"
-    "time"
-
-    "github.com/gin-gonic/gin"
-    "go.uber.org/zap"
-)
-
-func StructuredLogger(logger *zap.Logger) gin.HandlerFunc {
-    return func(c *gin.Context) {
-        start := time.Now()
-        path := c.Request.URL.Path
-        query := c.Request.URL.RawQuery
-
-        // Process request
-        c.Next()
-
-        // Extract request ID (may be set by RequestID middleware)
-        requestID, _ := c.Get("requestID")
-        reqIDStr, _ := requestID.(string)
-
-        // Get user ID if authenticated
-        userID, _ := c.Get("userId")
-        uidStr := ""
-        if uid, ok := userID.(uint); ok {
-            uidStr = strconv.FormatUint(uint64(uid), 10)
-        }
-
-        // Log with structured fields
-        logger.Info("http request",
-            zap.String("requestID", reqIDStr),
-            zap.String("method", c.Request.Method),
-            zap.String("path", path),
-            zap.String("query", query),
-            zap.Int("status", c.Writer.Status()),
-            zap.Duration("latency", time.Since(start)),
-            zap.String("clientIP", c.ClientIP()),
-            zap.String("userId", uidStr),
-            zap.String("caller", c.HandlerName()),
-        )
-    }
-}
-```
-
-**Changes to `routes/router.go`:**
-- Replace plain `gin.New()` with `gin.New()` + `Use(middleware.StructuredLogger(logger.L()))`
-
-**Changes to `pkg/logger/logger.go`:**
-- Enhance init to include `zap.AddCallerSkip(1)` and `zap.AddStacktrace(zapcore.ErrorLevel)` for proper caller attribution in wrapped logging calls
-
-**Confidence:** HIGH — standard Zap HTTP logging middleware.
-
----
-
-### Layer 4: MODIFY — `middleware/recovery.go`
-
-**Current state:** Logs panic with stack trace, returns 500 JSON.
-
-**Changes:**
-```go
-func Recovery() gin.HandlerFunc {
-    return func(c *gin.Context) {
-        defer func() {
-            if err := recover(); err != nil {
-                requestID, _ := c.Get("requestID")
-                reqID, _ := requestID.(string)
-
-                logger.L().Error("panic recovered",
-                    zap.String("requestID", reqID),
-                    zap.Any("error", err),
-                    zap.String("path", c.Request.URL.Path),
-                    zap.String("method", c.Request.Method),
-                    zap.String("stack", string(debug.Stack())),
-                )
-
-                // Include request ID in error response
-                response.Error(c, 500, "internal server error", reqID)
-                c.Abort()
-            }
-        }()
-        c.Next()
-    }
-}
-```
-
-**Confidence:** HIGH — minimal change.
-
----
-
-### Layer 5: MODIFY — `pkg/response/response.go`
-
-**Current state:** `Error(c, httpCode, message)` — no request ID.
-
-**Changes:**
-```go
-package response
-
-import (
-    "fmt"
-    "net/http"
-
-    "github.com/gin-gonic/gin"
-)
-
-func Success(c *gin.Context, data interface{}) {
-    requestID, _ := c.Get("requestID")
-    reqID, _ := requestID.(string)
-
-    c.JSON(http.StatusOK, gin.H{
-        "code":      0,
-        "message":   "success",
-        "data":      data,
-        "requestId": reqID,
-    })
-}
-
-func Error(c *gin.Context, httpCode int, message string, args ...interface{}) {
-    requestID, _ := c.Get("requestID")
-    reqID, _ := requestID.(string)
-
-    // Support format string
-    finalMessage := message
-    if len(args) > 0 {
-        finalMessage = fmt.Sprintf(message, args...)
-    }
-
-    c.JSON(httpCode, gin.H{
-        "code":      httpCode,
-        "message":   finalMessage,
-        "data":      nil,
-        "requestId": reqID,
-    })
-}
-
-// ErrorWithDetails sends error with structured details (for validation errors, etc.)
-func ErrorWithDetails(c *gin.Context, httpCode int, message string, details interface{}) {
-    requestID, _ := c.Get("requestID")
-    reqID, _ := requestID.(string)
-
-    c.JSON(httpCode, gin.H{
-        "code":      httpCode,
-        "message":   message,
-        "data":      details,
-        "requestId": reqID,
-    })
-}
-```
-
-**Breaking change:** `Error` signature changed. **All controller calls** must be updated.
-
-**Confidence:** HIGH — straightforward change, affects all controllers.
-
----
-
-### Layer 6: MODIFY — Controllers
-
-**Pattern change:** Every controller method needs to:
-1. Extract `requestID` from context
-2. Pass `requestID` to service methods (via context or direct param)
-3. Handle `*apperrors.AppError` specially (log details, return appropriate HTTP status)
-
-**Example change for `controllers/workload_controller.go`:**
-
-```go
-// Before:
-func (c *WorkloadController) ListPods(ctx *gin.Context) {
-    pods, err := c.svc.ListPods(clusterID, namespace, limit, continueToken, fieldSelector, labelSelector)
-    if err != nil {
-        response.Error(ctx, http.StatusInternalServerError, "failed to list pods: "+err.Error())
-        return
-    }
-    response.Success(ctx, pods)
-}
-
-// After:
-func (c *WorkloadController) ListPods(ctx *gin.Context) {
-    requestID, _ := ctx.Get("requestID")
-    reqID := requestID.(string)
-
-    pods, err := c.svc.ListPods(ctx, clusterID, namespace, limit, continueToken, fieldSelector, labelSelector)
-    if err != nil {
-        // Log full error details
-        if appErr, ok := err.(*apperrors.AppError); ok {
-            logger.L().Error("ListPods failed",
-                zap.String("requestID", reqID),
-                zap.String("layer", string(appErr.Layer)),
-                zap.String("operation", appErr.Operation),
-                zap.String("cause", appErr.Cause.Error()),
-                zap.Any("details", appErr.Details),
-            )
-
-            // External errors get 502 Bad Gateway
-            if appErr.Layer == apperrors.LayerExternal {
-                response.ErrorWithDetails(ctx, 502, appErr.Message, map[string]interface{}{
-                    "originalError": appErr.Cause.Error(),
-                })
-                return
-            }
-        } else {
-            logger.L().Error("ListPods unexpected error",
-                zap.String("requestID", reqID),
-                zap.Error(err),
-            )
-        }
-
-        response.Error(ctx, http.StatusInternalServerError, "failed to list pods")
-        return
-    }
-    response.Success(ctx, pods)
-}
-```
-
-**Scale of changes:**
-- ~15 controller files
-- ~60 handler methods
-- Each method needs error handling update
-
-**Confidence:** MEDIUM — many files, but pattern is repetitive. Consider code generation or shared helper.
-
----
-
-### Layer 7: NEW — External Client Error Wrappers
-
-**New file:** `pkg/k8serrors/errors.go`
-
-```go
-package k8serrors
-
-import (
-    "errors"
-    "strings"
-
-    "som-platform/pkg/apperrors"
-)
-
-// WrapK8sError wraps a Kubernetes API error with structured context.
-// Returns nil if err is nil.
-func WrapK8sError(err error, operation string, requestID string) *apperrors.AppError {
-    if err == nil {
-        return nil
-    }
-
-    // Detect error type for specific messaging
-    errorType := "Unknown"
-    msg := err.Error()
-
-    switch {
-    case strings.Contains(msg, "not found") || strings.Contains(msg, "NotFound"):
-        errorType = "NotFound"
-    case strings.Contains(msg, "connection refused"):
-        errorType = "ConnectionRefused"
-    case strings.Contains(msg, "timeout"):
-        errorType = "Timeout"
-    case strings.Contains(msg, "unauthorized") || strings.Contains(msg, "Forbidden"):
-        errorType = "Unauthorized"
-    }
-
-    return apperrors.NewExternalError(operation, err).
-        WithRequestID(requestID).
-        WithDetail("service", "kubernetes").
-        WithDetail("errorType", errorType)
-}
-
-// IsNotFound checks if K8s error is a "not found" error.
-func IsNotFound(err error) bool {
-    if err == nil {
-        return false
-    }
-    return strings.Contains(err.Error(), "not found") ||
-           strings.Contains(err.Error(), "NotFound")
-}
-```
-
-**New file:** `pkg/exterrors/errors.go`
-
-```go
-package exterrors
-
-import (
-    "strings"
-
-    "som-platform/pkg/apperrors"
-)
-
-// WrapRedisError wraps Redis errors with structured context.
-func WrapRedisError(err error, operation string, requestID string) *apperrors.AppError {
-    if err == nil {
-        return nil
-    }
-
-    errorType := "Unknown"
-    msg := err.Error()
-
-    if strings.Contains(msg, "timeout") {
-        errorType = "Timeout"
-    } else if strings.Contains(msg, "connection refused") || strings.Contains(msg, "connect"):
-        errorType = "Unavailable"
-    } else if strings.Contains(msg, "i/o timeout") {
-        errorType = "Timeout"
-    }
-
-    return apperrors.NewExternalError(operation, err).
-        WithRequestID(requestID).
-        WithDetail("service", "redis").
-        WithDetail("errorType", errorType)
-}
-
-// WrapPrometheusError wraps Prometheus HTTP errors.
-func WrapPrometheusError(err error, operation string, requestID string) *apperrors.AppError {
-    if err == nil {
-        return nil
-    }
-
-    return apperrors.NewExternalError(operation, err).
-        WithRequestID(requestID).
-        WithDetail("service", "prometheus")
-}
-
-// WrapSSHError wraps SSH execution errors.
-func WrapSSHError(err error, operation string, host string, requestID string) *apperrors.AppError {
-    if err == nil {
-        return nil
-    }
-
-    errorType := "ExecutionError"
-    msg := err.Error()
-
-    if strings.Contains(msg, "connection refused") {
-        errorType = "ConnectionRefused"
-    } else if strings.Contains(msg, "i/o timeout") || strings.Contains(msg, "deadline exceeded") {
-        errorType = "Timeout"
-    } else if strings.Contains(msg, "unable to authenticate") {
-        errorType = "AuthFailed"
-    }
-
-    return apperrors.NewExternalError(operation, err).
-        WithRequestID(requestID).
-        WithDetail("service", "ssh").
-        WithDetail("host", host).
-        WithDetail("errorType", errorType)
-}
-```
-
-**Confidence:** MEDIUM — requires testing with actual K8s/Redis/Prometheus error responses to refine type detection.
-
----
-
-### Layer 8: MODIFY — Services Layer
-
-**Pattern change:** Service methods should use `apperrors.Wrap()` for repository errors and external client wrapper functions for K8s/Redis/Prometheus/SSH errors.
-
-**Example change for `services/workload_service.go`:**
-
-```go
-// Before:
-func (s *WorkloadService) ListPods(clusterID uint, namespace string, ...) (*PodListResponse, error) {
-    client, err := s.registry.GetClientset(clusterID)
-    if err != nil {
-        return nil, fmt.Errorf("failed to get clientset: %w", err)
-    }
-    ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-    defer cancel()
-
-    pods, err := client.CoreV1().Pods(ns).List(ctx, *opts)
-    if err != nil {
-        return nil, err  // Raw K8s error
-    }
-    ...
-}
-
-// After:
-func (s *WorkloadService) ListPods(ctx context.Context, clusterID uint, namespace string, ...) (*PodListResponse, error) {
-    requestID := ""
-    if reqID, ok := ctx.Value("requestID").(string); ok {
-        requestID = reqID
-    }
-
-    client, err := s.registry.GetClientset(clusterID)
-    if err != nil {
-        return nil, k8serrors.WrapK8sError(
-            apperrors.Wrap(err, apperrors.LayerService, "GetClientset", "failed to get cluster client"),
-            "ListPods", requestID)
-    }
-    ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-    defer cancel()
-
-    pods, err := client.CoreV1().Pods(ns).List(ctx, *opts)
-    if err != nil {
-        return nil, k8serrors.WrapK8sError(err, "ListPods", requestID)
-    }
-    ...
-}
-```
-
-**Key changes:**
-1. Service methods that call external clients should accept `context.Context` and extract `requestID`
-2. External client errors wrapped with `k8serrors.WrapK8sError`, `exterrors.WrapRedisError`, etc.
-3. Repository errors wrapped with `apperrors.Wrap(err, LayerRepo, "FindByID", "...")`
-4. **Circuit breaker integration** — external client calls should go through circuit breaker
-
-**Circuit Breaker Integration:**
-
-```go
-// In services that call external clients
-type ExternalCaller struct {
-    breaker *breaker.Breaker
-}
-
-func (ec *ExternalCaller) Do(ctx context.Context, op string, fn func() error) error {
-    result, err := ec.breaker.Execute(func() (interface{}, error) {
-        return nil, fn()
-    })
-    if err != nil {
-        if errors.Is(err, gobreaker.ErrOpenState) || errors.Is(err, gobreaker.ErrTooManyRequests) {
-            return apperrors.NewExternalError(op, err).
-                WithDetail("circuitBreaker", "open").
-                WithDetail("suggestion", "try again later")
-        }
-        return err
-    }
-    return nil
-}
-```
-
-**Confidence:** MEDIUM — service layer is the largest surface area, ~10 service files need modification.
-
----
-
-### Layer 9: MODIFY — Repositories / Models Layer
-
-**Pattern change:** Repository methods should wrap GORM errors with `apperrors.Wrap(err, LayerRepo, "FindByID", "...")`.
-
-**Example change for model methods:**
-
-```go
-// In models/user.go or a separate repository package
-func FindUserByID(db *gorm.DB, id uint) (*User, error) {
-    var user User
-    if err := db.Preload("Role").First(&user, id).Error; err != nil {
-        if errors.Is(err, gorm.ErrRecordNotFound) {
-            return nil, apperrors.NewNotFoundError("User", id)
-        }
-        return nil, apperrors.Wrap(err, apperrors.LayerRepo, "FindUserByID", "database query failed")
-    }
-    return &user, nil
-}
-```
-
-**Impact:** Low — GORM errors are the main concern. Consider a shared `Repository` base struct.
-
-**Confidence:** MEDIUM — repository pattern not fully established, may need to introduce it.
-
----
-
-## Component Responsibilities (After Enhancement)
-
-| Component | Responsibility | New/Modified |
-|-----------|---------------|--------------|
-| `pkg/apperrors` | Structured error type, Wrap/WithRequestID/WithDetail | **NEW** |
-| `pkg/k8serrors` | K8s client-go error normalization | **NEW** |
-| `pkg/exterrors` | Prometheus/SSH/Redis error normalization | **NEW** |
-| `middleware/requestid.go` | Generate/propagate request UUID | **NEW** |
-| `middleware/logging.go` | Structured HTTP request logging | **NEW** |
-| `middleware/recovery.go` | Panic recovery with request ID | **MODIFIED** |
-| `pkg/response` | Unified API response with request ID | **MODIFIED** |
-| `pkg/breaker` | Circuit breaker (already exists, needs integration) | **MODIFIED** (integrate with external callers) |
-| `pkg/logger` | Zap logger (caller skip enhancement) | **MODIFIED** |
-| All controllers | Error handling with structured responses | **MODIFIED** |
-| All services | Use apperrors.Wrap + external wrappers | **MODIFIED** |
-| Repositories | Wrap GORM errors with apperrors | **MODIFIED** |
-
----
-
-## Data Flow (After Enhancement)
-
-### Request Flow with Error Tracking
+### K8s Action Flow (Scale Deployment)
 
 ```
-HTTP Request
-    │
-    ├─ RequestID middleware: generates/extracts X-Request-ID
-    │   └─ c.Set("requestID", id), c.Header("X-Request-ID", id)
-    │
-    ├─ Logging middleware: logs request start
-    │   └─ requestID, method, path, clientIP
-    │
-    ├─ Recovery middleware: catches panics
-    │   └─ logs panic with stack + requestID
-    │
-    ├─ JWT + AuditLog (unchanged)
+[User clicks "Scale" button]
     │
     ▼
-Controller.method(ctx)
+[TanStack Query mutation.useScaleDeployment]
     │
-    ├─ Parse params (unchanged)
+    ├─ Optimistic update: set replicas = new value
     │
-    ├─ Call svc.DoSomething(ctx, args)  // ctx carries requestID
-    │   │
-    │   ├─ Service: apperrors.Wrap(repo.Find(), LayerRepo, "Find", "")
-    │   │   └─ Repository: GORM returns error
-    │   │
-    │   ├─ Service: k8serrors.Wrap(client.Pods().List(), "ListPods", reqID)
-    │   │   └─ K8s Client: returns error
-    │   │   └─ k8serrors.WrapK8sError: converts to AppError{LayerExternal}
-    │   │
-    │   └─ Return: *AppError or nil
+    ▼
+[API: PATCH /api/v1/k8s/clusters/:id/namespaces/:ns/deployments/:name/scale]
     │
-    ├─ Controller handles error:
-    │   ├─ If *AppError:
-    │   │   ├─ Log full error (layer + operation + cause + details)
-    │   │   ├─ If LayerExternal: HTTP 502 + details
-    │   │   └─ Else: HTTP 500 + generic message
-    │   └─ Else: HTTP 500 + "internal error"
+    ▼
+[Gin Router] → WorkloadController.ScaleDeployment
     │
-    └─ response.Success/Error (includes requestId in body)
-        │
-        ▼
-Logging middleware (response): logs completion
-    └─ requestID, status, latency, userId
+    ▼
+[WorkloadService.ScaleDeployment]
+    │
+    ├─ Get clientset from ClusterRegistry
+    ├─ Call client-go AppsV1().Deployments().UpdateScale()
+    └─ Return updated deployment
+    │
+    ▼
+[Response 200: {replicas: 5}]
+    │
+    ├─ On success: invalidate deployment query → refetch
+    └─ On error: rollback optimistic update, show error message
+```
+
+### Dashboard Stats Flow
+
+```
+[DashboardPage mount]
+    │
+    ▼
+[useDashboardStats hook]
+    │
+    ├─ Query: GET /api/v1/dashboard/stats
+    ├─ staleTime: 0 (always fetch fresh)
+    └─ refetchInterval: 60000 (1 minute)
+    │
+    ▼
+[DashboardService.GetStats]
+    │
+    ├─ Count online users (Redis SINTER with TTL keys)
+    ├─ Count active roles (distinct roles with recent activity)
+    ├─ Count executions today (MySQL COUNT with date filter)
+    └─ Return DashboardStats{onlineUsers, activeRoles, executionsToday}
+    │
+    ▼
+[Response {onlineUsers: 12, activeRoles: 5, executionsToday: 23}]
+    │
+    ▼
+[TanStack Query cache update] → [DashboardPage re-render]
+```
+
+### Alert Rule CRUD Flow
+
+```
+[User submits "Create Alert Rule" form]
+    │
+    ▼
+[AlertRulesPage: mutation.createAlertRule]
+    │
+    ▼
+[API: POST /api/v1/monitoring/rules]
+    │
+    ▼
+[AlertRuleController.Create]
+    │
+    ├─ Parse CreateAlertRuleRequest
+    ├─ Validate expression (Prometheus syntax)
+    └─ Call AlertRuleService.Create
+    │
+    ▼
+[AlertRuleService.Create]
+    │
+    ├─ Save to MySQL (AlertRule model)
+    ├─ If enabled: POST to Prometheus /api/v1/rules
+    └─ Return created AlertRule
+    │
+    ▼
+[Response 201: AlertRule]
+    │
+    ├─ Invalidate alert rules list query
+    └─ Navigate to rules list
 ```
 
 ---
 
-## Fault Isolation Strategy
+## Architectural Patterns
 
-### Problem
-External client (K8s/Prometheus/SSH/Redis) timeouts or errors can propagate and crash unrelated API endpoints. A single cluster being down should not make the menu sidebar disappear.
+### Pattern 1: Service Layer Extension
 
-### Solution
-
-**1. Circuit Breaker around external calls (already exists `pkg/breaker`, needs integration)**
-
-```go
-// In ClusterRegistry or as a wrapper
-type ClusterClientset struct {
-    client  *kubernetes.Clientset
-    breaker *breaker.Breaker
-}
-
-func (cc *ClusterClientset) ListPods(ctx context.Context, ns string, opts metav1.ListOptions) (*corev1.PodList, error) {
-    var result *corev1.PodList
-    _, err := cc.breaker.Execute(func() (interface{}, error) {
-        var listErr error
-        result, listErr = cc.client.CoreV1().Pods(ns).List(ctx, opts)
-        return result, listErr
-    })
-    return result, err
-}
-```
-
-**2. Graceful degradation for non-critical features**
+**What:** Existing read-only service extended with write operations
+**When:** Adding K8s actions (scale/restart/delete) to WorkloadService
+**Trade-offs:** Maintains consistency but service grows large
 
 ```go
-// Example: menu loading continues even if K8s clusters unreachable
-func (s *MenuService) GetMenus(ctx context.Context, userID uint) ([]Menu, error) {
-    menus, err := s.repo.FindMenusByUser(userID)
+// services/workload_service.go - NEW methods
+
+// ScaleDeployment scales a deployment to the specified replicas
+func (s *WorkloadService) ScaleDeployment(ctx context.Context, clusterID uint, namespace, name string, replicas int32) error {
+    client, err := s.registry.GetClientset(clusterID)
     if err != nil {
-        return nil, err
+        return err
     }
 
-    // Try to enrich with K8s cluster status (non-blocking failure)
-    go func() {
-        ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-        defer cancel()
-        status, err := s.clusterSvc.GetClusterStatus(ctx, userID)
-        if err != nil {
-            logger.L().Warn("failed to enrich menu with cluster status",
-                zap.Error(err),
-                zap.String("userId", strconv.FormatUint(uint64(userID), 10)),
-            )
-        }
-        // Update cache or notify frontend via SSE
-    }()
-
-    return menus, nil
-}
-```
-
-**3. Separate goroutine for non-critical operations (already exists in audit.go)**
-
-The current `AuditLog` middleware already runs in a goroutine. Ensure it logs errors:
-
-```go
-go func() {
-    if err := db.Create(&log).Error; err != nil {
-        logger.L().Error("audit log write failed",
-            zap.Error(err),
-            zap.String("userId", strconv.FormatUint(uint64(uid), 10)),
-        )
+    scale := &autoscalingv1.Scale{
+        Spec: autoscalingv1.ScaleSpec{
+            Replicas: replicas,
+        },
     }
-}()
-```
-
----
-
-## Build Order (Dependency-Aware)
-
-**Phase 1: Foundation (No breaking changes)**
-
-1. **`pkg/apperrors`** — new error type, no dependencies
-2. **`pkg/logger`** — caller skip enhancement, no dependencies
-3. **`middleware/requestid`** — new middleware, no dependencies
-4. **`middleware/logging`** — new middleware, depends on logger + requestid
-5. **Update `routes/router.go`** — wire in requestid + logging middleware (no breaking changes to handlers yet)
-
-**Phase 2: Response Layer (Breaking change)**
-
-6. **`pkg/response`** — add requestId to Success/Error, **BREAKING** (all controllers must be updated)
-7. **Update all controllers** — add requestId extraction and pass to services
-
-**Phase 3: Service Layer (Gradual migration)**
-
-8. **`pkg/k8serrors`** — new, depends on apperrors
-9. **`pkg/exterrors`** — new, depends on apperrors
-10. **`pkg/breaker` integration** — modify to work with external callers
-11. **Update services** — start with most critical (WorkloadService, ExecutionService) then others
-
-**Phase 4: Repository Layer (Lowest priority)**
-
-12. **Update repositories/models** — wrap GORM errors with apperrors
-13. **Update `middleware/recovery`** — use apperrors for panic logging
-
-**Rationale:**
-- Phase 1 is pure additive, no risk to existing functionality
-- Phase 2 is breaking but localized to response format
-- Phase 3-4 gradually migrate the core error flow
-- By Phase 4, all layers support full-chain tracking
-
----
-
-## Anti-Patterns to Avoid
-
-### Anti-Pattern 1: Over-Wrapping
-
-**Bad:**
-```go
-return nil, apperrors.Wrap(
-    apperrors.Wrap(
-        apperrors.Wrap(err, LayerService, "A", ""),
-        LayerRepo, "B", ""),
-    LayerExternal, "C", "")
-```
-
-**Problem:** Creates deeply nested error chains with no value.
-
-**Do this instead:**
-```go
-if err != nil {
-    return nil, k8serrors.WrapK8sError(err, "ListPods", requestID)
+    _, err = client.AppsV1().Deployments(namespace).UpdateScale(ctx, name, scale)
+    return err
 }
-// Only wrap at external client boundary
-```
 
-### Anti-Pattern 2: Losing Original Error in Transition
+// RestartDeployment triggers a rollout restart by patching the deployment
+func (s *WorkloadService) RestartDeployment(ctx context.Context, clusterID uint, namespace, name string) error {
+    client, err := s.registry.GetClientset(clusterID)
+    if err != nil {
+        return err
+    }
 
-**Bad:**
-```go
-if err != nil {
-    return nil, errors.New("K8s call failed: " + err.Error())  // Loses error chain!
+    // Trigger restart by adding annotation with current timestamp
+    patch := fmt.Sprintf(
+        `{"spec":{"template":{"metadata":{"annotations":{"restartedAt":"%s"}}}}}`,
+        time.Now().Format(time.RFC3339),
+    )
+    _, err = client.AppsV1().Deployments(namespace).Patch(ctx, name, types.StrategicMergePatchType, []byte(patch))
+    return err
+}
+
+// DeleteDeployment deletes a deployment
+func (s *WorkloadService) DeleteDeployment(ctx context.Context, clusterID uint, namespace, name string) error {
+    client, err := s.registry.GetClientset(clusterID)
+    if err != nil {
+        return err
+    }
+    return client.AppsV1().Deployments(namespace).Delete(ctx, name, metav1.DeleteOptions{})
 }
 ```
 
-**Do this instead:**
-```go
-if err != nil {
-    return nil, k8serrors.WrapK8sError(err, "ListPods", requestID)  // Preserves Unwrap()
+### Pattern 2: Feature Hook (TanStack Query)
+
+**What:** Custom hook encapsulating data fetching + caching + polling
+**When:** Dashboard stats (60s polling), K8s detail pages
+**Trade-offs:** Reusable, consistent with existing hooks
+
+```typescript
+// hooks/useDashboardStats.ts
+export function useDashboardStats() {
+  return useQuery({
+    queryKey: ['dashboard', 'stats'],
+    queryFn: () => dashboardApi.getStats(),
+    staleTime: 0,
+    refetchInterval: 60000, // 1 minute
+  });
+}
+
+// hooks/useAlertRules.ts
+export function useAlertRules() {
+  return useQuery({
+    queryKey: ['alertRules'],
+    queryFn: () => alertRulesApi.list(),
+  });
+}
+
+export function useCreateAlertRule() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: CreateAlertRuleRequest) => alertRulesApi.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['alertRules'] });
+    },
+  });
 }
 ```
 
-### Anti-Pattern 3: Logging and Returning the Same Error
+### Pattern 3: Optimistic UI with Rollback
 
-**Bad:**
-```go
-logger.L().Error("ListPods failed", zap.Error(err))
-return nil, err  // Error logged AND returned to client
-```
+**What:** Update UI immediately on mutation, rollback on error
+**When:** K8s actions (scale/restart/delete) - user expects instant feedback
+**Trade-offs:** Better UX, more complex error handling
 
-**Problem:** Double logging, sensitive internal errors leaked to client.
+```typescript
+// Example: Scale mutation with optimistic update
+const scaleMutation = useMutation({
+  mutationFn: ({ name, replicas }: { name: string; replicas: number }) =>
+    k8sApi.scaleDeployment(clusterId, namespace, name, replicas),
 
-**Do this instead:**
-```go
-return nil, k8serrors.WrapK8sError(err, "ListPods", requestID)
-// Let controller decide what to log and what to return
-```
+  onMutate: async ({ name, replicas }) => {
+    // Cancel outgoing refetches
+    await queryClient.cancelQueries({
+      queryKey: ['deployment', clusterId, namespace, name],
+    });
 
-### Anti-Pattern 4: Panic on Expected Errors
+    // Snapshot previous value
+    const previous = queryClient.getQueryData(['deployment', clusterId, namespace, name]);
 
-**Bad:**
-```go
-if err != nil {
-    panic(err)  // Never do this for expected errors!
-}
-```
+    // Optimistically update
+    queryClient.setQueryData(['deployment', clusterId, namespace, name], (old: any) => ({
+      ...old,
+      replicas,
+    }));
 
-**Problem:** Recovery middleware logs panic, but this is for *exceptional* cases only.
+    return { previous };
+  },
 
-**Do this instead:**
-```go
-if err != nil {
-    return nil, apperrors.Wrap(err, LayerService, "Find", "record not found")
-}
+  onError: (err, variables, context) => {
+    // Rollback on error
+    if (context?.previous) {
+      queryClient.setQueryData(
+        ['deployment', clusterId, namespace, variables.name],
+        context.previous
+      );
+    }
+    message.error('扩缩容失败，请重试');
+  },
+
+  onSettled: () => {
+    // Always refetch after error or success
+    queryClient.invalidateQueries({
+      queryKey: ['deployment', clusterId, namespace],
+    });
+  },
+});
 ```
 
 ---
 
 ## Scaling Considerations
 
-| Scale | Error Tracking Impact |
-|-------|----------------------|
-| 50-200 users (current) | Full error tracking is fine, no scaling concerns |
-| 200-1000 users | Ensure Zap logger buffer not blocking — use async logger |
-| 1000+ users | Consider sampling errors (log 1% of non-5xx), centralized log aggregation (Loki/ELK) |
+| Scale | Architecture Adjustments |
+|-------|-------------------------|
+| 0-200 users (current) | Single MySQL + Redis sufficient |
+| 200-1000 users | Add Redis connection pooling, dashboard stats can cache 30s |
+| 1000+ users | Shard execution history, separate K8s API server |
 
-**First bottleneck:** Audit log async writes could backlog under high write load. Consider batching or dropping audit logs before critical path is affected.
+### Scaling Priorities
 
-**Second bottleneck:** Request ID propagation through context — ensure no goroutine leaks request ID (use `context.WithValue(ctx, "requestID", reqID)` not `c.Set`).
+1. **First bottleneck:** Dashboard online users (Redis KEYS with TTL) - switch to Redis SET with ZADD for O(1) presence tracking
+2. **Second bottleneck:** Execution history with filters - add composite index on (created_at, status)
+3. **Third bottleneck:** Alert rules Prometheus sync - add async job queue if many rules
 
 ---
 
-## Open Questions
+## Anti-Patterns
 
-1. **Context propagation in services:** Services currently don't accept `context.Context` in all methods. Migration path: add `ctx context.Context` to service methods that need request ID, keep existing signatures for read-only/repo-only methods.
+### Anti-Pattern 1: Direct K8s API in Controller
 
-2. **Error code mapping:** Should external errors (502) have distinct error codes in the API response body (e.g., `EXT_001`) for frontend handling? Currently uses HTTP status codes only.
+**What:** Putting client-go calls directly in controller handlers
+**Why wrong:** Violates MVC separation, makes testing difficult
+**Instead:** Keep all K8s operations in WorkloadService
 
-3. **Audit log goroutine errors:** Currently errors from audit log DB writes are silently dropped. Is logging to stderr acceptable, or should there be a dead-letter queue?
+### Anti-Pattern 2: Polling Without Cache Invalidation
 
-4. **Error sampling:** At high scale, should we sample 5xx errors to reduce log volume? Not needed for current 50-200 user scale.
+**What:** Using refetchInterval without invalidating on mutations
+**Why wrong:** Causes race conditions, stale data display
+**Instead:** Invalidate queries on mutations, use refetch as fallback
+
+### Anti-Pattern 3: Returning Raw K8s Objects to Frontend
+
+**What:** Returning full `*appsv1.Deployment` directly to frontend
+**Why wrong:** Couples frontend to K8s types, exposes unnecessary data
+**Instead:** Transform to Response types with explicit fields
+
+### Anti-Pattern 4: Blocking Dashboard Stats on MySQL Count
+
+**What:** Dashboard stats doing SELECT COUNT(*) synchronously
+**Why wrong:** Slow for large tables, blocks response
+**Instead:** Use Redis counters incremented on activity, async aggregation job
+
+---
+
+## Integration Points
+
+### External Services
+
+| Service | Integration | v2.1 Usage |
+|---------|-------------|------------|
+| K8s API Server | client-go via ClusterRegistry | Scale/Restart/Delete actions |
+| Prometheus | REST API (prometheus/api/v1/rules) | Alert rule sync |
+| Redis | go-redis/v9 | Online presence tracking |
+| MySQL | GORM | AlertRule storage, execution history |
+
+### Internal Boundaries
+
+| Boundary | Communication | Pattern |
+|----------|---------------|---------|
+| Frontend → Backend | REST + TanStack Query | Consistent with existing |
+| Controller → Service | Direct function call | Follows MVC |
+| Service → K8s | client-go via ClusterRegistry | Follows existing |
+| Service → Redis | go-redis client | New for dashboard |
+
+---
+
+## v2.1 Feature Integration Details
+
+### Feature 1: K8s Resource Detail Pages + Actions
+
+**Backend Changes:**
+
+| File | Changes |
+|------|---------|
+| `services/workload_service.go` | Add: ScaleDeployment, RestartDeployment, DeleteDeployment, ScaleStatefulSet, DeleteService, DeletePod |
+| `routes/workload_routes.go` | Add: `PATCH /:deployment/scale`, `POST /:deployment/restart`, `DELETE /:deployment` for Deployment/Service/Pod |
+| `controllers/workload_controller.go` | Add: ScaleDeployment, RestartDeployment, DeleteDeployment handlers |
+| `services/workload_types.go` | Add: DeploymentDetailResponse includes events for actions |
+
+**New Routes:**
+
+```
+# Deployment actions
+PATCH   /k8s/clusters/:cluster_id/namespaces/:namespace/deployments/:deployment/scale
+POST    /k8s/clusters/:cluster_id/namespaces/:namespace/deployments/:deployment/restart
+DELETE  /k8s/clusters/:cluster_id/namespaces/:namespace/deployments/:deployment
+
+# Service actions
+DELETE  /k8s/clusters/:cluster_id/namespaces/:namespace/services/:service
+
+# Pod actions
+DELETE  /k8s/clusters/:cluster_id/namespaces/:namespace/pods/:pod
+```
+
+**Frontend Changes:**
+
+| File | Changes |
+|------|---------|
+| `pages/Kubernetes/ServiceDetailPage.tsx` | **NEW** - Service detail with YAML, endpoints, events tabs |
+| `pages/Kubernetes/DeploymentDetailPage.tsx` | Add: Scale modal, Restart button, Delete button |
+| `pages/Kubernetes/PodDetailPage.tsx` | Add: Delete button |
+| `api/kubernetes.ts` | Add: scaleDeployment, restartDeployment, deleteDeployment, deleteService, deletePod |
+| `stores/kubernetesStore.ts` | No changes needed |
+
+### Feature 2: Prometheus Alert Rules CRUD
+
+**Backend Changes:**
+
+| File | Changes |
+|------|---------|
+| `models/alert_rule.go` | **NEW** - AlertRule model (name, expr, duration, severity, labels, enabled) |
+| `services/alert_rule_service.go` | **NEW** - List, Get, Create, Update, Delete, SyncToPrometheus |
+| `controllers/alert_rule_controller.go` | **NEW** - HTTP handlers |
+| `routes/alert_rule_routes.go` | **NEW** - /monitoring/rules CRUD routes |
+
+**AlertRule Model:**
+
+```go
+type AlertRule struct {
+    ID          uint      `gorm:"primaryKey"`
+    Name        string    `gorm:"type:varchar(100);not null"`
+    Expr        string    `gorm:"type:text;not null"`        // Prometheus expression
+    Duration    int       `gorm:"not null"`                   // seconds
+    Severity    string    `gorm:"type:varchar(20);not null"` // critical/warning/info
+    Labels      StringArray `gorm:"type:json"`                // label key-values
+    Annotations StringArray `gorm:"type:json"`                // annotation key-values
+    Enabled     bool      `gorm:"default:true"`
+    CreatedBy   uint      `gorm:"not null"`
+    CreatedAt   time.Time
+    UpdatedAt   time.Time
+    DeletedAt   gorm.DeletedAt
+}
+```
+
+**New Routes:**
+
+```
+GET    /api/v1/monitoring/rules          # List all alert rules
+GET    /api/v1/monitoring/rules/:id      # Get single rule
+POST   /api/v1/monitoring/rules          # Create rule
+PUT    /api/v1/monitoring/rules/:id      # Update rule
+DELETE /api/v1/monitoring/rules/:id     # Delete rule
+POST   /api/v1/monitoring/rules/sync     # Sync all enabled rules to Prometheus
+```
+
+**Frontend Changes:**
+
+| File | Changes |
+|------|---------|
+| `pages/Monitoring/AlertRulesPage.tsx` | **NEW** - Table + Create/Edit modal |
+| `hooks/useAlertRules.ts` | **NEW** |
+| `api/alertRules.ts` | **NEW** |
+| `pages/Monitoring/components/PrometheusConfigPage.tsx` | No changes |
+
+### Feature 3: Execution History Enhancement
+
+**Backend Changes:**
+
+| File | Changes |
+|------|---------|
+| `services/execution_svc.go` | Modify: ListExecutions with filter params (status, scriptId, dateFrom, dateTo) |
+| `controllers/execution_controller.go` | Modify: ListExecutions parse filter query params |
+
+**Filter Parameters:**
+
+```
+GET /api/v1/executions?status=running&scriptId=5&dateFrom=2026-05-01&dateTo=2026-05-09
+```
+
+**Frontend Changes:**
+
+| File | Changes |
+|------|---------|
+| `pages/Operations/ExecutionsPage.tsx` | Add: Status dropdown filter, date range picker |
+| `hooks/useExecutions.ts` | Modify: accept filter options |
+| `api/operations.ts` | Modify: list accepts filter params |
+
+### Feature 4: Dashboard Enhancement
+
+**Backend Changes:**
+
+| File | Changes |
+|------|---------|
+| `services/dashboard_service.go` | **NEW** - GetStats with online users, active roles, executions today |
+| `controllers/dashboard_controller.go` | **NEW** |
+| `routes/dashboard_routes.go` | **NEW** - /dashboard/stats route |
+| `middleware/auth.go` | Modify: Track online presence in Redis on login |
+
+**Online Presence Tracking:**
+
+```go
+// On login (in AuthService or refresh token service)
+func TrackOnlineUser(userID uint) error {
+    ctx := context.Background()
+    key := fmt.Sprintf("online:%d", userID)
+    return redis.Set(ctx, key, time.Now().Unix(), 5*time.Minute).Err()
+}
+
+// DashboardService.GetStats
+func (s *DashboardService) GetStats() (*DashboardStats, error) {
+    // Count online users (keys with "online:" prefix)
+    ctx := context.Background()
+    onlineCount := 0
+    iter := redis.Scan(ctx, 0, "online:*", 100).Iterator()
+    for iter.Next(ctx) {
+        onlineCount++
+    }
+
+    // Count active roles (distinct roles with activity in last 24h)
+    var activeRoleCount int64
+    s.db.Model(&models.User{}).
+        Where("updated_at > ?", time.Now().Add(-24*time.Hour)).
+        Distinct("role").Count(&activeRoleCount)
+
+    // Count executions today
+    var executionsToday int64
+    s.db.Model(&models.Execution{}).
+        Where("created_at > ?", time.Now().Truncate(24*time.Hour)).
+        Count(&executionsToday)
+
+    return &DashboardStats{
+        OnlineUsers:     onlineCount,
+        ActiveRoles:     int(activeRoleCount),
+        ExecutionsToday: int(executionsToday),
+    }, nil
+}
+```
+
+**New Route:**
+
+```
+GET /api/v1/dashboard/stats
+```
+
+**Frontend Changes:**
+
+| File | Changes |
+|------|---------|
+| `pages/DashboardPage.tsx` | Replace static values with useDashboardStats data |
+| `hooks/useDashboardStats.ts` | **NEW** |
+| `api/dashboard.ts` | **NEW** |
+
+---
+
+## Build Order (Dependency-Aware)
+
+```
+Phase 1: Dashboard Backend (Foundation)
+├── NEW: DashboardService.GetStats
+├── NEW: DashboardController
+├── NEW: /dashboard/stats route
+└── Output: Stats endpoint available
+
+Phase 2: Dashboard Frontend
+├── NEW: useDashboardStats hook
+├── NEW: dashboard.ts API
+├── MODIFY: DashboardPage with real data
+└── Depends on: Phase 1
+
+Phase 3: K8s Actions Backend
+├── MODIFY: WorkloadService (ScaleDeployment, RestartDeployment, Delete*)
+├── MODIFY: WorkloadController (action handlers)
+├── NEW: Action routes in workload_routes.go
+└── Output: K8s write operations available
+
+Phase 4: K8s Detail Pages Frontend
+├── NEW: ServiceDetailPage.tsx
+├── MODIFY: DeploymentDetailPage with action buttons
+├── MODIFY: PodDetailPage with delete button
+├── MODIFY: kubernetes.ts with action APIs
+└── Depends on: Phase 3
+
+Phase 5: Alert Rules Backend
+├── NEW: AlertRule model
+├── NEW: AlertRuleService
+├── NEW: AlertRuleController
+├── NEW: /monitoring/rules routes
+└── Output: Alert rule CRUD available
+
+Phase 6: Alert Rules Frontend
+├── NEW: AlertRulesPage.tsx
+├── NEW: useAlertRules hook
+├── NEW: alertRules.ts API
+└── Depends on: Phase 5
+
+Phase 7: Execution History Enhancement
+├── MODIFY: ExecutionService.ListExecutions with filters
+├── MODIFY: ExecutionsPage with filter UI
+├── No backend changes needed for frontend enhancement
+└── Independent, can run parallel with Phase 5-6
+```
+
+**Critical Path:** Dashboard (1-2) is independent and provides early value. K8s Actions (3-4) is the most complex and should be next. Alert Rules (5-6) can follow. Execution History (7) is smallest change.
+
+**Parallelization:** Phase 5-7 can run in parallel after Phase 3-4 since they don't share code.
+
+---
+
+## Confidence Assessment
+
+| Area | Confidence | Reason |
+|------|------------|--------|
+| Stack compatibility | HIGH | All v2.1 features extend existing patterns without introducing new tech |
+| K8s action integration | HIGH | WorkloadService pattern proven, client-go UpdateScale API stable |
+| Alert rule CRUD | HIGH | PrometheusConfigService pattern identical, Prometheus rules API standard |
+| Dashboard stats | MEDIUM | Redis presence tracking needs validation under load |
+| Frontend patterns | HIGH | TanStack Query hooks + optimistic updates standard |
 
 ---
 
 ## Sources
 
-- [Go errors package](https://pkg.go.dev/errors) — `errors.Is`, `errors.As`, `%w` wrapping
-- [Zap structured logging](https://pkg.go.dev/go.uber.org/zap) — caller attribution, field types
-- [Gin middleware pattern](https://gin-gonic.com/docs/examples/using-middleware/) — middleware chain ordering
-- [Gobreaker](https://github.com/sony/gobreaker) — circuit breaker for fault isolation
-- [Kubernetes client-go error handling](https://github.com/kubernetes/client-go/blob/master/kubernetes/typed/core/v1/pod.go) — error types
-- [Standard library errors + fmt wrapping](https://go.dev/blog/go1.13-errors) — error wrapping best practices
+- [Project existing codebase](file:///Users/chenjunhan/works/claude-demand/SOM-Platform)
+- [TanStack Query mutations](https://tanstack.com/query/latest/docs/framework/react/guides/mutations) - optimistic update pattern
+- [K8s Deployment Scale API](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.28/#scale-autoscaling-v1) - UpdateScale behavior
+- [Prometheus Rules API](https://prometheus.io/docs/prometheus/latest/querying/api/#rules) - alert rule CRUD
+- [Redis Presence Tracking](https://redis.io/docs/manual patterns/#消耗式登场) - TTL-based presence
+
+---
+*Architecture research for: SOM-Platform v2.1 milestone*
+*Researched: 2026-05-09*
