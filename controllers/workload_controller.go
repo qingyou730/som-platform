@@ -142,7 +142,10 @@ func (c *WorkloadController) ListPods(ctx *gin.Context) {
 	// Empty namespace is allowed - service layer will interpret as NamespaceAll ("*") to list across all namespaces
 
 	// Parse query parameters
-	limit, _ := strconv.Atoi(ctx.DefaultQuery("limit", "20"))
+	limit := 20 // WR-03: default value, fallback on error
+	if parsedLimit, err := strconv.Atoi(ctx.DefaultQuery("limit", "20")); err == nil && parsedLimit > 0 {
+		limit = parsedLimit
+	}
 	continueToken := ctx.Query("continue")
 	fieldSelector := ctx.Query("fieldSelector")
 	labelSelector := ctx.Query("labelSelector")
@@ -205,7 +208,10 @@ func (c *WorkloadController) ListDeployments(ctx *gin.Context) {
 	// Empty namespace is allowed - service layer will interpret as NamespaceAll ("*") to list across all namespaces
 
 	// Parse query parameters
-	limit, _ := strconv.Atoi(ctx.DefaultQuery("limit", "20"))
+	limit := 20 // WR-03: default value, fallback on error
+	if parsedLimit, err := strconv.Atoi(ctx.DefaultQuery("limit", "20")); err == nil && parsedLimit > 0 {
+		limit = parsedLimit
+	}
 	continueToken := ctx.Query("continue")
 	fieldSelector := ctx.Query("fieldSelector")
 	labelSelector := ctx.Query("labelSelector")
@@ -268,7 +274,10 @@ func (c *WorkloadController) ListServices(ctx *gin.Context) {
 	// Empty namespace is allowed - service layer will interpret as NamespaceAll ("*") to list across all namespaces
 
 	// Parse query parameters
-	limit, _ := strconv.Atoi(ctx.DefaultQuery("limit", "20"))
+	limit := 20 // WR-03: default value, fallback on error
+	if parsedLimit, err := strconv.Atoi(ctx.DefaultQuery("limit", "20")); err == nil && parsedLimit > 0 {
+		limit = parsedLimit
+	}
 	continueToken := ctx.Query("continue")
 	fieldSelector := ctx.Query("fieldSelector")
 	labelSelector := ctx.Query("labelSelector")
@@ -331,7 +340,10 @@ func (c *WorkloadController) ListConfigMaps(ctx *gin.Context) {
 	// Empty namespace is allowed - service layer will interpret as NamespaceAll ("*") to list across all namespaces
 
 	// Parse query parameters
-	limit, _ := strconv.Atoi(ctx.DefaultQuery("limit", "20"))
+	limit := 20 // WR-03: default value, fallback on error
+	if parsedLimit, err := strconv.Atoi(ctx.DefaultQuery("limit", "20")); err == nil && parsedLimit > 0 {
+		limit = parsedLimit
+	}
 	continueToken := ctx.Query("continue")
 	fieldSelector := ctx.Query("fieldSelector")
 	labelSelector := ctx.Query("labelSelector")
@@ -361,7 +373,10 @@ func (c *WorkloadController) ListSecrets(ctx *gin.Context) {
 	// Empty namespace is allowed - service layer will interpret as NamespaceAll ("*") to list across all namespaces
 
 	// Parse query parameters
-	limit, _ := strconv.Atoi(ctx.DefaultQuery("limit", "20"))
+	limit := 20 // WR-03: default value, fallback on error
+	if parsedLimit, err := strconv.Atoi(ctx.DefaultQuery("limit", "20")); err == nil && parsedLimit > 0 {
+		limit = parsedLimit
+	}
 	continueToken := ctx.Query("continue")
 	fieldSelector := ctx.Query("fieldSelector")
 	labelSelector := ctx.Query("labelSelector")
