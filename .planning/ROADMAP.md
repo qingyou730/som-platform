@@ -14,8 +14,8 @@
 
 - [x] **Phase 23: Foundation — Error Infrastructure** - 错误基础设施（Request ID / DomainError / 结构化日志 / Panic Recovery） (completed 2026-05-08)
 - [x] **Phase 24: Breaking — Response Format & Frontend** - API响应格式统一 + 前端ErrorBoundary (completed 2026-05-09)
-- [ ] **Phase 25: Service Migration — External Clients** - K8s/DB/Prometheus/SSH/Redis错误归一化 + Context超时传递
-- [ ] **Phase 26: Fault Isolation — Graceful Degradation** - 局部错误不扩散 + 超时降级策略
+- [x] **Phase 25: Service Migration — External Clients** - K8s/DB/Prometheus/SSH/Redis错误归一化 + Context超时传递 (completed 2026-05-09)
+- [x] **Phase 26: Fault Isolation — Graceful Degradation** - 局部错误不扩散 + 超时降级策略 (completed 2026-05-09)
 
 ---
 
@@ -66,8 +66,8 @@ Plans:
   5. 所有外部client调用使用统一的错误归一化入口
 **Plans**: 2 plans
 Plans:
-- [ ] 24-01-PLAN.md — Backend Response Format (response.Error() with DomainError + SuccessResponseMiddleware)
-- [ ] 24-02-PLAN.md — Frontend ErrorBoundary + Axios Toast interceptor
+- [x] 25-01-PLAN.md — External Client Error Normalization (NormalizeK8sError, NormalizeGORMError, NormalizePrometheusError, NormalizeRedisError, NormalizeSSHError)
+- [x] 25-02-PLAN.md — Service Layer Context Propagation (ctx parameter added to service methods, controllers pass gin.Context.Request.Context())
 
 ### Phase 26: Fault Isolation — Graceful Degradation
 **Goal**: 局部故障隔离，外部服务不可用时提供降级体验
@@ -79,8 +79,8 @@ Plans:
   3. 系统整体仍可提供基础功能，故障不级联扩散
 **Plans**: 2 plans
 Plans:
-- [ ] 24-01-PLAN.md — Backend Response Format (response.Error() with DomainError + SuccessResponseMiddleware)
-- [ ] 24-02-PLAN.md — Frontend ErrorBoundary + Axios Toast interceptor
+- [x] 26-01-PLAN.md — Concurrent Fetching Infrastructure (sync.WaitGroup + partial response types)
+- [x] 26-02-PLAN.md — Controller Integration + Partial Response Handling
 
 ---
 
@@ -94,10 +94,10 @@ Plans:
 | 11-14 | v1.3 用户管理与注册审批 | 18/18 | Complete | 2026-04-29 |
 | 15-18 | v1.4 用户管理 UI 改进 | 8/8 | Complete | 2026-05-07 |
 | 19-22 | v1.5 Kubernetes 菜单栏全面分页 | 7/7 | Complete | 2026-05-08 |
-| **23** | **v2.0 Foundation — Error Infrastructure** | **3/3** | **Planning** | **-** |
+| **23** | **v2.0 Foundation — Error Infrastructure** | **3/3** | **Complete** | **2026-05-08** |
 | 24 | v2.0 Breaking — Response Format & Frontend | 2/2 | Complete    | 2026-05-09 |
-| 25 | v2.0 Service Migration — External Clients | 0/TBD | Not started | - |
-| 26 | v2.0 Fault Isolation — Graceful Degradation | 0/TBD | Not started | - |
+| 25 | v2.0 Service Migration — External Clients | 2/2 | Complete | 2026-05-09 |
+| 26 | v2.0 Fault Isolation — Graceful Degradation | 2/2 | Complete   | 2026-05-09 |
 
 ---
 
@@ -107,4 +107,4 @@ Plans:
 
 ---
 
-*Last updated: 2026-05-08 — Phase 23 plans created*
+*Last updated: 2026-05-09 — Phase 26 plans created*

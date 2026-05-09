@@ -19,11 +19,11 @@
 
 ### [ERR-EXTERNAL] 外部 Client 错误归一化
 
-- [ ] **ERR-EXTERNAL-01**: K8s 错误归一化 — client-go 错误映射到 DomainError + 中文消息（ResourceNotFound/Forbidden/Timeout 等）
-- [ ] **ERR-EXTERNAL-02**: DB/GORM 错误归一化 — GORM 错误（RecordNotFound/UniqueViolation/ForeignKeyViolation）映射到 DomainError + 中文消息
-- [ ] **ERR-EXTERNAL-03**: Prometheus 错误归一化 — prometheus API 错误映射到 DomainError + 中文消息（QueryError/Timeout/ConnectionFailed）
-- [ ] **ERR-EXTERNAL-04**: SSH 错误归一化 — SSH 连接/认证/超时错误映射到 DomainError + 中文消息
-- [ ] **ERR-EXTERNAL-05**: Redis 错误归一化 — Redis 超时/连接/执行错误映射到 DomainError + 中文消息
+- [x] **ERR-EXTERNAL-01**: K8s 错误归一化 — client-go 错误映射到 DomainError + 中文消息（ResourceNotFound/Forbidden/Timeout 等）
+- [x] **ERR-EXTERNAL-02**: DB/GORM 错误归一化 — GORM 错误（RecordNotFound/UniqueViolation/ForeignKeyViolation）映射到 DomainError + 中文消息
+- [x] **ERR-EXTERNAL-03**: Prometheus 错误归一化 — prometheus API 错误映射到 DomainError + 中文消息（QueryError/Timeout/ConnectionFailed）
+- [x] **ERR-EXTERNAL-04**: SSH 错误归一化 — SSH 连接/认证/超时错误映射到 DomainError + 中文消息
+- [x] **ERR-EXTERNAL-05**: Redis 错误归一化 — Redis 超时/连接/执行错误映射到 DomainError + 中文消息
 
 ### [ERR-ISOLATION] 故障隔离
 
