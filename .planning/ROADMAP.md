@@ -13,7 +13,7 @@
 ## Phases
 
 - [x] **Phase 23: Foundation — Error Infrastructure** - 错误基础设施（Request ID / DomainError / 结构化日志 / Panic Recovery） (completed 2026-05-08)
-- [ ] **Phase 24: Breaking — Response Format & Frontend** - API响应格式统一 + 前端ErrorBoundary
+- [x] **Phase 24: Breaking — Response Format & Frontend** - API响应格式统一 + 前端ErrorBoundary (completed 2026-05-09)
 - [ ] **Phase 25: Service Migration — External Clients** - K8s/DB/Prometheus/SSH/Redis错误归一化 + Context超时传递
 - [ ] **Phase 26: Fault Isolation — Graceful Degradation** - 局部错误不扩散 + 超时降级策略
 
@@ -49,8 +49,10 @@ Plans:
   3. React组件报错时局部组件展示错误UI，不影响其他组件正常渲染
   4. API错误以Toast形式统一展示中文提示，不打断用户其他操作
   5. 前端根据error code显示对应中文提示（与后端错误字典一致）
-**Plans**: TBD
-**UI hint**: yes
+**Plans**: 2 plans
+Plans:
+- [x] 24-01-PLAN.md — Backend Response Format (response.Error() with DomainError + SuccessResponseMiddleware)
+- [x] 24-02-PLAN.md — Frontend ErrorBoundary + Axios Toast interceptor
 
 ### Phase 25: Service Migration — External Client Wrappers
 **Goal**: 外部client错误归一化 + context超时传递
@@ -62,7 +64,10 @@ Plans:
   3. Prometheus/SSH/Redis错误映射到DomainError + 中文消息
   4. Service层调用外部client时传递request deadline（不使用context.Background()）
   5. 所有外部client调用使用统一的错误归一化入口
-**Plans**: TBD
+**Plans**: 2 plans
+Plans:
+- [ ] 24-01-PLAN.md — Backend Response Format (response.Error() with DomainError + SuccessResponseMiddleware)
+- [ ] 24-02-PLAN.md — Frontend ErrorBoundary + Axios Toast interceptor
 
 ### Phase 26: Fault Isolation — Graceful Degradation
 **Goal**: 局部故障隔离，外部服务不可用时提供降级体验
@@ -72,7 +77,10 @@ Plans:
   1. 单一API报错不影响同菜单下其他接口正常返回
   2. 外部client超时时返回部分数据（如列表页返回已加载数据）+ 错误提示
   3. 系统整体仍可提供基础功能，故障不级联扩散
-**Plans**: TBD
+**Plans**: 2 plans
+Plans:
+- [ ] 24-01-PLAN.md — Backend Response Format (response.Error() with DomainError + SuccessResponseMiddleware)
+- [ ] 24-02-PLAN.md — Frontend ErrorBoundary + Axios Toast interceptor
 
 ---
 
@@ -87,7 +95,7 @@ Plans:
 | 15-18 | v1.4 用户管理 UI 改进 | 8/8 | Complete | 2026-05-07 |
 | 19-22 | v1.5 Kubernetes 菜单栏全面分页 | 7/7 | Complete | 2026-05-08 |
 | **23** | **v2.0 Foundation — Error Infrastructure** | **3/3** | **Planning** | **-** |
-| 24 | v2.0 Breaking — Response Format & Frontend | 0/TBD | Not started | - |
+| 24 | v2.0 Breaking — Response Format & Frontend | 2/2 | Complete    | 2026-05-09 |
 | 25 | v2.0 Service Migration — External Clients | 0/TBD | Not started | - |
 | 26 | v2.0 Fault Isolation — Graceful Degradation | 0/TBD | Not started | - |
 
