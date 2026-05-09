@@ -480,17 +480,15 @@ func (s *WorkloadService) CountDeploymentPods(ctx context.Context, clusterID uin
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **删除 Service 时是否需要显示关联的 Pod 数量？**
-   - What we know: Service 有 selector，关联 Pod 可以通过 selector 计算
-   - What's unclear: 用户期望看到的是 "Service 本身" 还是 "受影响的 Pod"
-   - Recommendation: 显示 Pod 数量，但说明这些 Pod 不会被删除（只是失去 Service 入口）
+1. **删除 Service 时是否需要显示关联的 Pod 数量？** (RESOLVED)
+   - Resolution: K8S-10 要求显示影响范围，Plan 27-03 中删除确认弹窗显示关联 Pod 数量，并说明 Pod 不会被级联删除
+   - Implementation: DeleteConfirmModal 的 `affectedCount` prop 显示 Pod 数量
 
-2. **快速重启是否需要实现？**
-   - What we know: D-06 提到两种模式，快速重启 = 删除全部 Pod
-   - What's unclear: 快速重启期间服务不可用，可能不是最佳实践
-   - Recommendation: 实现两种模式，但 UI 上明确提示快速重启的影响
+2. **快速重启是否需要实现？** (RESOLVED)
+   - Resolution: D-06 明确要求两种模式，Plan 27-02 中实现 快速重启（删除全部 Pod）和滚动重启（restart annotation）
+   - Implementation: DeploymentDetailPage 提供两个 radio 选项，滚动重启更安全但时间较长
 
 ---
 
