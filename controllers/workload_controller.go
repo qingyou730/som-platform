@@ -43,18 +43,48 @@ func (c *WorkloadController) GetClusterOverview(ctx *gin.Context) {
 		return
 	}
 
-	overview, err := c.svc.GetClusterOverview(clusterID)
-	if err != nil {
-		var domainErr *errors.DomainError
-		if stderrors.As(err, &domainErr) {
-			response.Error(ctx, http.StatusInternalServerError, domainErr)
-		} else {
-			response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, ""))
-		}
+	result, warnings := c.svc.GetClusterOverview(ctx.Request.Context(), clusterID)
+
+	// Check if we have clientset connection error (critical failure)
+	if result == nil && len(warnings) == 1 && warnings[0].Field == "clientset" {
+		response.Error(ctx, http.StatusInternalServerError, &errors.DomainError{
+			Code:    warnings[0].Code,
+			Message: warnings[0].Message,
+			Layer:   errors.LayerService,
+		})
 		return
 	}
 
-	response.Success(ctx, overview)
+	// Build response - if no data at all, return error
+	if result == nil {
+		response.Error(ctx, http.StatusInternalServerError, &errors.DomainError{
+			Code:    "ERR_TIMEOUT",
+			Message: "请求超时，请稍后重试",
+			Layer:   errors.LayerService,
+		})
+		return
+	}
+
+	// Build overview response data
+	overview := map[string]interface{}{
+		"apiServerVersion": result.Version,
+		"nodeCount":        result.NodeCount,
+		"namespaceCount":   result.NamespaceCount,
+		"totalPods":        result.PodStats.Total,
+		"runningPods":      result.PodStats.Running,
+		"failedPods":       result.PodStats.Failed,
+		"pendingPods":      result.PodStats.Pending,
+	}
+
+	// If all succeeded, return normal success
+	if len(warnings) == 0 {
+		response.Success(ctx, overview)
+		return
+	}
+
+	// Partial success - some data loaded, some failed
+	// Return HTTP 200 with degraded flag and warnings
+	response.PartialSuccess(ctx, overview, warnings)
 }
 
 // ListNodes handles GET /api/v1/k8s/clusters/:cluster_id/nodes
@@ -64,7 +94,7 @@ func (c *WorkloadController) ListNodes(ctx *gin.Context) {
 		return
 	}
 
-	nodes, err := c.svc.ListNodes(clusterID)
+	nodes, err := c.svc.ListNodes(ctx.Request.Context(), clusterID)
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
@@ -85,7 +115,7 @@ func (c *WorkloadController) ListNamespaces(ctx *gin.Context) {
 		return
 	}
 
-	namespaces, err := c.svc.ListNamespaces(clusterID)
+	namespaces, err := c.svc.ListNamespaces(ctx.Request.Context(), clusterID)
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
@@ -117,7 +147,7 @@ func (c *WorkloadController) ListPods(ctx *gin.Context) {
 	fieldSelector := ctx.Query("fieldSelector")
 	labelSelector := ctx.Query("labelSelector")
 
-	pods, err := c.svc.ListPods(clusterID, namespace, limit, continueToken, fieldSelector, labelSelector)
+	pods, err := c.svc.ListPods(ctx.Request.Context(), clusterID, namespace, limit, continueToken, fieldSelector, labelSelector)
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
@@ -148,7 +178,7 @@ func (c *WorkloadController) GetPod(ctx *gin.Context) {
 		return
 	}
 
-	pod, err := c.svc.GetPod(clusterID, namespace, podName)
+	pod, err := c.svc.GetPod(ctx.Request.Context(), clusterID, namespace, podName)
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
@@ -180,7 +210,7 @@ func (c *WorkloadController) ListDeployments(ctx *gin.Context) {
 	fieldSelector := ctx.Query("fieldSelector")
 	labelSelector := ctx.Query("labelSelector")
 
-	deployments, err := c.svc.ListDeployments(clusterID, namespace, fieldSelector, labelSelector, limit, continueToken)
+	deployments, err := c.svc.ListDeployments(ctx.Request.Context(), clusterID, namespace, fieldSelector, labelSelector, limit, continueToken)
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
@@ -211,7 +241,7 @@ func (c *WorkloadController) GetDeployment(ctx *gin.Context) {
 		return
 	}
 
-	deployment, err := c.svc.GetDeployment(clusterID, namespace, deploymentName)
+	deployment, err := c.svc.GetDeployment(ctx.Request.Context(), clusterID, namespace, deploymentName)
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
@@ -243,7 +273,7 @@ func (c *WorkloadController) ListServices(ctx *gin.Context) {
 	fieldSelector := ctx.Query("fieldSelector")
 	labelSelector := ctx.Query("labelSelector")
 
-	svcs, err := c.svc.ListServices(clusterID, namespace, fieldSelector, labelSelector, limit, continueToken)
+	svcs, err := c.svc.ListServices(ctx.Request.Context(), clusterID, namespace, fieldSelector, labelSelector, limit, continueToken)
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
@@ -274,7 +304,7 @@ func (c *WorkloadController) GetService(ctx *gin.Context) {
 		return
 	}
 
-	svc, err := c.svc.GetService(clusterID, namespace, serviceName)
+	svc, err := c.svc.GetService(ctx.Request.Context(), clusterID, namespace, serviceName)
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
@@ -306,7 +336,7 @@ func (c *WorkloadController) ListConfigMaps(ctx *gin.Context) {
 	fieldSelector := ctx.Query("fieldSelector")
 	labelSelector := ctx.Query("labelSelector")
 
-	configmaps, err := c.svc.ListConfigMaps(clusterID, namespace, fieldSelector, labelSelector, limit, continueToken)
+	configmaps, err := c.svc.ListConfigMaps(ctx.Request.Context(), clusterID, namespace, fieldSelector, labelSelector, limit, continueToken)
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
@@ -336,7 +366,7 @@ func (c *WorkloadController) ListSecrets(ctx *gin.Context) {
 	fieldSelector := ctx.Query("fieldSelector")
 	labelSelector := ctx.Query("labelSelector")
 
-	secrets, err := c.svc.ListSecrets(clusterID, namespace, fieldSelector, labelSelector, limit, continueToken)
+	secrets, err := c.svc.ListSecrets(ctx.Request.Context(), clusterID, namespace, fieldSelector, labelSelector, limit, continueToken)
 	if err != nil {
 		var domainErr *errors.DomainError
 		if stderrors.As(err, &domainErr) {
