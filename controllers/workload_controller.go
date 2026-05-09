@@ -197,6 +197,37 @@ func (c *WorkloadController) GetPod(ctx *gin.Context) {
 	response.Success(ctx, pod)
 }
 
+// DeletePod handles DELETE /api/v1/k8s/clusters/:cluster_id/namespaces/:namespace/pods/:pod
+func (c *WorkloadController) DeletePod(ctx *gin.Context) {
+	clusterID, ok := parseClusterID(ctx)
+	if !ok {
+		return
+	}
+
+	namespace := ctx.Param("namespace")
+	podName := ctx.Param("pod")
+
+	if namespace == "" || podName == "" {
+		requestID, _ := ctx.Get("request_id")
+		requestIDStr, _ := requestID.(string)
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_REQUEST", "namespace and pod are required", errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	err := c.svc.DeletePod(ctx.Request.Context(), clusterID, namespace, podName)
+	if err != nil {
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, ""))
+		}
+		return
+	}
+
+	response.Success(ctx, nil)
+}
+
 // ==================== Deployment Endpoints (WORKLOAD-03, WORKLOAD-04) ====================
 
 // ListDeployments handles GET /api/v1/k8s/clusters/:cluster_id/namespaces/:namespace/deployments
@@ -489,6 +520,37 @@ func (c *WorkloadController) GetService(ctx *gin.Context) {
 	}
 
 	response.Success(ctx, svc)
+}
+
+// DeleteService handles DELETE /api/v1/k8s/clusters/:cluster_id/namespaces/:namespace/services/:service
+func (c *WorkloadController) DeleteService(ctx *gin.Context) {
+	clusterID, ok := parseClusterID(ctx)
+	if !ok {
+		return
+	}
+
+	namespace := ctx.Param("namespace")
+	serviceName := ctx.Param("service")
+
+	if namespace == "" || serviceName == "" {
+		requestID, _ := ctx.Get("request_id")
+		requestIDStr, _ := requestID.(string)
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_REQUEST", "namespace and service are required", errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	err := c.svc.DeleteService(ctx.Request.Context(), clusterID, namespace, serviceName)
+	if err != nil {
+		var domainErr *errors.DomainError
+		if stderrors.As(err, &domainErr) {
+			response.Error(ctx, http.StatusInternalServerError, domainErr)
+		} else {
+			response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "系统内部错误，请稍后重试", errors.LayerHandler, ""))
+		}
+		return
+	}
+
+	response.Success(ctx, nil)
 }
 
 // ==================== ConfigMap/Secret Endpoints (WORKLOAD-06) ====================

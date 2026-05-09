@@ -26,6 +26,7 @@ func RegisterWorkloadRoutes(rg *gin.RouterGroup, workloadCtrl *controllers.Workl
 				// Pods (WORKLOAD-01, WORKLOAD-02)
 				namespaces.GET("/pods", workloadCtrl.ListPods)
 				namespaces.GET("/pods/:pod", workloadCtrl.GetPod)
+				namespaces.DELETE("/pods/:pod", workloadCtrl.DeletePod) // K8S-09
 				namespaces.GET("/pods/:pod/logs/stream", workloadCtrl.StreamPodLogs) // LOGS-01, LOGS-02, LOGS-03
 
 				// Deployments (WORKLOAD-03, WORKLOAD-04)
@@ -37,6 +38,7 @@ func RegisterWorkloadRoutes(rg *gin.RouterGroup, workloadCtrl *controllers.Workl
 				// Services (WORKLOAD-05)
 				namespaces.GET("/services", workloadCtrl.ListServices)
 				namespaces.GET("/services/:service", workloadCtrl.GetService)
+				namespaces.DELETE("/services/:service", workloadCtrl.DeleteService) // K8S-10
 
 				// ConfigMaps (WORKLOAD-06)
 				namespaces.GET("/configmaps", workloadCtrl.ListConfigMaps)
