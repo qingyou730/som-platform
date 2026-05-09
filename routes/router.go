@@ -25,6 +25,9 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 	r.Use(errors.PanicRecoveryHandler())
 	r.Use(errors.RequestIDMiddleware())
 
+	// Success response middleware: inject requestId into all successful JSON responses
+	r.Use(response.SuccessResponseMiddleware())
+
 	// Global middleware
 	r.Use(middleware.Recovery())
 	r.Use(middleware.CorsMiddleware())
@@ -45,7 +48,9 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 				return
 			}
 		}
-		response.Error(c, 503, "service unavailable")
+		requestID, _ := c.Get("request_id")
+		requestIDStr, _ := requestID.(string)
+		response.Error(c, 503, errors.New("ERR_HEALTH", "service unavailable", errors.LayerHandler, requestIDStr))
 	})
 
 	// API v1
