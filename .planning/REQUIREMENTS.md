@@ -1,59 +1,107 @@
-# v2.0 Requirements — 全链路错误追踪与结构化日志
+# Requirements: SOM-Platform v2.1
 
-**Milestone:** v2.0
-**Created:** 2026-05-08
-**Status:** Active
-
----
-
-## Active Requirements
-
-### [ERR-FOUNDATION] 错误基础设施
-
-- [ ] **ERR-FOUNDATION-01**: Request ID 中间件 — 每个请求生成 UUID，存入 context 和 response header `X-Request-ID`
-- [ ] **ERR-FOUNDATION-02**: DomainError 类型 — 自定义错误类型，含 Code/Message(中文)/Layer/Cause/RequestID，实现 `Unwrap()`
-- [ ] **ERR-FOUNDATION-03**: 中文错误消息字典 — 错误码到中文解释的映射表，外部 client 错误全部归一化为中文用户消息
-- [ ] **ERR-FOUNDATION-04**: 统一 API 响应格式 — 所有响应 `{code, message(中文), data, requestId}`，controller 层不再直接暴露 `err.Error()`
-- [ ] **ERR-FOUNDATION-05**: Zap 结构化日志增强 — 日志含 caller/func/line + request ID + 操作轨迹 + 耗时，所有 service/repository 层调用携带 request ID
-- [ ] **ERR-FOUNDATION-06**: 错误码规范 — 错误码格式 `ERR_CATEGORY_SUBDOMAIN_CODE`，如 `ERR_K8S_DEPLOYMENT_NOT_FOUND`
-
-### [ERR-EXTERNAL] 外部 Client 错误归一化
-
-- [x] **ERR-EXTERNAL-01**: K8s 错误归一化 — client-go 错误映射到 DomainError + 中文消息（ResourceNotFound/Forbidden/Timeout 等）
-- [x] **ERR-EXTERNAL-02**: DB/GORM 错误归一化 — GORM 错误（RecordNotFound/UniqueViolation/ForeignKeyViolation）映射到 DomainError + 中文消息
-- [x] **ERR-EXTERNAL-03**: Prometheus 错误归一化 — prometheus API 错误映射到 DomainError + 中文消息（QueryError/Timeout/ConnectionFailed）
-- [x] **ERR-EXTERNAL-04**: SSH 错误归一化 — SSH 连接/认证/超时错误映射到 DomainError + 中文消息
-- [x] **ERR-EXTERNAL-05**: Redis 错误归一化 — Redis 超时/连接/执行错误映射到 DomainError + 中文消息
-
-### [ERR-ISOLATION] 故障隔离
-
-- [ ] **ERR-ISOLATION-01**: Panic Recovery 增强 — panic 捕获后写结构化日志（含 request ID）+ 返回中文错误 JSON，不污染其他请求
-- [ ] **ERR-ISOLATION-02**: 局部错误不扩散 — 单一 API 报错（如 K8s 超时）不影响同菜单下其他接口正常返回
-- [ ] **ERR-ISOLATION-03**: Context 超时传递 — service 层调用外部 client 时传递 request deadline，不使用 `context.Background()`
-- [ ] **ERR-ISOLATION-04**: 超时降级策略 — 外部 client 超时时返回部分数据（如列表页返回已加载数据）+ 错误提示，而非整页报错
-
-### [ERR-FRONTEND] 前端错误处理
-
-- [ ] **ERR-FRONTEND-01**: React ErrorBoundary — 局部组件（菜单/页面级）报错不影响其他组件正常渲染
-- [ ] **ERR-FRONTEND-02**: 全局错误 Toast — 捕获 API 错误后统一展示中文错误提示，不打断用户其他操作
-- [ ] **ERR-FRONTEND-03**: 错误码国际化映射 — 前端根据 error code 显示对应中文提示（与后端中文错误字典对应）
+**Milestone:** v2.1 K8s 详情 + 告警规则 + 执行历史 + 仪表盘增强
+**Goal:** 完善 K8s 资源管理体验、增强监控告警能力、改进运维操作历史展示、统一仪表盘状态可视化
+**Created:** 2026-05-09
 
 ---
 
-## Future Requirements (Deferred)
+## 1. K8s 详情页与操作 (K8S)
 
-- **ERR-FUTURE-01**: 错误追踪聚合（接入 Sentry 或类似服务）
-- **ERR-FUTURE-02**: 结构化日志采样（高流量下避免日志爆炸）
-- **ERR-FUTURE-03**: 告警规则触发 — 错误率超过阈值时通知
-- **ERR-FUTURE-04**: 错误率统计看板
+### 1.1 K8s Service 详情页
+
+- [ ] **K8S-01**: 用户可以查看 Service 详情页，包括名称、命名空间、类型、标签、选择器、端口映射、关联 Pod
+- [ ] **K8S-02**: 用户可以从 Service 详情页跳转至关联的 Pod 列表
+
+### 1.2 K8s Deployment 操作
+
+- [ ] **K8S-03**: 用户可以在 Deployment 详情页对 Deployment 进行扩缩容（设置副本数）
+- [ ] **K8S-04**: 用户可以在 Deployment 详情页重启 Deployment（删除 Pod 触发重建）
+- [ ] **K8S-05**: 用户可以在 Deployment 详情页删除 Deployment（带二次确认）
+- [ ] **K8S-06**: K8s 写操作使用 optimistic locking（resourceVersion），遇到 409 Conflict 时自动重试
+
+### 1.3 K8s Pod 操作
+
+- [ ] **K8S-07**: 用户可以在 Pod 详情页删除 Pod（带二次确认）
+
+### 1.4 K8s Service 操作
+
+- [ ] **K8S-08**: 用户可以在 Service 详情页删除 Service（带二次确认）
+
+### 1.5 K8s 操作安全
+
+- [ ] **K8S-09**: 所有删除操作要求用户在确认对话框中输入资源名称进行二次确认
+- [ ] **K8S-10**: 删除操作前显示操作影响的范围（如"将删除 N 个 Pod"）
 
 ---
 
-## Out of Scope
+## 2. 仪表盘增强 (DASH)
 
-- **Circuit Breaker（断路器）** — v2.0 阶段暂不引入，当前规模（50-200用户）下 timeout + context 超时传递已足够
-- **多语言 i18n 错误消息** — v2.0 仅支持中文错误返回，英文支持后续按需
-- **前端错误上报后端聚合** — 暂不实现，前端 ErrorBoundary 仅做展示
+### 2.1 在线用户统计
+
+- [ ] **DASH-01**: 仪表盘显示当前在线用户数（每分钟刷新）
+- [ ] **DASH-02**: 在线用户追踪使用 Redis 实现，用户每次 API 请求时更新 last_seen 时间戳
+
+### 2.2 系统状态统计
+
+- [ ] **DASH-03**: 仪表盘显示活跃角色数（当日有操作的角色数量）
+- [ ] **DASH-04**: 仪表盘显示监控节点数（已配置的 Prometheus targets 数量）
+- [ ] **DASH-05**: 仪表盘显示今日执行次数和执行成功率
+- [ ] **DASH-06**: 仪表盘数据使用 Redis 缓存（60s TTL），避免频繁数据库查询
+
+### 2.3 仪表盘前端
+
+- [ ] **DASH-07**: 仪表盘所有卡片显示真实数据（替代当前硬编码的 0 值）
+- [ ] **DASH-08**: 仪表盘使用 TanStack Query `refetchInterval: 60000` 进行数据轮询
+
+---
+
+## 3. Prometheus 告警规则 (ALERT)
+
+### 3.1 告警规则列表
+
+- [ ] **ALERT-01**: 用户可以查看告警规则列表（名称、标签、告警条件、状态）
+- [ ] **ALERT-02**: 用户可以查看单条告警规则的详细信息
+
+### 3.2 告警规则 CRUD
+
+- [ ] **ALERT-03**: 用户可以创建新的告警规则（名称、标签、PromQL 表达式、持续时间、严重程度）
+- [ ] **ALERT-04**: 用户可以编辑已有的告警规则
+- [ ] **ALERT-05**: 用户可以删除告警规则（带二次确认）
+- [ ] **ALERT-06**: 创建/编辑告警规则时对 PromQL 表达式进行语法验证，验证通过后才允许保存
+
+### 3.3 告警规则后端
+
+- [ ] **ALERT-07**: 告警规则存储使用 MySQL 数据库（AlertRule model）
+- [ ] **ALERT-08**: 告警规则变更通过 Prometheus API 同步到 Prometheus server
+
+---
+
+## 4. 执行历史增强 (EXEC)
+
+### 4.1 执行历史过滤
+
+- [ ] **EXEC-01**: 用户可以按时间范围过滤执行历史记录
+- [ ] **EXEC-02**: 用户可以按执行状态（成功/失败/运行中）过滤执行历史记录
+- [ ] **EXEC-03**: 用户可以按脚本名称过滤执行历史记录
+- [ ] **EXEC-04**: 用户可以按主机名称过滤执行历史记录
+- [ ] **EXEC-05**: 执行历史列表 API 支持多条件组合过滤
+
+### 4.2 执行历史性能
+
+- [ ] **EXEC-06**: 执行历史查询添加数据库索引优化（created_at, status, script_id）
+- [ ] **EXEC-07**: 修复执行历史 N+1 查询问题，主机名称使用批量查询替代逐条查询
+
+---
+
+## Out of Scope (v2.1)
+
+| Item | Reason |
+|------|--------|
+| K8s YAML 在线编辑 | K8s 有完整 kubectl apply 流程，在线编辑容易出错 |
+| 执行历史重试 | 需要复杂的执行参数保存和回填，v2.x 再考虑 |
+| 告警规则预览/测试 | 需要对接 Prometheus query API，复杂度高 |
+| 执行历史统计摘要 | 需要后端 aggregation 查询和存储 |
 
 ---
 
@@ -61,35 +109,13 @@
 
 | REQ-ID | Phase | Description |
 |--------|-------|-------------|
-| ERR-FOUNDATION-01 | Phase 23 | Request ID 中间件 |
-| ERR-FOUNDATION-02 | Phase 23 | DomainError 类型 |
-| ERR-FOUNDATION-03 | Phase 23 | 中文错误消息字典 |
-| ERR-FOUNDATION-04 | Phase 24 | 统一 API 响应格式 |
-| ERR-FOUNDATION-05 | Phase 23 | Zap 结构化日志增强 |
-| ERR-FOUNDATION-06 | Phase 23 | 错误码规范 |
-| ERR-EXTERNAL-01 | Phase 25 | K8s 错误归一化 |
-| ERR-EXTERNAL-02 | Phase 25 | DB/GORM 错误归一化 |
-| ERR-EXTERNAL-03 | Phase 25 | Prometheus 错误归一化 |
-| ERR-EXTERNAL-04 | Phase 25 | SSH 错误归一化 |
-| ERR-EXTERNAL-05 | Phase 25 | Redis 错误归一化 |
-| ERR-ISOLATION-01 | Phase 23 | Panic Recovery 增强 |
-| ERR-ISOLATION-02 | Phase 26 | 局部错误不扩散 |
-| ERR-ISOLATION-03 | Phase 25 | Context 超时传递 |
-| ERR-ISOLATION-04 | Phase 26 | 超时降级策略 |
-| ERR-FRONTEND-01 | Phase 24 | React ErrorBoundary |
-| ERR-FRONTEND-02 | Phase 24 | 全局错误 Toast |
-| ERR-FRONTEND-03 | Phase 24 | 错误码国际化映射 |
+| K8S-01 ~ K8S-02 | Phase 1 | K8s 详情页 |
+| K8S-03 ~ K8S-10 | Phase 1 | K8s 操作 + 安全确认 |
+| DASH-01 ~ DASH-08 | Phase 2 | 仪表盘增强 |
+| ALERT-01 ~ ALERT-08 | Phase 3 | Prometheus 告警规则 |
+| EXEC-01 ~ EXEC-07 | Phase 4 | 执行历史增强 |
 
 ---
 
-## Requirement Quality Checklist
-
-- [x] **Specific and testable:** 每条需求可验证（如"返回 X-Request-ID header"）
-- [x] **User-centric:** 所有 API 错误消息为中文，面向运维人员可读
-- [x] **Atomic:** 每条需求单一职责（如"Panic 不扩散"独立于"中文错误字典"）
-- [x] **Independent:** 需求间最小依赖（Phase 内部顺序已通过 ERR-FOUNDATION 前置保证）
-
----
-
-*Requirements defined: 2026-05-08*
-*Total active requirements: 17*
+*Requirements defined: 2026-05-09*
+*Total active requirements: 28*
