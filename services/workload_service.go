@@ -91,7 +91,13 @@ func (s *WorkloadService) GetClusterOverview(ctx context.Context, clusterID uint
 		// API Server version fetch (5s timeout per call)
 		go func() {
 			defer wg.Done()
-			// ServerVersion doesn't accept ctx; use select for timeout
+			// WR-04: ServerVersion doesn't accept context parameter - this is a
+			// K8s client-go library limitation. The 5-second timeout on the select
+			// statement provides protection, but the actual ServerVersion() call
+			// could block indefinitely if the API server is unresponsive.
+			// For production use, consider implementing an overall request deadline
+			// at the handler level to catch cases where the select fires but the
+			// goroutine hasn't exited yet.
 			type versionResult struct {
 				gitVersion string
 				err        error
