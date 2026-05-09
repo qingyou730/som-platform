@@ -13,7 +13,7 @@
 
 ## Phases
 
-- [ ] **Phase 27: K8s 详情页与操作** - Service 详情页、Deployment/Pod/Service 写操作（扩缩容、重启、删除）
+- [x] **Phase 27: K8s 详情页与操作** - Service 详情页、Deployment/Pod/Service 写操作（扩缩容、重启、删除） (completed 2026-05-09)
 - [ ] **Phase 28: 仪表盘增强** - 在线用户统计、Redis 缓存、真实数据展示
 - [ ] **Phase 29: Prometheus 告警规则** - 告警规则 CRUD、PromQL 验证
 - [ ] **Phase 30: 执行历史增强** - 多条件过滤、数据库索引优化、N+1 查询修复
@@ -34,9 +34,9 @@
   7. K8s 写操作使用 optimistic locking（resourceVersion），遇到 409 Conflict 时自动重试
 **Plans**: 3 plans in 2 waves
 **Plan list**:
-- [ ] 27-01-PLAN.md — Service 详情页新建（K8S-01, K8S-02）
-- [ ] 27-02-PLAN.md — Deployment 写操作（扩缩容/重启/删除，K8S-03~K8S-06, K8S-09, K8S-10）
-- [ ] 27-03-PLAN.md — Pod/Service 删除操作（K8S-07, K8S-08, K8S-09, K8S-10）
+- [x] 27-01-PLAN.md — Service 详情页新建（K8S-01, K8S-02）
+- [x] 27-02-PLAN.md — Deployment 写操作（扩缩容/重启/删除，K8S-03~K8S-06, K8S-09, K8S-10）
+- [x] 27-03-PLAN.md — Pod/Service 删除操作（K8S-07, K8S-08, K8S-09, K8S-10）
 **UI hint**: yes
 
 ### Phase 28: 仪表盘增强
@@ -88,7 +88,7 @@
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 27. K8s 详情页与操作 | 0/3 | Planned | - |
+| 27. K8s 详情页与操作 | 3/3 | Complete   | 2026-05-09 |
 | 28. 仪表盘增强 | 0/N | Not started | - |
 | 29. Prometheus 告警规则 | 0/N | Not started | - |
 | 30. 执行历史增强 | 0/N | Not started | - |
