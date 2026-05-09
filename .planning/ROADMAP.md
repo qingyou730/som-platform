@@ -97,7 +97,7 @@ Plans:
 | **23** | **v2.0 Foundation — Error Infrastructure** | **3/3** | **Complete** | **2026-05-08** |
 | 24 | v2.0 Breaking — Response Format & Frontend | 2/2 | Complete    | 2026-05-09 |
 | 25 | v2.0 Service Migration — External Clients | 2/2 | Complete | 2026-05-09 |
-| 26 | v2.0 Fault Isolation — Graceful Degradation | 2/2 | Complete   | 2026-05-09 |
+| 26 | v2.0 Fault Isolation — Graceful Degradation | 3/3 | Complete    | 2026-05-09 |
 
 ---
 
