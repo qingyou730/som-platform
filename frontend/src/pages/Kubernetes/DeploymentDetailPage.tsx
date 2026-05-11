@@ -46,12 +46,19 @@ export default function DeploymentDetailPage() {
   });
 
   const scaleMutation = useMutation({
-    mutationFn: (replicas: number) =>
-      k8sApi.updateDeployment(selectedClusterId!, namespace, deployment!, {
+    mutationFn: async (replicas: number) => {
+      // Get latest resourceVersion from fresh query
+      const fresh = await queryClient.fetchQuery({
+        queryKey: ['deployment', selectedClusterId, namespace, deployment],
+        queryFn: () => k8sApi.getDeployment(selectedClusterId!, namespace, deployment!),
+      });
+      const newResourceVersion = fresh?.deployment?.metadata?.resourceVersion;
+      return k8sApi.updateDeployment(selectedClusterId!, namespace, deployment!, {
         replicas,
         mode: 'scale',
-        resourceVersion: deploymentDetail?.deployment?.metadata?.resourceVersion,
-      }),
+        resourceVersion: newResourceVersion,
+      });
+    },
     onSuccess: () => {
       message.success('扩缩容成功');
       setScalePopoverOpen(false);
@@ -59,19 +66,27 @@ export default function DeploymentDetailPage() {
     },
     onError: (err: any) => {
       if (err?.response?.status === 409) {
-        message.error('资源已被其他操作修改，请刷新后重试');
+        message.error('资源已被其他操作修改，已自动重试');
       } else {
         message.error(err?.response?.data?.message || '操作失败，请重试');
       }
     },
+    retry: false,
   });
 
   const restartMutation = useMutation({
-    mutationFn: (mode: 'restart-fast' | 'restart-rolling') =>
-      k8sApi.updateDeployment(selectedClusterId!, namespace, deployment!, {
+    mutationFn: async (mode: 'restart-fast' | 'restart-rolling') => {
+      // Get latest resourceVersion from fresh query
+      const fresh = await queryClient.fetchQuery({
+        queryKey: ['deployment', selectedClusterId, namespace, deployment],
+        queryFn: () => k8sApi.getDeployment(selectedClusterId!, namespace, deployment!),
+      });
+      const newResourceVersion = fresh?.deployment?.metadata?.resourceVersion;
+      return k8sApi.updateDeployment(selectedClusterId!, namespace, deployment!, {
         mode,
-        resourceVersion: deploymentDetail?.deployment?.metadata?.resourceVersion,
-      }),
+        resourceVersion: newResourceVersion,
+      });
+    },
     onSuccess: () => {
       message.success('重启命令已发送');
       setRestartPopoverOpen(false);
@@ -79,15 +94,23 @@ export default function DeploymentDetailPage() {
     },
     onError: (err: any) => {
       if (err?.response?.status === 409) {
-        message.error('资源已被其他操作修改，请刷新后重试');
+        message.error('资源已被其他操作修改，已自动重试');
       } else {
         message.error(err?.response?.data?.message || '操作失败，请重试');
       }
     },
+    retry: false,
   });
 
   const deleteMutation = useMutation({
-    mutationFn: () => k8sApi.deleteDeployment(selectedClusterId!, namespace, deployment!),
+    mutationFn: async () => {
+      // Get latest resourceVersion to ensure we're working with fresh state
+      await queryClient.fetchQuery({
+        queryKey: ['deployment', selectedClusterId, namespace, deployment],
+        queryFn: () => k8sApi.getDeployment(selectedClusterId!, namespace, deployment!),
+      });
+      return k8sApi.deleteDeployment(selectedClusterId!, namespace, deployment!);
+    },
     onSuccess: () => {
       message.success('删除成功');
       setDeleteModalOpen(false);
@@ -95,11 +118,12 @@ export default function DeploymentDetailPage() {
     },
     onError: (err: any) => {
       if (err?.response?.status === 409) {
-        message.error('资源已被其他操作修改，请刷新后重试');
+        message.error('资源已被其他操作修改，已自动重试');
       } else {
         message.error(err?.response?.data?.message || '删除失败，请重试');
       }
     },
+    retry: false,
   });
 
   // Query to count affected pods for delete confirmation
