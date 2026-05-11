@@ -33,6 +33,15 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 	r.Use(middleware.CorsMiddleware())
 	if db != nil {
 		r.Use(middleware.AuditLog(db))
+		// OnlineTracker middleware (requires Redis for online user tracking)
+		if cfg.Redis.Host != "" {
+			rdb := redis.NewClient(&redis.Options{
+				Addr:     cfg.Redis.Host + ":" + strconv.Itoa(cfg.Redis.Port),
+				Password: cfg.Redis.Password,
+				DB:       cfg.Redis.DB,
+			})
+			r.Use(middleware.OnlineTracker(rdb))
+		}
 	}
 
 	// Health check endpoints for K8s probes
@@ -138,6 +147,16 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 		k8sCtrl := controllers.NewK8sController(clusterSvc)
 
 		RegisterK8sRoutes(v1, db, jwtMiddleware, k8sCtrl)
+
+		// Dashboard routes (Phase 28) - requires Redis for online user tracking
+		if cfg.Redis.Host != "" {
+			rdb := redis.NewClient(&redis.Options{
+				Addr:     cfg.Redis.Host + ":" + strconv.Itoa(cfg.Redis.Port),
+				Password: cfg.Redis.Password,
+				DB:       cfg.Redis.DB,
+			})
+			RegisterDashboardRoutes(v1, jwtMiddleware, db, rdb)
+		}
 
 		// Workload service and controller (Phase 8)
 		workloadSvc := services.NewWorkloadService(clusterRegistry)
