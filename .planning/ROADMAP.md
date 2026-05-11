@@ -88,7 +88,7 @@
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 27. K8s 详情页与操作 | 4/4 | Complete   | 2026-05-11 |
+| 27. K8s 详情页与操作 | 4/4 | Complete    | 2026-05-11 |
 | 28. 仪表盘增强 | 0/N | Not started | - |
 | 29. Prometheus 告警规则 | 0/N | Not started | - |
 | 30. 执行历史增强 | 0/N | Not started | - |

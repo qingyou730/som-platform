@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: K8s 详情 + 告警规则 + 执行历史 + 仪表盘增强
-status: executing
+status: ready_to_plan
 stopped_at: Phase 27 UI-SPEC approved
 last_updated: "2026-05-11T05:49:38.954Z"
 last_activity: 2026-05-11 -- Phase 27 execution started
 progress:
   total_phases: 4
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 4
   completed_plans: 3
-  percent: 75
+  percent: 25
 ---
 
 # Project State: SOM-Platform
@@ -34,10 +34,10 @@ Items acknowledged and deferred at v2.0 milestone close:
 
 ## Current Position
 
-Phase: 27 (k8s) — EXECUTING
-Plan: 1 of 4
-Status: Executing Phase 27
-Last activity: 2026-05-11 -- Phase 27 execution started
+Phase: 28
+Plan: Not started
+Status: Ready to plan
+Last activity: 2026-05-11
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -45,7 +45,7 @@ Progress: [░░░░░░░░░░] 0%
 
 **Velocity:**
 
-- Total plans completed: 3 (v2.1 not started)
+- Total plans completed: 7 (v2.1 not started)
 - Average duration: N/A
 - Total execution time: 0.0 hours
 
@@ -53,7 +53,7 @@ Progress: [░░░░░░░░░░] 0%
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| 27 | 3 | - | - |
+| 27 | 4 | - | - |
 | 28 | TBD | - | - |
 | 29 | TBD | - | - |
 | 30 | TBD | - | - |
