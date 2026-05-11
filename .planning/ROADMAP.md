@@ -14,7 +14,7 @@
 ## Phases
 
 - [x] **Phase 27: K8s 详情页与操作** - Service 详情页、Deployment/Pod/Service 写操作（扩缩容、重启、删除） (completed 2026-05-09)
-- [ ] **Phase 28: 仪表盘增强** - 在线用户统计、Redis 缓存、真实数据展示
+- [x] **Phase 28: 仪表盘增强** - 在线用户统计、Redis 缓存、真实数据展示 (completed 2026-05-11)
 - [ ] **Phase 29: Prometheus 告警规则** - 告警规则 CRUD、PromQL 验证
 - [ ] **Phase 30: 执行历史增强** - 多条件过滤、数据库索引优化、N+1 查询修复
 
@@ -53,8 +53,8 @@
   7. 仪表盘数据使用 Redis 缓存（60s TTL）
 **Plans**: 2 plans in 2 waves
 **Plan list**:
-- [ ] 28-01-PLAN.md — 后端基础设施（OnlineTracker中间件 + DashboardService + Controller + Routes）[Wave 1]
-- [ ] 28-02-PLAN.md — 前端集成（Dashboard API Client + DashboardPage TanStack Query）[Wave 2]
+- [x] 28-01-PLAN.md — 后端基础设施（OnlineTracker中间件 + DashboardService + Controller + Routes）[Wave 1]
+- [x] 28-02-PLAN.md — 前端集成（Dashboard API Client + DashboardPage TanStack Query）[Wave 2]
 **UI hint**: yes
 
 ### Phase 29: Prometheus 告警规则
@@ -92,7 +92,7 @@
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 27. K8s 详情页与操作 | 5/5 | Complete    | 2026-05-11 |
-| 28. 仪表盘增强 | 0/2 | Not started | - |
+| 28. 仪表盘增强 | 2/2 | Complete   | 2026-05-11 |
 | 29. Prometheus 告警规则 | 0/N | Not started | - |
 | 30. 执行历史增强 | 0/N | Not started | - |
 
