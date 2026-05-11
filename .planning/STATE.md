@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: K8s 详情 + 告警规则 + 执行历史 + 仪表盘增强
 status: planning
-stopped_at: Phase 28 context gathered
-last_updated: "2026-05-11T06:44:42.698Z"
+stopped_at: Phase 28 UI-SPEC approved
+last_updated: "2026-05-11T06:48:55.817Z"
 last_activity: 2026-05-11
 progress:
   total_phases: 4
@@ -84,6 +84,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-05-11T06:44:42.691Z
-Stopped at: Phase 28 context gathered
-Resume file: .planning/phases/28-dashboard-enhancement/28-CONTEXT.md
+Last session: 2026-05-11T06:48:55.812Z
+Stopped at: Phase 28 UI-SPEC approved
+Resume file: .planning/phases/28-dashboard-enhancement/28-UI-SPEC.md
