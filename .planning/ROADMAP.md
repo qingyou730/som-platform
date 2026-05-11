@@ -51,10 +51,10 @@
   5. 仪表盘显示今日执行次数和执行成功率
   6. 仪表盘所有卡片显示真实数据（替代硬编码 0 值）
   7. 仪表盘数据使用 Redis 缓存（60s TTL）
-**Plans**: 2 plans in 1 wave
+**Plans**: 2 plans in 2 waves
 **Plan list**:
-- [ ] 28-01-PLAN.md — 后端基础设施（OnlineTracker中间件 + DashboardService + Controller + Routes）
-- [ ] 28-02-PLAN.md — 前端集成（Dashboard API Client + DashboardPage TanStack Query）
+- [ ] 28-01-PLAN.md — 后端基础设施（OnlineTracker中间件 + DashboardService + Controller + Routes）[Wave 1]
+- [ ] 28-02-PLAN.md — 前端集成（Dashboard API Client + DashboardPage TanStack Query）[Wave 2]
 **UI hint**: yes
 
 ### Phase 29: Prometheus 告警规则
