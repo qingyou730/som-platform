@@ -890,10 +890,21 @@ func formatMemory(qty resource.Quantity) string {
 // ==================== Deployment Write Operations (K8S-03, K8S-04, K8S-05, K8S-06) ====================
 
 // ScaleDeployment scales a deployment to the specified replica count
-func (s *WorkloadService) ScaleDeployment(ctx context.Context, clusterID uint, namespace, name string, replicas int32) (*DeploymentDetailResponse, error) {
+func (s *WorkloadService) ScaleDeployment(ctx context.Context, clusterID uint, namespace, name string, replicas int32, resourceVersion string) (*DeploymentDetailResponse, error) {
 	client, err := s.registry.GetClientset(clusterID)
 	if err != nil {
 		return nil, err
+	}
+
+	// Optimistic locking: verify resourceVersion matches current
+	if resourceVersion != "" {
+		current, err := client.AppsV1().Deployments(namespace).Get(ctx, name, metav1.GetOptions{})
+		if err != nil {
+			return nil, apperrors.NormalizeK8sError(err, "get deployment")
+		}
+		if current.ResourceVersion != resourceVersion {
+			return nil, errors.New("ERR_CONFLICT: resource has been modified by another operation")
+		}
 	}
 
 	patchData := map[string]interface{}{
@@ -915,10 +926,21 @@ func (s *WorkloadService) ScaleDeployment(ctx context.Context, clusterID uint, n
 }
 
 // RestartDeployment performs a rolling restart of a deployment using kubectl.kubernetes.io/restartedAt annotation
-func (s *WorkloadService) RestartDeployment(ctx context.Context, clusterID uint, namespace, name string) (*DeploymentDetailResponse, error) {
+func (s *WorkloadService) RestartDeployment(ctx context.Context, clusterID uint, namespace, name string, resourceVersion string) (*DeploymentDetailResponse, error) {
 	client, err := s.registry.GetClientset(clusterID)
 	if err != nil {
 		return nil, err
+	}
+
+	// Optimistic locking: verify resourceVersion matches current
+	if resourceVersion != "" {
+		current, err := client.AppsV1().Deployments(namespace).Get(ctx, name, metav1.GetOptions{})
+		if err != nil {
+			return nil, apperrors.NormalizeK8sError(err, "get deployment")
+		}
+		if current.ResourceVersion != resourceVersion {
+			return nil, errors.New("ERR_CONFLICT: resource has been modified by another operation")
+		}
 	}
 
 	patchData := map[string]interface{}{

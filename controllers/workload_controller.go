@@ -337,7 +337,7 @@ func (c *WorkloadController) UpdateDeployment(ctx *gin.Context) {
 			response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_REQUEST", "replicas required for scale mode", errors.LayerHandler, ""))
 			return
 		}
-		result, err := c.svc.ScaleDeployment(ctx.Request.Context(), clusterID, namespace, deploymentName, *req.Replicas)
+		result, err := c.svc.ScaleDeployment(ctx.Request.Context(), clusterID, namespace, deploymentName, *req.Replicas, req.ResourceVersion)
 		if err != nil {
 			var domainErr *errors.DomainError
 			if stderrors.As(err, &domainErr) {
@@ -351,7 +351,7 @@ func (c *WorkloadController) UpdateDeployment(ctx *gin.Context) {
 
 	case "restart-rolling":
 		// Rolling restart via annotation
-		result, err := c.svc.RestartDeployment(ctx.Request.Context(), clusterID, namespace, deploymentName)
+		result, err := c.svc.RestartDeployment(ctx.Request.Context(), clusterID, namespace, deploymentName, req.ResourceVersion)
 		if err != nil {
 			var domainErr *errors.DomainError
 			if stderrors.As(err, &domainErr) {
