@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Table, Input, Tag } from 'antd';
 import type { TableColumnsType } from 'antd';
-import { useOutletContext } from 'react-router-dom';
+import { useOutletContext, useNavigate } from 'react-router-dom';
 import { useKubernetesStore } from '../../stores/kubernetesStore';
 import { k8sApi, type ServiceResponse } from '../../api/kubernetes';
 import { useK8sPaginatedList } from '../../hooks/useK8sPaginatedList';
@@ -17,6 +17,7 @@ const SERVICE_TYPE_COLORS: Record<string, string> = {
 export default function ServiceListPage() {
   const { selectedNamespace } = useOutletContext<{ selectedNamespace: string }>();
   const selectedClusterId = useKubernetesStore((s) => s.selectedClusterId);
+  const navigate = useNavigate();
   const [labelSelector, setLabelSelector] = useState('');
   const [pageSize, setPageSize] = useState(PAGE_SIZE);
 
@@ -99,6 +100,12 @@ export default function ServiceListPage() {
         dataSource={items}
         rowKey="name"
         loading={isLoading || isFetching}
+        onRow={(record) => ({
+          onClick: () => {
+            navigate(`/kubernetes/workloads/namespaces/${record.namespace}/services/${record.name}`);
+          },
+          style: { cursor: 'pointer' },
+        })}
         pagination={{
           total,
           pageSize,

@@ -66,7 +66,7 @@ export default function DeploymentDetailPage() {
     },
     onError: (err: any) => {
       if (err?.response?.status === 409) {
-        message.error('资源已被其他操作修改，已自动重试');
+        message.error('资源已被其他操作修改，请点击刷新获取最新数据后再试');
       } else {
         message.error(err?.response?.data?.message || '操作失败，请重试');
       }
@@ -94,7 +94,7 @@ export default function DeploymentDetailPage() {
     },
     onError: (err: any) => {
       if (err?.response?.status === 409) {
-        message.error('资源已被其他操作修改，已自动重试');
+        message.error('资源已被其他操作修改，请点击刷新获取最新数据后再试');
       } else {
         message.error(err?.response?.data?.message || '操作失败，请重试');
       }
@@ -118,7 +118,7 @@ export default function DeploymentDetailPage() {
     },
     onError: (err: any) => {
       if (err?.response?.status === 409) {
-        message.error('资源已被其他操作修改，已自动重试');
+        message.error('资源已被其他操作修改，请点击刷新获取最新数据后再试');
       } else {
         message.error(err?.response?.data?.message || '删除失败，请重试');
       }
