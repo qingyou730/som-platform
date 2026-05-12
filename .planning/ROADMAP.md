@@ -69,7 +69,12 @@
   5. 用户可以删除告警规则（带二次确认）
   6. 创建/编辑告警规则时对 PromQL 表达式进行语法验证，验证通过后才允许保存
   7. 告警规则变更通过 Prometheus API 同步到 Prometheus server
-**Plans**: TBD
+**Plans**: 4 plans in 4 waves
+**Plan list**:
+- [ ] 29-01-PLAN.md — 后端基础设施（AlertRule Model + Service + Controller + Routes + K8s YAML 导出）[Wave 1]
+- [ ] 29-02-PLAN.md — 前端 API 基础设施（Types + API Client + TanStack Query Hooks）[Wave 2]
+- [ ] 29-03-PLAN.md — 前端 UI 组件（List + Drawer + Form 组件）[Wave 3]
+- [ ] 29-04-PLAN.md — 路由与创建/编辑页面（Create/Edit 页面 + App.tsx 路由）[Wave 4]
 **UI hint**: yes
 
 ### Phase 30: 执行历史增强
@@ -93,7 +98,7 @@
 |-------|----------------|--------|-----------|
 | 27. K8s 详情页与操作 | 5/5 | Complete    | 2026-05-11 |
 | 28. 仪表盘增强 | 2/2 | Complete    | 2026-05-11 |
-| 29. Prometheus 告警规则 | 0/N | Not started | - |
+| 29. Prometheus 告警规则 | 0/4 | Not started | - |
 | 30. 执行历史增强 | 0/N | Not started | - |
 
 ## Research Notes
