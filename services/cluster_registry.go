@@ -75,6 +75,11 @@ func (r *ClusterRegistry) RemoveClientset(clusterID uint) {
 	r.mu.Unlock()
 }
 
+// getAESKey returns the AES key used for cluster credential encryption
+func (r *ClusterRegistry) getAESKey() string {
+	return r.aesKey
+}
+
 // HealthResult represents the health check result
 type HealthResult struct {
 	Status  string
