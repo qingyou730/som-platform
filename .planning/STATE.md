@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: K8s 详情 + 告警规则 + 执行历史 + 仪表盘增强
 status: executing
-stopped_at: env migration complete, Phase 29 gap fix ready (2026-05-12)
-last_updated: "2026-05-12T07:20:00.000Z"
-last_activity: 2026-05-12 -- AlertRule env migration complete (quick task)
+stopped_at: Phase 29 complete (2026-05-12)
+last_updated: "2026-05-12T07:25:00.000Z"
+last_activity: 2026-05-12 -- Phase 29 complete - env migration + gap fix
 progress:
   total_phases: 4
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 12
-  completed_plans: 11
-  percent: 50
+  completed_plans: 12
+  percent: 75
 ---
 
 # Project State: SOM-Platform
