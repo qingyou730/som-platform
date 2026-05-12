@@ -10,7 +10,7 @@ export interface AlertRule {
   annotations: Record<string, string>; // JSON 对象
   description?: string;
   enabled: boolean;
-  clusterId: number;
+  env: string;
   createdBy: number;
   createdAt: string;
   updatedAt: string;
@@ -25,7 +25,7 @@ export interface CreateAlertRuleRequest {
   annotations: Record<string, string>;
   description?: string;
   enabled?: boolean;
-  clusterId: number;
+  env: string;
 }
 
 export type UpdateAlertRuleRequest = Partial<CreateAlertRuleRequest>;
@@ -36,7 +36,7 @@ export interface PromQLValidationResult {
 }
 
 export interface ListAlertRulesRequest {
-  clusterId: number;
+  env: string;
   page?: number;
   pageSize?: number;
 }

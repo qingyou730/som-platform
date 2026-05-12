@@ -18,7 +18,7 @@ type AlertRule struct {
 	Annotations StringArray    `gorm:"type:json" json:"annotations"`     // JSON object storage
 	Description string         `gorm:"type:text" json:"description"`
 	Enabled     bool           `gorm:"default:true" json:"enabled"`
-	ClusterID   uint           `gorm:"not null;index" json:"clusterId"`
+	Env         string        `gorm:"type:varchar(50);not null;index" json:"env"` // production/staging/dev
 	CreatedBy   uint           `gorm:"not null" json:"createdBy"`
 	CreatedAt   time.Time      `json:"createdAt"`
 	UpdatedAt   time.Time      `json:"updatedAt"`

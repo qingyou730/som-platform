@@ -12,11 +12,11 @@ export default function AlertRuleEditPage() {
   const { data: alertRule, isLoading, error } = useAlertRule(id!);
 
   const handleSuccess = () => {
-    navigate('/monitoring/alerts');
+    navigate('/monitoring/alert-rules');
   };
 
   const handleCancel = () => {
-    navigate('/monitoring/alerts');
+    navigate('/monitoring/alert-rules');
   };
 
   if (!id || isNaN(id)) {
@@ -85,7 +85,7 @@ export default function AlertRuleEditPage() {
 
         <AlertRuleForm
           initialValues={alertRule}
-          clusterId={alertRule.clusterId}
+          env={alertRule.env}
           onSuccess={handleSuccess}
           onCancel={handleCancel}
         />

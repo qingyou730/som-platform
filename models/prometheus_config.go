@@ -11,6 +11,7 @@ type PrometheusConfig struct {
 	ID          uint           `gorm:"primaryKey" json:"id"`
 	Name        string         `gorm:"type:varchar(100);not null" json:"name"`
 	Environment string         `gorm:"type:varchar(20);not null;uniqueIndex" json:"environment"` // dev/staging/prod
+	ClusterID   uint           `gorm:"not null;default:1" json:"clusterId"`                     // K8s cluster that hosts this Prometheus
 	URL         string         `gorm:"type:varchar(500);not null" json:"url"`
 	GrafanaURL  string         `gorm:"type:varchar(500)" json:"grafanaUrl"`
 	Description string         `gorm:"type:text" json:"description"`
@@ -32,6 +33,7 @@ type PrometheusConfigResponse struct {
 	ID          uint      `json:"id"`
 	Name        string    `json:"name"`
 	Environment string    `json:"environment"`
+	ClusterID   uint      `json:"clusterId"`
 	URL         string    `json:"url"`
 	GrafanaURL  string    `json:"grafanaUrl"`
 	Description string    `json:"description"`
@@ -51,6 +53,7 @@ func (p *PrometheusConfig) ToResponse() PrometheusConfigResponse {
 		ID:          p.ID,
 		Name:        p.Name,
 		Environment: p.Environment,
+		ClusterID:   p.ClusterID,
 		URL:         p.URL,
 		GrafanaURL:  p.GrafanaURL,
 		Description: p.Description,

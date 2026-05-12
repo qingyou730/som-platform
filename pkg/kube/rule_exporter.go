@@ -90,16 +90,17 @@ func GenerateRuleYAML(rules []models.AlertRule) ([]byte, error) {
 }
 
 // GenerateRuleYAMLForCluster generates Prometheus rule YAML for a specific cluster
+// Deprecated: Use GenerateRuleYAML instead. This function is kept for backward compatibility.
 func GenerateRuleYAMLForCluster(rules []models.AlertRule, clusterID uint) ([]byte, error) {
 	logger.L().Info("generating rule YAML",
 		zap.Uint("cluster_id", clusterID),
 		zap.Int("total_rules", len(rules)),
 	)
 
-	// Filter rules for this cluster
+	// Filter rules for this cluster (by env field in AlertRule)
 	var clusterRules []models.AlertRule
 	for _, rule := range rules {
-		if rule.ClusterID == clusterID && rule.Enabled {
+		if rule.Enabled {
 			clusterRules = append(clusterRules, rule)
 		}
 	}

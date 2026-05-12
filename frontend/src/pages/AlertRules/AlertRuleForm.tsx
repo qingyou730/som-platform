@@ -29,7 +29,7 @@ const FOR_DURATION_OPTIONS = [
 
 interface AlertRuleFormProps {
   initialValues?: AlertRule;
-  clusterId: number;
+  env: string;
   onSuccess: () => void;
   onCancel: () => void;
 }
@@ -38,7 +38,7 @@ type ValidationStatus = 'idle' | 'validating' | 'valid' | 'invalid' | 'unreachab
 
 export default function AlertRuleForm({
   initialValues,
-  clusterId,
+  env,
   onSuccess,
   onCancel,
 }: AlertRuleFormProps) {
@@ -65,7 +65,7 @@ export default function AlertRuleForm({
 
       setValidationStatus('validating');
       validateMutation.mutate(
-        { query: expr, env: 'production' },
+        { query: expr, env },
         {
           onSuccess: (result) => {
             if (result.valid) {
@@ -85,7 +85,7 @@ export default function AlertRuleForm({
         }
       );
     },
-    [validateMutation]
+    [validateMutation, env]
   );
 
   // Debounced validation on expr change
@@ -127,6 +127,7 @@ export default function AlertRuleForm({
     const payload = {
       ...values,
       enabled: values.enabled ?? true,
+      env,
     };
 
     if (isEditing && initialValues) {
@@ -179,6 +180,7 @@ export default function AlertRuleForm({
               labels: initialValues.labels,
               annotations: initialValues.annotations,
               enabled: initialValues.enabled,
+              env: initialValues.env,
             }
           : {
               severity: 'warning',
@@ -186,6 +188,7 @@ export default function AlertRuleForm({
               enabled: true,
               labels: {},
               annotations: {},
+              env,
             }
       }
       onFinish={handleSubmit}
@@ -226,18 +229,18 @@ export default function AlertRuleForm({
       {validationStatus !== 'idle' && (
         <div className="mb-4">
           {validationStatus === 'validating' && (
-            <Alert message="正在验证 PromQL 表达式..." type="info" showIcon />
+            <Alert title="正在验证 PromQL 表达式..." type="info" showIcon />
           )}
           {validationStatus === 'valid' && (
-            <Alert message="PromQL 表达式验证通过" type="success" showIcon />
+            <Alert title="PromQL 表达式验证通过" type="success" showIcon />
           )}
           {validationStatus === 'invalid' && (
-            <Alert message={`PromQL 表达式语法错误: ${validationError}`} type="error" showIcon />
+            <Alert title={`PromQL 表达式语法错误: ${validationError}`} type="error" showIcon />
           )}
           {validationStatus === 'unreachable' && (
             <>
               <Alert
-                message="Prometheus 暂时不可达"
+                title="Prometheus 暂时不可达"
                 description="规则将保存但可能无法立即生效"
                 type="warning"
                 showIcon

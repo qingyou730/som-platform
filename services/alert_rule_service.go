@@ -18,7 +18,6 @@ import (
 	"gorm.io/gorm"
 	v1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	restclient "k8s.io/client-go/rest"
 )
 
 // AlertRuleService handles business logic for AlertRule CRUD operations
@@ -35,10 +34,10 @@ func NewAlertRuleService(db *gorm.DB, registry *ClusterRegistry) *AlertRuleServi
 	}
 }
 
-// List returns all alert rules for a given cluster
-func (s *AlertRuleService) List(clusterID uint) ([]models.AlertRule, error) {
+// List returns all alert rules for a given environment
+func (s *AlertRuleService) List(env string) ([]models.AlertRule, error) {
 	var rules []models.AlertRule
-	err := s.db.Where("cluster_id = ?", clusterID).Order("created_at DESC").Find(&rules).Error
+	err := s.db.Where("env = ?", env).Order("created_at DESC").Find(&rules).Error
 	return rules, err
 }
 
@@ -66,24 +65,27 @@ func (s *AlertRuleService) Create(rule *models.AlertRule, env string) error {
 		return fmt.Errorf("invalid promql expression: %s", errMsg)
 	}
 
+	// Set the env field
+	rule.Env = env
+
 	// Create the rule
 	if err := s.db.Create(rule).Error; err != nil {
 		return err
 	}
 
 	// Sync to ConfigMap
-	if err := s.SyncToConfigMap(rule.ClusterID, env); err != nil {
+	if err := s.SyncToConfigMap(env); err != nil {
 		logger.L().Error("failed to sync alert rules to ConfigMap",
-			zap.Uint("cluster_id", rule.ClusterID),
+			zap.String("env", env),
 			zap.Error(err),
 		)
 		// Don't fail the create operation, just log
 	}
 
 	// Trigger Prometheus reload
-	if err := s.TriggerPrometheusReload(rule.ClusterID, env); err != nil {
+	if err := s.TriggerPrometheusReload(env); err != nil {
 		logger.L().Error("failed to trigger Prometheus reload",
-			zap.Uint("cluster_id", rule.ClusterID),
+			zap.String("env", env),
 			zap.Error(err),
 		)
 		// Don't fail the create operation, just log
@@ -106,7 +108,7 @@ func (s *AlertRuleService) Update(id uint, updates map[string]interface{}, env s
 		}
 	}
 
-	// Get the rule to find ClusterID
+	// Get the rule to find Env
 	rule, err := s.GetByID(id)
 	if err != nil {
 		return err
@@ -118,17 +120,17 @@ func (s *AlertRuleService) Update(id uint, updates map[string]interface{}, env s
 	}
 
 	// Sync to ConfigMap
-	if err := s.SyncToConfigMap(rule.ClusterID, env); err != nil {
+	if err := s.SyncToConfigMap(rule.Env); err != nil {
 		logger.L().Error("failed to sync alert rules to ConfigMap",
-			zap.Uint("cluster_id", rule.ClusterID),
+			zap.String("env", rule.Env),
 			zap.Error(err),
 		)
 	}
 
 	// Trigger Prometheus reload
-	if err := s.TriggerPrometheusReload(rule.ClusterID, env); err != nil {
+	if err := s.TriggerPrometheusReload(rule.Env); err != nil {
 		logger.L().Error("failed to trigger Prometheus reload",
-			zap.Uint("cluster_id", rule.ClusterID),
+			zap.String("env", rule.Env),
 			zap.Error(err),
 		)
 	}
@@ -138,7 +140,7 @@ func (s *AlertRuleService) Update(id uint, updates map[string]interface{}, env s
 
 // Delete soft-deletes an alert rule and triggers sync and reload
 func (s *AlertRuleService) Delete(id uint) error {
-	// Get the rule to find ClusterID
+	// Get the rule to find Env
 	rule, err := s.GetByID(id)
 	if err != nil {
 		return err
@@ -150,17 +152,17 @@ func (s *AlertRuleService) Delete(id uint) error {
 	}
 
 	// Sync to ConfigMap
-	if err := s.SyncToConfigMap(rule.ClusterID, ""); err != nil {
+	if err := s.SyncToConfigMap(rule.Env); err != nil {
 		logger.L().Error("failed to sync alert rules to ConfigMap after delete",
-			zap.Uint("cluster_id", rule.ClusterID),
+			zap.String("env", rule.Env),
 			zap.Error(err),
 		)
 	}
 
 	// Trigger Prometheus reload
-	if err := s.TriggerPrometheusReload(rule.ClusterID, ""); err != nil {
+	if err := s.TriggerPrometheusReload(rule.Env); err != nil {
 		logger.L().Error("failed to trigger Prometheus reload after delete",
-			zap.Uint("cluster_id", rule.ClusterID),
+			zap.String("env", rule.Env),
 			zap.Error(err),
 		)
 	}
@@ -218,22 +220,29 @@ func (s *AlertRuleService) ValidatePromQL(query string, env string) (bool, strin
 }
 
 // SyncToConfigMap syncs all enabled alert rules to the K8s ConfigMap
-func (s *AlertRuleService) SyncToConfigMap(clusterID uint, env string) error {
-	// Get all enabled rules for this cluster
+func (s *AlertRuleService) SyncToConfigMap(env string) error {
+	// Look up PrometheusConfig to get clusterID
+	promSvc := NewPrometheusConfigService(s.db)
+	cfg, err := promSvc.GetByEnv(env)
+	if err != nil {
+		return fmt.Errorf("failed to get prometheus config for env %s: %w", env, err)
+	}
+
+	// Get all enabled rules for this env
 	var rules []models.AlertRule
-	err := s.db.Where("cluster_id = ? AND enabled = ?", clusterID, true).Find(&rules).Error
+	err = s.db.Where("env = ? AND enabled = ?", env, true).Find(&rules).Error
 	if err != nil {
 		return fmt.Errorf("failed to fetch alert rules: %w", err)
 	}
 
 	// Generate YAML
-	yamlContent, err := kube.GenerateRuleYAMLForCluster(rules, clusterID)
+	yamlContent, err := kube.GenerateRuleYAML(rules)
 	if err != nil {
 		return fmt.Errorf("failed to generate rule YAML: %w", err)
 	}
 
-	// Get K8s client
-	clientset, err := s.registry.GetClientset(clusterID)
+	// Get K8s client using clusterID from PrometheusConfig
+	clientset, err := s.registry.GetClientset(cfg.ClusterID)
 	if err != nil {
 		return fmt.Errorf("failed to get kubernetes clientset: %w", err)
 	}
@@ -269,7 +278,8 @@ func (s *AlertRuleService) SyncToConfigMap(clusterID uint, env string) error {
 			return fmt.Errorf("failed to create ConfigMap: %w", err)
 		}
 		logger.L().Info("created prometheus-alert-rules ConfigMap",
-			zap.Uint("cluster_id", clusterID),
+			zap.Uint("cluster_id", cfg.ClusterID),
+			zap.String("env", env),
 			zap.String("namespace", namespace),
 		)
 		return nil
@@ -287,7 +297,8 @@ func (s *AlertRuleService) SyncToConfigMap(clusterID uint, env string) error {
 	}
 
 	logger.L().Info("updated prometheus-alert-rules ConfigMap",
-		zap.Uint("cluster_id", clusterID),
+		zap.Uint("cluster_id", cfg.ClusterID),
+		zap.String("env", env),
 		zap.String("namespace", namespace),
 		zap.Int("rule_count", len(rules)),
 	)
@@ -296,8 +307,15 @@ func (s *AlertRuleService) SyncToConfigMap(clusterID uint, env string) error {
 
 // TriggerPrometheusReload triggers Prometheus reload using kubectl rollout restart
 // Executes kubectl rollout restart deployment/prometheus -n monitoring in the cluster
-func (s *AlertRuleService) TriggerPrometheusReload(clusterID uint, env string) error {
-	clientset, err := s.registry.GetClientset(clusterID)
+func (s *AlertRuleService) TriggerPrometheusReload(env string) error {
+	// Look up PrometheusConfig to get clusterID
+	promSvc := NewPrometheusConfigService(s.db)
+	cfg, err := promSvc.GetByEnv(env)
+	if err != nil {
+		return fmt.Errorf("failed to get prometheus config for env %s: %w", env, err)
+	}
+
+	clientset, err := s.registry.GetClientset(cfg.ClusterID)
 	if err != nil {
 		return fmt.Errorf("failed to get kubernetes clientset: %w", err)
 	}
@@ -315,7 +333,8 @@ func (s *AlertRuleService) TriggerPrometheusReload(clusterID uint, env string) e
 	deploy, err := clientset.AppsV1().Deployments(namespace).Get(ctx, deploymentName, metav1.GetOptions{})
 	if err != nil {
 		logger.L().Warn("prometheus deployment not found",
-			zap.Uint("cluster_id", clusterID),
+			zap.Uint("cluster_id", cfg.ClusterID),
+			zap.String("env", env),
 			zap.String("namespace", namespace),
 			zap.String("deployment", deploymentName),
 		)
@@ -338,7 +357,8 @@ func (s *AlertRuleService) TriggerPrometheusReload(clusterID uint, env string) e
 	}
 
 	logger.L().Info("triggered Prometheus reload via rollout restart",
-		zap.Uint("cluster_id", clusterID),
+		zap.Uint("cluster_id", cfg.ClusterID),
+		zap.String("env", env),
 		zap.String("namespace", namespace),
 		zap.String("deployment", deploymentName),
 		zap.String("restarted_at", restartedAt),
@@ -346,11 +366,3 @@ func (s *AlertRuleService) TriggerPrometheusReload(clusterID uint, env string) e
 	return nil
 }
 
-// getRESTConfig returns the REST config for a cluster
-func (s *AlertRuleService) getRESTConfig(clusterID uint) (*restclient.Config, error) {
-	var cluster models.K8sCluster
-	if err := s.db.First(&cluster, clusterID).Error; err != nil {
-		return nil, err
-	}
-	return kube.BuildRESTConfigFromCluster(&cluster, s.registry.getAESKey())
-}

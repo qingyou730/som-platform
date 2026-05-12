@@ -9,9 +9,9 @@ import type {
 // AlertRule API client
 
 export const alertRuleApi = {
-  list: async (clusterId: number): Promise<AlertRule[]> => {
+  list: async (env: string): Promise<AlertRule[]> => {
     const response = await apiClient.get('/alert-rules', {
-      params: { clusterId },
+      params: { env },
     });
     return response.data.data;
   },

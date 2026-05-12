@@ -18,17 +18,17 @@ const statusColors: Record<string, string> = {
 };
 
 interface AlertRuleListProps {
-  clusterId: number;
+  env: string;
   onEdit: (rule: AlertRule) => void;
 }
 
-export default function AlertRuleList({ clusterId, onEdit }: AlertRuleListProps) {
+export default function AlertRuleList({ env, onEdit }: AlertRuleListProps) {
   const [selectedRule, setSelectedRule] = useState<AlertRule | null>(null);
   const [detailVisible, setDetailVisible] = useState(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
   const [ruleToDelete, setRuleToDelete] = useState<AlertRule | null>(null);
 
-  const { data: rules = [], isLoading } = useAlertRules(clusterId);
+  const { data: rules = [], isLoading } = useAlertRules(env);
   const deleteMutation = useDeleteAlertRule();
 
   const showDetail = (rule: AlertRule) => {

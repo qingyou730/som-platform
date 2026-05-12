@@ -2,13 +2,13 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { alertRuleApi } from '../api/alertRuleApi';
 import type { CreateAlertRuleRequest, UpdateAlertRuleRequest } from '../types/alertRule';
 
-// Hook for listing alert rules by cluster
-export function useAlertRules(clusterId: number) {
+// Hook for listing alert rules by env
+export function useAlertRules(env: string) {
   return useQuery({
-    queryKey: ['alert-rules', clusterId],
-    queryFn: () => alertRuleApi.list(clusterId),
+    queryKey: ['alert-rules', env],
+    queryFn: () => alertRuleApi.list(env),
     refetchInterval: 60000,
-    enabled: !!clusterId,
+    enabled: !!env,
   });
 }
 

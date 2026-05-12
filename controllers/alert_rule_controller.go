@@ -23,24 +23,18 @@ func NewAlertRuleController(svc *services.AlertRuleService) *AlertRuleController
 	return &AlertRuleController{svc: svc}
 }
 
-// List handles GET /alert-rules?clusterId=1
+// List handles GET /alert-rules?env=production
 func (c *AlertRuleController) List(ctx *gin.Context) {
 	requestID, _ := ctx.Get("request_id")
 	requestIDStr, _ := requestID.(string)
 
-	clusterIDStr := ctx.Query("clusterId")
-	if clusterIDStr == "" {
-		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_MISSING_PARAM", "clusterId is required", errors.LayerHandler, requestIDStr))
+	env := ctx.Query("env")
+	if env == "" {
+		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_MISSING_PARAM", "env is required", errors.LayerHandler, requestIDStr))
 		return
 	}
 
-	clusterID, err := strconv.ParseUint(clusterIDStr, 10, 64)
-	if err != nil {
-		response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_PARAM", "invalid clusterId", errors.LayerHandler, requestIDStr))
-		return
-	}
-
-	rules, err := c.svc.List(uint(clusterID))
+	rules, err := c.svc.List(env)
 	if err != nil {
 		response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_LIST_ALERT_RULES", err.Error(), errors.LayerHandler, requestIDStr))
 		return
@@ -84,7 +78,6 @@ type CreateAlertRuleRequest struct {
 	Annotations map[string]string `json:"annotations"`
 	Description string            `json:"description"`
 	Enabled     bool              `json:"enabled"`
-	ClusterID   uint              `json:"clusterId" binding:"required"`
 	Env         string            `json:"env" binding:"required"`
 }
 
@@ -124,7 +117,6 @@ func (c *AlertRuleController) Create(ctx *gin.Context) {
 		Annotations: annotations,
 		Description: req.Description,
 		Enabled:     req.Enabled,
-		ClusterID:   req.ClusterID,
 		CreatedBy:   userID,
 	}
 

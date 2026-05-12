@@ -40,6 +40,7 @@ export function AlertRuleDetail({ rule, visible, onClose, onEdit }: AlertRuleDet
     >
       <Descriptions column={1} bordered size="small">
         <Descriptions.Item label="名称">{rule.name}</Descriptions.Item>
+        <Descriptions.Item label="环境">{rule.env}</Descriptions.Item>
         <Descriptions.Item label="严重程度">
           <Tag color={severityColors[rule.severity]}>{rule.severity}</Tag>
         </Descriptions.Item>

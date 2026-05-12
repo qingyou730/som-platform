@@ -72,6 +72,7 @@ func (ctrl *PrometheusConfigController) Get(c *gin.Context) {
 type CreatePrometheusConfigRequest struct {
 	Name        string   `json:"name" binding:"required,max=100"`
 	Environment string   `json:"environment" binding:"required,oneof=dev staging prod"`
+	ClusterID   uint     `json:"clusterId" binding:"required"`
 	URL         string   `json:"url" binding:"required"`
 	GrafanaURL  string   `json:"grafanaUrl"`
 	Description string   `json:"description"`
@@ -101,6 +102,7 @@ func (ctrl *PrometheusConfigController) Create(c *gin.Context) {
 	config := &models.PrometheusConfig{
 		Name:        req.Name,
 		Environment: req.Environment,
+		ClusterID:   req.ClusterID,
 		URL:         req.URL,
 		GrafanaURL:  req.GrafanaURL,
 		Description: req.Description,

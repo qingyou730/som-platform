@@ -2,8 +2,7 @@ import { useState, useEffect } from 'react';
 import { Button, Select, Space, message, Spin } from 'antd';
 import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
 import { PlusOutlined, ArrowLeftOutlined } from '@ant-design/icons';
-import { clusterApi, type Cluster } from '../../api/kubernetes';
-import { useKubernetesStore } from '../../stores/kubernetesStore';
+import { prometheusConfigApi, type PrometheusConfig } from '../../api/prometheusConfig';
 import { useAlertRule } from '../../hooks/useAlertRules';
 import AlertRuleList from './AlertRuleList';
 import AlertRuleForm from './AlertRuleForm';
@@ -14,9 +13,9 @@ export default function AlertRulesPage() {
   const [searchParams] = useSearchParams();
   const params = useParams();
 
-  const [clusters, setClusters] = useState<Cluster[]>([]);
-  const [selectedClusterId, setSelectedClusterId] = useState<number | null>(null);
-  const [isLoadingClusters, setIsLoadingClusters] = useState(true);
+  const [configs, setConfigs] = useState<PrometheusConfig[]>([]);
+  const [selectedEnv, setSelectedEnv] = useState<string | null>(null);
+  const [isLoadingConfigs, setIsLoadingConfigs] = useState(true);
 
   // Determine current mode based on URL
   const isCreateMode = navigate && window.location.pathname.includes('/new');
@@ -26,39 +25,39 @@ export default function AlertRulesPage() {
   const ruleId = params.id ? Number(params.id) : undefined;
   const { data: existingRule, isLoading: isLoadingRule } = useAlertRule(ruleId!);
 
-  // Initialize cluster from URL param or store
+  // Initialize env from URL param
   useEffect(() => {
-    const urlClusterId = searchParams.get('clusterId');
-    if (urlClusterId) {
-      setSelectedClusterId(Number(urlClusterId));
+    const urlEnv = searchParams.get('env');
+    if (urlEnv) {
+      setSelectedEnv(urlEnv);
     }
   }, [searchParams]);
 
-  // Load clusters list
+  // Load Prometheus configs list
   useEffect(() => {
-    const loadClusters = async () => {
+    const loadConfigs = async () => {
       try {
-        const result = await clusterApi.list(1, 100);
-        setClusters(result.items);
+        const result = await prometheusConfigApi.list();
+        setConfigs(result);
 
-        // Set default cluster if not already set
-        if (!selectedClusterId && result.items.length > 0) {
-          const defaultCluster = result.items.find((c) => c.status === 'online') || result.items[0];
-          setSelectedClusterId(defaultCluster.id);
+        // Set default env if not already set
+        if (!selectedEnv && result.length > 0) {
+          const defaultConfig = result.find((c) => c.isDefault) || result[0];
+          setSelectedEnv(defaultConfig.environment);
         }
       } catch {
-        message.error('加载集群列表失败');
+        message.error('加载 Prometheus 配置列表失败');
       } finally {
-        setIsLoadingClusters(false);
+        setIsLoadingConfigs(false);
       }
     };
 
-    loadClusters();
+    loadConfigs();
   }, []);
 
   const handleCreate = () => {
-    if (selectedClusterId) {
-      navigate(`/alerts/new?clusterId=${selectedClusterId}`);
+    if (selectedEnv) {
+      navigate(`/alerts/new?env=${selectedEnv}`);
     } else {
       navigate('/alerts/new');
     }
@@ -76,9 +75,9 @@ export default function AlertRulesPage() {
     navigate('/monitoring/alert-rules');
   };
 
-  const clusterOptions = clusters.map((c) => ({
-    value: c.id,
-    label: `${c.name} (${c.status})`,
+  const envOptions = configs.map((c) => ({
+    value: c.environment,
+    label: `${c.name} (${c.environment})`,
   }));
 
   // Create/Edit mode
@@ -102,7 +101,7 @@ export default function AlertRulesPage() {
           ) : (
             <AlertRuleForm
               initialValues={existingRule}
-              clusterId={selectedClusterId || existingRule?.clusterId || 0}
+              env={selectedEnv || existingRule?.env || 'production'}
               onSuccess={handleSuccess}
               onCancel={handleCancel}
             />
@@ -126,16 +125,15 @@ export default function AlertRulesPage() {
       {/* Filter Bar */}
       <div className="bg-white p-4 rounded-lg shadow mb-4">
         <Space>
-          <span className="text-gray-500">集群:</span>
+          <span className="text-gray-500">环境:</span>
           <Select
-            value={selectedClusterId}
+            value={selectedEnv}
             onChange={(value) => {
-              setSelectedClusterId(value);
-              useKubernetesStore.getState().setSelectedCluster(value);
+              setSelectedEnv(value);
             }}
-            options={clusterOptions}
-            loading={isLoadingClusters}
-            placeholder="选择集群"
+            options={envOptions}
+            loading={isLoadingConfigs}
+            placeholder="选择环境"
             style={{ width: 200 }}
             allowClear
           />
@@ -144,12 +142,12 @@ export default function AlertRulesPage() {
 
       {/* Alert Rule List */}
       <div className="bg-white p-4 rounded-lg shadow">
-        {selectedClusterId ? (
-          <AlertRuleList clusterId={selectedClusterId} onEdit={handleEdit} />
+        {selectedEnv ? (
+          <AlertRuleList env={selectedEnv} onEdit={handleEdit} />
         ) : (
           <div className="text-center text-gray-500 py-8">
             <p className="text-lg font-medium">暂无告警规则</p>
-            <p className="text-sm">请先选择一个集群</p>
+            <p className="text-sm">请先选择一个环境</p>
           </div>
         )}
       </div>
