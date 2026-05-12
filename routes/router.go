@@ -148,6 +148,11 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 
 		RegisterK8sRoutes(v1, db, jwtMiddleware, k8sCtrl)
 
+		// Alert rule service and controller (Phase 29)
+		alertRuleSvc := services.NewAlertRuleService(db, clusterRegistry)
+		alertRuleCtrl := controllers.NewAlertRuleController(alertRuleSvc)
+		RegisterAlertRuleRoutes(v1, jwtMiddleware, alertRuleCtrl)
+
 		// Dashboard routes (Phase 28) - requires Redis for online user tracking
 		if cfg.Redis.Host != "" {
 			rdb := redis.NewClient(&redis.Options{
