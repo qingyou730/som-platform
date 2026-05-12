@@ -29,6 +29,29 @@ func (s StringArray) Value() (interface{}, error) {
 	return json.Marshal(s)
 }
 
+// StringMap is a custom type for JSON object (key=value pairs) in MySQL
+type StringMap map[string]string
+
+func (s *StringMap) Scan(value interface{}) error {
+	if value == nil {
+		*s = make(map[string]string)
+		return nil
+	}
+	bytes, ok := value.([]byte)
+	if !ok {
+		*s = make(map[string]string)
+		return nil
+	}
+	return json.Unmarshal(bytes, s)
+}
+
+func (s StringMap) Value() (interface{}, error) {
+	if s == nil {
+		return "{}", nil
+	}
+	return json.Marshal(s)
+}
+
 type Alert struct {
 	ID             uint           `gorm:"primaryKey" json:"id"`
 	Name           string         `gorm:"type:varchar(255);not null" json:"name"`

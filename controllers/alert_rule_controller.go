@@ -2,8 +2,10 @@ package controllers
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"som-platform/models"
 	"som-platform/pkg/errors"
@@ -95,17 +97,17 @@ func (c *AlertRuleController) Create(ctx *gin.Context) {
 	// Extract userId from JWT
 	userID := ctx.MustGet("userId").(uint)
 
-	// Build labels and annotations arrays
-	labels := make(models.StringArray, 0)
-	if req.Labels != nil {
-		labelsBytes, _ := json.Marshal(req.Labels)
-		json.Unmarshal(labelsBytes, &labels)
+	// Build labels and annotations as JSON strings
+	labelsJSON := "{}"
+	if req.Labels != nil && len(req.Labels) > 0 {
+		bytes, _ := json.Marshal(req.Labels)
+		labelsJSON = string(bytes)
 	}
 
-	annotations := make(models.StringArray, 0)
-	if req.Annotations != nil {
-		annotationsBytes, _ := json.Marshal(req.Annotations)
-		json.Unmarshal(annotationsBytes, &annotations)
+	annotationsJSON := "{}"
+	if req.Annotations != nil && len(req.Annotations) > 0 {
+		bytes, _ := json.Marshal(req.Annotations)
+		annotationsJSON = string(bytes)
 	}
 
 	rule := &models.AlertRule{
@@ -113,8 +115,8 @@ func (c *AlertRuleController) Create(ctx *gin.Context) {
 		Expr:        req.Expr,
 		ForDuration: req.ForDuration,
 		Severity:    req.Severity,
-		Labels:      labels,
-		Annotations: annotations,
+		Labels:      labelsJSON,
+		Annotations: annotationsJSON,
 		Description: req.Description,
 		Enabled:     req.Enabled,
 		CreatedBy:   userID,
@@ -134,7 +136,7 @@ type UpdateAlertRuleRequest struct {
 	Expr        *string           `json:"expr"`
 	ForDuration *string           `json:"forDuration"`
 	Severity    *string           `json:"severity"`
-	Labels      map[string]string `json:"labels"`
+	Labels      interface{}       `json:"labels"` // Accept string "k=v" or map[string]string
 	Annotations map[string]string `json:"annotations"`
 	Description *string           `json:"description"`
 	Enabled     *bool             `json:"enabled"`
@@ -175,16 +177,20 @@ func (c *AlertRuleController) Update(ctx *gin.Context) {
 		updates["severity"] = *req.Severity
 	}
 	if req.Labels != nil {
-		labelsBytes, _ := json.Marshal(req.Labels)
-		var labels models.StringArray
-		json.Unmarshal(labelsBytes, &labels)
-		updates["labels"] = labels
+		labels, err := parseLabels(req.Labels)
+		if err != nil {
+			response.Error(ctx, http.StatusBadRequest, errors.New("ERR_INVALID_LABELS", err.Error(), errors.LayerHandler, requestIDStr))
+			return
+		}
+		// Convert map to JSON string for GORM
+		if labels != nil {
+			labelsBytes, _ := json.Marshal(labels)
+			updates["labels"] = string(labelsBytes)
+		}
 	}
 	if req.Annotations != nil {
 		annotationsBytes, _ := json.Marshal(req.Annotations)
-		var annotations models.StringArray
-		json.Unmarshal(annotationsBytes, &annotations)
-		updates["annotations"] = annotations
+		updates["annotations"] = string(annotationsBytes)
 	}
 	if req.Description != nil {
 		updates["description"] = *req.Description
@@ -255,4 +261,54 @@ func (c *AlertRuleController) ValidatePromQL(ctx *gin.Context) {
 		"valid": valid,
 		"error": errMsg,
 	})
+}
+
+// parseLabels parses labels from various formats:
+// - string "key=value" -> map[string]string{"key": "value"}
+// - string "key1=value1,key2=value2" -> map[string]string{"key1": "value1", "key2": "value2"}
+// - map[string]string -> returns as-is
+// - nil -> returns nil
+func parseLabels(v interface{}) (map[string]string, error) {
+	if v == nil {
+		return nil, nil
+	}
+
+	// If already a map, return it directly
+	if m, ok := v.(map[string]string); ok {
+		return m, nil
+	}
+
+	// If it's a map[string]interface{}, convert it
+	if m, ok := v.(map[string]interface{}); ok {
+		result := make(map[string]string)
+		for k, val := range m {
+			if s, ok := val.(string); ok {
+				result[k] = s
+			}
+		}
+		return result, nil
+	}
+
+	// If it's a string, parse "key=value" format
+	if s, ok := v.(string); ok {
+		if s == "" {
+			return nil, nil
+		}
+		result := make(map[string]string)
+		// Support both "key=value" and "key1=value1,key2=value2"
+		pairs := strings.Split(s, ",")
+		for _, pair := range pairs {
+			pair = strings.TrimSpace(pair)
+			if pair == "" {
+				continue
+			}
+			kv := strings.SplitN(pair, "=", 2)
+			if len(kv) == 2 {
+				result[strings.TrimSpace(kv[0])] = strings.TrimSpace(kv[1])
+			}
+		}
+		return result, nil
+	}
+
+	return nil, fmt.Errorf("unsupported labels format: %T", v)
 }
