@@ -11,6 +11,7 @@ import DashboardPage from './pages/DashboardPage';
 import MonitoringDashboard from './pages/Monitoring';
 import PrometheusConfigPage from './pages/Monitoring/components/PrometheusConfigPage';
 import AlertListPage from './pages/Monitoring/alerts';
+import AlertRulesPage from './pages/AlertRules';
 import AssetOverview from './pages/Assets';
 import CredentialsPage from './pages/Operations/CredentialsPage';
 import HostsPage from './pages/Operations/HostsPage';
@@ -50,6 +51,9 @@ export default function App() {
               <Route index element={<DashboardPage />} />
               <Route path="monitoring" element={<MonitoringDashboard />} />
               <Route path="monitoring/alerts" element={<AlertListPage />} />
+              <Route path="monitoring/alert-rules" element={<AlertRulesPage />} />
+              <Route path="alerts/new" element={<AlertRulesPage />} />
+              <Route path="alerts/:id/edit" element={<AlertRulesPage />} />
               <Route path="monitoring/configs" element={<PrometheusConfigPage />} />
               <Route path="assets" element={<AssetOverview />} />
               <Route path="assets/servers" element={<AssetOverview />} />
