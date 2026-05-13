@@ -32,14 +32,14 @@ export default function K8sLayout() {
     if (lastNamespace) {
       setSelectedNamespace(lastNamespace);
     } else {
-      setSelectedNamespace('');
+      setSelectedNamespace('default');
     }
   }, [lastNamespace]);
 
   const handleClusterChange = (clusterId: number) => {
     setSelectedCluster(clusterId);
-    setSelectedNamespace(''); // Reset namespace on cluster change (D-02)
-    setLastNamespace(null);
+    setSelectedNamespace('default');
+    setLastNamespace('default');
   };
 
   const handleNamespaceChange = (ns: string) => {
