@@ -11,7 +11,7 @@ progress:
   completed_phases: 7
   total_plans: 25
   completed_plans: 24
-  percent: 88
+  percent: 100
 ---
 
 # Project State: SOM-Platform
