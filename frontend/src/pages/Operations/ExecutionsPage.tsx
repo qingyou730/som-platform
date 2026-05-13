@@ -1,11 +1,15 @@
 import { useState } from 'react';
-import { Table, Button, Tag } from 'antd';
+import { Table, Button, Tag, DatePicker, Select, Space } from 'antd';
 import type { TableColumnsType } from 'antd';
-import { PlusOutlined, EyeOutlined } from '@ant-design/icons';
+import type { Dayjs } from 'dayjs';
+import dayjs from 'dayjs';
+import { PlusOutlined, EyeOutlined, FilterOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { ExecutionSubmitModal } from '../../components/operations/ExecutionSubmitModal';
 import { useExecutions } from '../../hooks/useExecutions';
-import type { Execution } from '../../api/operations';
+import type { Execution, ExecutionFilters } from '../../api/operations';
+import { scriptApi, hostApi } from '../../api/operations';
 
 const STATUS_CONFIG: Record<string, { color: string; label: string }> = {
   pending: { color: 'default', label: '等待中' },
@@ -16,13 +20,46 @@ const STATUS_CONFIG: Record<string, { color: string; label: string }> = {
   cancelled: { color: 'default', label: '已取消' },
 };
 
+const STATUS_OPTIONS = [
+  { value: 'pending', label: '等待中' },
+  { value: 'running', label: '执行中' },
+  { value: 'success', label: '成功' },
+  { value: 'failed', label: '失败' },
+  { value: 'partial', label: '部分成功' },
+  { value: 'cancelled', label: '已取消' },
+];
+
+const rangePresets: Record<string, [Dayjs, Dayjs]> = {
+  '今天': [dayjs().startOf('day'), dayjs().endOf('day')],
+  '最近7天': [dayjs().subtract(7, 'day'), dayjs()],
+  '最近30天': [dayjs().subtract(30, 'day'), dayjs()],
+};
+
 export default function ExecutionsPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [modalOpen, setModalOpen] = useState(false);
+  const [timeRangeKey, setTimeRangeKey] = useState<string>('今天');
+  const [filters, setFilters] = useState<ExecutionFilters>({
+    rangeStart: dayjs().startOf('day').toISOString(),
+    rangeEnd: dayjs().endOf('day').toISOString(),
+    statuses: [],
+    scriptIds: [],
+    hostIds: [],
+  });
   const navigate = useNavigate();
 
-  const { executions, total, isLoading } = useExecutions(page, pageSize);
+  const { executions, total, isLoading } = useExecutions(page, pageSize, filters);
+
+  // Fetch scripts and hosts for filter dropdowns
+  const { data: scriptsData } = useQuery({
+    queryKey: ['scripts', 'filter'],
+    queryFn: () => scriptApi.list(1, 100),
+  });
+  const { data: hostsData } = useQuery({
+    queryKey: ['hosts', 'filter'],
+    queryFn: () => hostApi.list(1, 100),
+  });
 
   const handleViewDetail = (executionId: string) => {
     navigate(`/operations/executions/${executionId}`);
@@ -30,6 +67,39 @@ export default function ExecutionsPage() {
 
   const handleSubmitSuccess = (executionId: string) => {
     navigate(`/operations/executions/${executionId}`);
+  };
+
+  const handleTimeRangeChange = (key: string) => {
+    setTimeRangeKey(key);
+    if (key !== '自定义') {
+      const [start, end] = rangePresets[key];
+      setFilters((prev) => ({
+        ...prev,
+        rangeStart: start.toISOString(),
+        rangeEnd: end.toISOString(),
+      }));
+    }
+  };
+
+  const handleCustomRangeChange = (dates: [Dayjs | null, Dayjs | null] | null) => {
+    if (dates && dates[0] && dates[1]) {
+      setFilters((prev) => ({
+        ...prev,
+        rangeStart: dates[0]!.startOf('day').toISOString(),
+        rangeEnd: dates[1]!.endOf('day').toISOString(),
+      }));
+    }
+  };
+
+  const handleReset = () => {
+    setTimeRangeKey('今天');
+    setFilters({
+      rangeStart: dayjs().startOf('day').toISOString(),
+      rangeEnd: dayjs().endOf('day').toISOString(),
+      statuses: [],
+      scriptIds: [],
+      hostIds: [],
+    });
   };
 
   const columns: TableColumnsType<Execution> = [
@@ -108,6 +178,107 @@ export default function ExecutionsPage() {
         >
           提交执行
         </Button>
+      </div>
+
+      {/* Filter Bar */}
+      <div
+        className="bg-white border border-gray-200 rounded p-4 mb-4"
+        style={{ borderColor: '#f0f0f0' }}
+      >
+        {/* Filter Row 1: Time Range */}
+        <div className="flex items-center gap-4 mb-4">
+          <span className="text-sm font-medium text-gray-600">时间范围:</span>
+          <Space.Compact>
+            {Object.keys(rangePresets).map((key) => (
+              <Button
+                key={key}
+                type={timeRangeKey === key ? 'primary' : 'default'}
+                onClick={() => handleTimeRangeChange(key)}
+              >
+                {key}
+              </Button>
+            ))}
+            <Button
+              type={timeRangeKey === '自定义' ? 'primary' : 'default'}
+              onClick={() => handleTimeRangeChange('自定义')}
+            >
+              自定义
+            </Button>
+          </Space.Compact>
+          {timeRangeKey === '自定义' && (
+            <DatePicker.RangePicker
+              format="YYYY-MM-DD HH:mm:ss"
+              showTime
+              onChange={handleCustomRangeChange}
+              presets={[
+                { label: '今天', value: [dayjs().startOf('day'), dayjs().endOf('day')] },
+                { label: '最近7天', value: [dayjs().subtract(7, 'day'), dayjs()] },
+                { label: '最近30天', value: [dayjs().subtract(30, 'day'), dayjs()] },
+              ]}
+            />
+          )}
+        </div>
+
+        {/* Filter Row 2: Status, Script, Host */}
+        <div className="flex items-center gap-4 flex-wrap">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-gray-600">状态:</span>
+            <Select
+              mode="multiple"
+              placeholder="全部状态"
+              options={STATUS_OPTIONS}
+              value={filters.statuses}
+              onChange={(values) => setFilters((prev) => ({ ...prev, statuses: values }))}
+              style={{ minWidth: 160 }}
+              allowClear
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-gray-600">脚本:</span>
+            <Select
+              mode="multiple"
+              placeholder="选择脚本"
+              showSearch
+              filterOption={(input, option) =>
+                (option?.children as string)?.toLowerCase().includes(input.toLowerCase())
+              }
+              onChange={(values) => setFilters((prev) => ({ ...prev, scriptIds: values }))}
+              style={{ minWidth: 160 }}
+              allowClear
+              value={filters.scriptIds}
+            >
+              {scriptsData?.items.map((script) => (
+                <Select.Option key={script.id} value={script.id}>
+                  {script.name}
+                </Select.Option>
+              ))}
+            </Select>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-gray-600">主机:</span>
+            <Select
+              mode="multiple"
+              placeholder="选择主机"
+              showSearch
+              filterOption={(input, option) =>
+                (option?.children as string)?.toLowerCase().includes(input.toLowerCase())
+              }
+              onChange={(values) => setFilters((prev) => ({ ...prev, hostIds: values }))}
+              style={{ minWidth: 160 }}
+              allowClear
+              value={filters.hostIds}
+            >
+              {hostsData?.items.map((host) => (
+                <Select.Option key={host.id} value={host.id}>
+                  {host.name}
+                </Select.Option>
+              ))}
+            </Select>
+          </div>
+          <Button icon={<FilterOutlined />} onClick={handleReset} type="text">
+            重置
+          </Button>
+        </div>
       </div>
 
       {/* Table */}

@@ -212,11 +212,27 @@ export const scriptApi = {
 
 // ============ Execution API ============
 
+export interface ExecutionFilters {
+  rangeStart?: string;  // ISO 8601
+  rangeEnd?: string;    // ISO 8601
+  statuses?: string[];  // e.g., ['pending', 'running']
+  scriptIds?: number[];
+  hostIds?: number[];
+}
+
 export const executionApi = {
-  list: async (page = 1, pageSize = 20): Promise<PaginatedResponse<Execution>> => {
-    const response = await apiClient.get('/executions', {
-      params: { page, pageSize },
-    });
+  list: async (
+    page = 1,
+    pageSize = 20,
+    filters?: ExecutionFilters
+  ): Promise<PaginatedResponse<Execution>> => {
+    const params: Record<string, unknown> = { page, pageSize };
+    if (filters?.rangeStart) params.rangeStart = filters.rangeStart;
+    if (filters?.rangeEnd) params.rangeEnd = filters.rangeEnd;
+    if (filters?.statuses?.length) params.statuses = filters.statuses.join(',');
+    if (filters?.scriptIds?.length) params.scriptIds = filters.scriptIds.join(',');
+    if (filters?.hostIds?.length) params.hostIds = filters.hostIds.join(',');
+    const response = await apiClient.get('/executions', { params });
     return response.data.data;
   },
 

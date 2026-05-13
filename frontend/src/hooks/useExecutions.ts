@@ -1,10 +1,15 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { executionApi, type SubmitExecutionRequest } from '../api/operations';
+import { executionApi, type ExecutionFilters, type SubmitExecutionRequest } from '../api/operations';
 
-export function useExecutions(page = 1, pageSize = 20) {
+export function useExecutions(
+  page = 1,
+  pageSize = 20,
+  filters: ExecutionFilters = {}
+) {
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['executions', page, pageSize],
-    queryFn: () => executionApi.list(page, pageSize),
+    // Include filters in queryKey so pagination preserves filter state
+    queryKey: ['executions', page, pageSize, filters],
+    queryFn: () => executionApi.list(page, pageSize, filters),
   });
 
   return {
