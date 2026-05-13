@@ -89,7 +89,10 @@
   5. 执行历史列表 API 支持多条件组合过滤
   6. 执行历史查询使用数据库索引优化（created_at, status, script_id）
   7. 修复执行历史 N+1 查询问题，主机名称使用批量查询
-**Plans**: TBD
+**Plans**: 2 plans in 2 waves
+**Plan list**:
+- [ ] 30-01-PLAN.md — 后端过滤基础设施 + N+1修复 + 索引迁移 [Wave 1]
+- [ ] 30-02-PLAN.md — 前端过滤器 UI 组件 [Wave 2]
 **UI hint**: yes
 
 ## Progress
@@ -99,7 +102,7 @@
 | 27. K8s 详情页与操作 | 5/5 | Complete    | 2026-05-11 |
 | 28. 仪表盘增强 | 2/2 | Complete    | 2026-05-11 |
 | 29. Prometheus 告警规则 | 0/4 | Not started | - |
-| 30. 执行历史增强 | 0/N | Not started | - |
+| 30. 执行历史增强 | 0/2 | Not started | - |
 
 ## Research Notes
 
