@@ -1,0 +1,107 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e7]: SOM-Platform
+      - menu [ref=e96]:
+        - menuitem "dashboard 仪表盘" [ref=e97] [cursor=pointer]:
+          - img "dashboard" [ref=e98]:
+            - img [ref=e99]
+          - generic [ref=e101]: 仪表盘
+        - menuitem "line-chart 监控中心" [ref=e102] [cursor=pointer]:
+          - img "line-chart" [ref=e103]:
+            - img [ref=e104]
+          - generic [ref=e106]: 监控中心
+        - menuitem "appstore 资产管理" [ref=e107] [cursor=pointer]:
+          - img "appstore" [ref=e108]:
+            - img [ref=e109]
+          - generic [ref=e111]: 资产管理
+        - menuitem "cloud Kubernetes" [ref=e112] [cursor=pointer]:
+          - img "cloud" [ref=e113]:
+            - img [ref=e114]
+          - generic [ref=e116]: Kubernetes
+        - menuitem "tool 运维" [ref=e117] [cursor=pointer]:
+          - img "tool" [ref=e118]:
+            - img [ref=e119]
+          - generic [ref=e121]: 运维
+    - img "left" [ref=e9] [cursor=pointer]:
+      - img [ref=e10]
+  - generic [ref=e12]:
+    - banner [ref=e13]:
+      - img "menu-fold" [ref=e15] [cursor=pointer]:
+        - img [ref=e16]
+      - generic [ref=e18] [cursor=pointer]:
+        - img "user" [ref=e21]:
+          - img [ref=e22]
+        - generic [ref=e24]: admin
+    - main [ref=e25]:
+      - generic [ref=e26]:
+        - generic [ref=e27]:
+          - heading "执行历史" [level=1] [ref=e28]
+          - button "plus 提交执行" [ref=e29] [cursor=pointer]:
+            - img "plus" [ref=e31]:
+              - img [ref=e32]
+            - generic [ref=e35]: 提交执行
+        - generic [ref=e36]:
+          - generic [ref=e37]:
+            - generic [ref=e38]: "时间范围:"
+            - generic [ref=e39]:
+              - button "全 部" [ref=e40] [cursor=pointer]:
+                - generic [ref=e41]: 全 部
+              - button "今 天" [active] [ref=e42] [cursor=pointer]:
+                - generic [ref=e43]: 今 天
+              - button "最近7天" [ref=e44] [cursor=pointer]:
+                - generic [ref=e45]: 最近7天
+              - button "最近30天" [ref=e46] [cursor=pointer]:
+                - generic [ref=e47]: 最近30天
+              - button "自定义" [ref=e48] [cursor=pointer]:
+                - generic [ref=e49]: 自定义
+          - generic [ref=e50]:
+            - generic [ref=e51]:
+              - generic [ref=e52]: "状态:"
+              - generic [ref=e53]:
+                - generic [ref=e54]:
+                  - generic:
+                    - generic: 全部状态
+                  - combobox [ref=e56]
+                - img "down" [ref=e58]:
+                  - img [ref=e59]
+            - generic [ref=e61]:
+              - generic [ref=e62]: "脚本:"
+              - generic [ref=e63]:
+                - generic [ref=e64]:
+                  - generic:
+                    - generic: 选择脚本
+                  - combobox [ref=e66]
+                - img "down" [ref=e68]:
+                  - img [ref=e69]
+            - generic [ref=e71]:
+              - generic [ref=e72]: "主机:"
+              - generic [ref=e73]:
+                - generic [ref=e74]:
+                  - generic:
+                    - generic: 选择主机
+                  - combobox [ref=e76]
+                - img "down" [ref=e78]:
+                  - img [ref=e79]
+            - button "filter 重置" [ref=e81] [cursor=pointer]:
+              - img "filter" [ref=e83]:
+                - img [ref=e84]
+              - generic [ref=e86]: 重置
+        - table [ref=e126]:
+          - rowgroup [ref=e127]:
+            - row "执行时间 脚本名 目标主机 执行模式 状态 操作" [ref=e128]:
+              - columnheader "执行时间" [ref=e129]
+              - columnheader "脚本名" [ref=e130]
+              - columnheader "目标主机" [ref=e131]
+              - columnheader "执行模式" [ref=e132]
+              - columnheader "状态" [ref=e133]
+              - columnheader "操作" [ref=e134]
+          - rowgroup [ref=e135]:
+            - row "No data No data" [ref=e293]:
+              - cell "No data No data" [ref=e294]:
+                - generic [ref=e295]:
+                  - img "No data" [ref=e297]
+                  - generic [ref=e303]: No data
+        - generic [ref=e304]:
+          - paragraph [ref=e305]: 暂无执行记录
+          - paragraph [ref=e306]: 从脚本管理页面提交您的第一次执行

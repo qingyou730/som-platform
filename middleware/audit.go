@@ -7,8 +7,10 @@ import (
 	"time"
 
 	"som-platform/models"
+	"som-platform/pkg/logger"
 
 	"github.com/gin-gonic/gin"
+	"go.uber.org/zap"
 	"gorm.io/gorm"
 )
 
@@ -39,7 +41,7 @@ func AuditLog(db *gorm.DB) gin.HandlerFunc {
 			if len(body) > 4096 {
 				body = body[:4096]
 			}
-			log := models.AuditLog{
+			auditLog := models.AuditLog{
 				UserID:      uid,
 				Action:      c.Request.Method,
 				Target:      c.Request.URL.Path,
@@ -48,7 +50,18 @@ func AuditLog(db *gorm.DB) gin.HandlerFunc {
 				Duration:    time.Since(start).Milliseconds(),
 				CreatedAt:   time.Now(),
 			}
-			db.Create(&log)
+			if err := db.Create(&auditLog).Error; err != nil {
+				// Get request ID from context if available
+				var requestID string
+				if rid, exists := c.Get("request_id"); exists {
+					requestID, _ = rid.(string)
+				}
+				logger.L().Error("audit log: failed to write",
+					zap.String("request_id", requestID),
+					zap.String("path", c.Request.URL.Path),
+					zap.Error(err),
+				)
+			}
 		}()
 	}
 }

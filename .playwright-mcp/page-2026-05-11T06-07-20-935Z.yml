@@ -1,0 +1,115 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e7]: SOM-Platform
+      - menu [ref=e8]:
+        - menuitem "dashboard 仪表盘" [ref=e9] [cursor=pointer]:
+          - img "dashboard" [ref=e10]:
+            - img [ref=e11]
+          - generic [ref=e13]: 仪表盘
+        - menuitem "line-chart 监控中心" [ref=e14] [cursor=pointer]:
+          - img "line-chart" [ref=e15]:
+            - img [ref=e16]
+          - generic [ref=e18]: 监控中心
+        - menuitem "appstore 资产管理" [ref=e19] [cursor=pointer]:
+          - img "appstore" [ref=e20]:
+            - img [ref=e21]
+          - generic [ref=e23]: 资产管理
+        - menuitem "cloud Kubernetes" [ref=e24] [cursor=pointer]:
+          - img "cloud" [ref=e25]:
+            - img [ref=e26]
+          - generic [ref=e28]: Kubernetes
+        - menuitem "tool 运维" [ref=e29] [cursor=pointer]:
+          - img "tool" [ref=e30]:
+            - img [ref=e31]
+          - generic [ref=e33]: 运维
+    - img "left" [ref=e35] [cursor=pointer]:
+      - img [ref=e36]
+  - generic [ref=e38]:
+    - banner [ref=e39]:
+      - img "menu-fold" [ref=e41] [cursor=pointer]:
+        - img [ref=e42]
+      - generic [ref=e44] [cursor=pointer]:
+        - img "user" [ref=e47]:
+          - img [ref=e48]
+        - generic [ref=e50]: admin
+    - main [ref=e51]:
+      - generic [ref=e52]:
+        - generic [ref=e53]:
+          - generic [ref=e54] [cursor=pointer]:
+            - generic "1" [ref=e55]:
+              - text: "1"
+              - combobox [ref=e56]
+            - img "down" [ref=e58]:
+              - img [ref=e59]
+          - generic [ref=e61] [cursor=pointer]:
+            - generic [ref=e62]:
+              - generic: 选择命名空间
+              - combobox [ref=e63]
+            - img "down" [ref=e65]:
+              - img [ref=e66]
+        - generic [ref=e68]:
+          - generic [ref=e69]:
+            - button "arrow-left 返回" [ref=e70] [cursor=pointer]:
+              - img "arrow-left" [ref=e72]:
+                - img [ref=e73]
+              - generic [ref=e75]: 返回
+            - heading "Service 详情" [level=1] [ref=e76]
+            - button "删 除" [ref=e78] [cursor=pointer]:
+              - generic [ref=e79]: 删 除
+          - generic [ref=e80]:
+            - tablist [ref=e81]:
+              - generic [ref=e83]:
+                - tab "概览" [selected] [ref=e85] [cursor=pointer]
+                - tab "事件" [ref=e87] [cursor=pointer]
+                - tab "YAML" [ref=e89] [cursor=pointer]
+            - tabpanel "概览" [ref=e92]:
+              - generic [ref=e93]:
+                - generic [ref=e94]:
+                  - generic [ref=e97]: Service 基本信息
+                  - generic [ref=e100]:
+                    - heading [level=3] [ref=e101]
+                    - list [ref=e102]:
+                      - listitem [ref=e103]
+                      - listitem [ref=e104]
+                      - listitem [ref=e105]
+                - generic [ref=e106]:
+                  - generic [ref=e109]: 标签
+                  - generic [ref=e112]:
+                    - heading [level=3] [ref=e113]
+                    - list [ref=e114]:
+                      - listitem [ref=e115]
+                      - listitem [ref=e116]
+                      - listitem [ref=e117]
+                - generic [ref=e118]:
+                  - generic [ref=e121]: 选择器
+                  - generic [ref=e124]:
+                    - heading [level=3] [ref=e125]
+                    - list [ref=e126]:
+                      - listitem [ref=e127]
+                      - listitem [ref=e128]
+                      - listitem [ref=e129]
+                - generic [ref=e130]:
+                  - generic [ref=e133]: 端口映射
+                  - generic [ref=e136]:
+                    - heading [level=3] [ref=e137]
+                    - list [ref=e138]:
+                      - listitem [ref=e139]
+                      - listitem [ref=e140]
+                      - listitem [ref=e141]
+                - generic [ref=e142]:
+                  - generic [ref=e145]: 注解
+                  - generic [ref=e148]:
+                    - heading [level=3] [ref=e149]
+                    - list [ref=e150]:
+                      - listitem [ref=e151]
+                      - listitem [ref=e152]
+                      - listitem [ref=e153]
+                - generic [ref=e154]:
+                  - generic [ref=e157]: 关联 Pod 列表
+                  - generic [ref=e160]:
+                    - heading [level=3] [ref=e161]
+                    - list [ref=e162]:
+                      - listitem [ref=e163]
+                      - listitem [ref=e164]
+                      - listitem [ref=e165]

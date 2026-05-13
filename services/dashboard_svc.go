@@ -32,6 +32,15 @@ func NewDashboardService(db *gorm.DB, redisClient *redis.Client) *DashboardServi
 	}
 }
 
+// OnlineUser represents an online user with details
+type OnlineUser struct {
+	ID        uint   `json:"id"`
+	Username  string `json:"username"`
+	Email     string `json:"email"`
+	RoleName  string `json:"roleName"`
+	LastSeen  int64  `json:"lastSeen"`
+}
+
 // GetOnlineUsers returns the count of users active in the last 10 minutes
 // Cache key: dashboard:online_users, TTL: 30 seconds
 func (s *DashboardService) GetOnlineUsers(ctx context.Context) (int64, error) {
@@ -68,6 +77,100 @@ func (s *DashboardService) GetOnlineUsers(ctx context.Context) (int64, error) {
 	return count, nil
 }
 
+// GetOnlineUsersList returns a list of users active in the last 10 minutes with details
+// Cache key: dashboard:online_users_list, TTL: 30 seconds
+func (s *DashboardService) GetOnlineUsersList(ctx context.Context) ([]OnlineUser, error) {
+	cacheKey := "dashboard:online_users_list"
+	ttl := 30 * time.Second
+
+	// Check Redis cache first
+	if s.redis != nil {
+		cached, err := s.redis.Get(ctx, cacheKey).Result()
+		if err == nil && cached != "" {
+			var users []OnlineUser
+			if json.Unmarshal([]byte(cached), &users) == nil {
+				return users, nil
+			}
+		}
+	}
+
+	// Cache miss - query Redis sorted set
+	now := time.Now().Unix()
+	minScore := fmt.Sprintf("%d", now-600) // 10 minutes ago
+	maxScore := fmt.Sprintf("%d", now)
+
+	var userIDs []uint
+	if s.redis != nil {
+		// Get user IDs from sorted set with scores (timestamps)
+		results, err := s.redis.ZRangeByScoreWithScores(ctx, "users:online", &redis.ZRangeBy{
+			Min: minScore,
+			Max: maxScore,
+		}).Result()
+		if err != nil {
+			return nil, fmt.Errorf("failed to get online users: %w", err)
+		}
+
+		for _, z := range results {
+			if userID, ok := z.Member.(uint); ok {
+				userIDs = append(userIDs, userID)
+			} else if userIDStr, ok := z.Member.(string); ok {
+				var uid uint
+				fmt.Sscanf(userIDStr, "%d", &uid)
+				userIDs = append(userIDs, uid)
+			}
+		}
+	}
+
+	if len(userIDs) == 0 {
+		return []OnlineUser{}, nil
+	}
+
+	// Query user details from database
+	var users []OnlineUser
+	err := s.db.Table("users").
+		Select("users.id, users.username, users.email, COALESCE(roles.name, '') as role_name").
+		Joins("LEFT JOIN roles ON users.role_id = roles.id").
+		Where("users.id IN ?", userIDs).
+		Find(&users).Error
+	if err != nil {
+		return nil, fmt.Errorf("failed to get user details: %w", err)
+	}
+
+	// Build a map for score lookup
+	scoreMap := make(map[uint]int64)
+	if s.redis != nil {
+		results, _ := s.redis.ZRangeByScoreWithScores(ctx, "users:online", &redis.ZRangeBy{
+			Min: minScore,
+			Max: maxScore,
+		}).Result()
+		for _, z := range results {
+			var uid uint
+			if userID, ok := z.Member.(uint); ok {
+				uid = userID
+			} else if userIDStr, ok := z.Member.(string); ok {
+				fmt.Sscanf(userIDStr, "%d", &uid)
+			}
+			scoreMap[uid] = int64(z.Score)
+		}
+	}
+
+	// Set last seen timestamps
+	for i := range users {
+		if ts, ok := scoreMap[users[i].ID]; ok {
+			users[i].LastSeen = ts
+		}
+	}
+
+	// Cache the result
+	if s.redis != nil {
+		if data, err := json.Marshal(users); err == nil {
+			s.redis.Set(ctx, cacheKey, string(data), ttl)
+		}
+	}
+
+	return users, nil
+}
+
 // GetActiveRoles returns the count of distinct roles with today's non-GET audit log entries
 // Cache key: dashboard:active_roles, TTL: 5 minutes
 func (s *DashboardService) GetActiveRoles(ctx context.Context) (int64, error) {
@@ -101,6 +204,111 @@ func (s *DashboardService) GetActiveRoles(ctx context.Context) (int64, error) {
 	}
 
 	return count, nil
+}
+
+// ActiveRole represents a role with activity in the audit logs
+type ActiveRole struct {
+	RoleID    uint   `json:"roleId"`
+	RoleName  string `json:"roleName"`
+	ActionCount int64 `json:"actionCount"`
+}
+
+// GetActiveRolesList returns list of roles with today's non-GET audit log entries
+func (s *DashboardService) GetActiveRolesList(ctx context.Context) ([]ActiveRole, error) {
+	cacheKey := "dashboard:active_roles_list"
+	ttl := 5 * time.Minute
+
+	// Check Redis cache first
+	if s.redis != nil {
+		cached, err := s.redis.Get(ctx, cacheKey).Result()
+		if err == nil && cached != "" {
+			var roles []ActiveRole
+			if json.Unmarshal([]byte(cached), &roles) == nil {
+				return roles, nil
+			}
+		}
+	}
+
+	// Cache miss - run raw SQL query
+	var roles []ActiveRole
+	err := s.db.Raw(`
+		SELECT users.role_id, COALESCE(roles.name, 'Unknown') as role_name, COUNT(*) as action_count
+		FROM audit_logs
+		JOIN users ON audit_logs.user_id = users.id
+		LEFT JOIN roles ON users.role_id = roles.id
+		WHERE DATE(audit_logs.created_at) = CURDATE()
+		AND audit_logs.action != 'GET'
+		GROUP BY users.role_id, roles.name
+		ORDER BY action_count DESC
+	`).Scan(&roles).Error
+	if err != nil {
+		return nil, fmt.Errorf("failed to get active roles list: %w", err)
+	}
+
+	// Cache the result
+	if s.redis != nil {
+		if data, err := json.Marshal(roles); err == nil {
+			s.redis.Set(ctx, cacheKey, string(data), ttl)
+		}
+	}
+
+	return roles, nil
+}
+
+// ExecutionRecord represents a single execution record
+type ExecutionRecord struct {
+	ID          uint      `json:"id"`
+	ScriptName  string    `json:"scriptName"`
+	Status      string    `json:"status"`
+	TriggeredBy string    `json:"triggeredBy"`
+	StartedAt   time.Time `json:"startedAt"`
+	Duration   int64     `json:"duration"`
+}
+
+// GetExecutionsList returns today's execution records
+func (s *DashboardService) GetExecutionsList(ctx context.Context) ([]ExecutionRecord, error) {
+	cacheKey := "dashboard:executions_list"
+	ttl := 60 * time.Second
+
+	// Check Redis cache first
+	if s.redis != nil {
+		cached, err := s.redis.Get(ctx, cacheKey).Result()
+		if err == nil && cached != "" {
+			var records []ExecutionRecord
+			if json.Unmarshal([]byte(cached), &records) == nil {
+				return records, nil
+			}
+		}
+	}
+
+	// Cache miss - query database
+	today := time.Now().Format("2006-01-02")
+
+	var records []ExecutionRecord
+	err := s.db.Raw(`
+		SELECT e.id, COALESCE(s.name, e.script_name) as script_name, e.status,
+			   COALESCE(u.username, 'System') as triggered_by, e.created_at as started_at,
+			   COALESCE(TIMESTAMPDIFF(SECOND, e.created_at, e.finished_at), 0) as duration
+		FROM executions e
+		LEFT JOIN scripts s ON e.script_id = s.id
+		LEFT JOIN users u ON e.user_id = u.id
+		WHERE DATE(e.created_at) = ?
+		AND e.status IN ('success', 'failed', 'partial', 'cancelled')
+		ORDER BY e.created_at DESC
+		LIMIT 100
+	`, today).Scan(&records).Error
+	if err != nil {
+		return nil, fmt.Errorf("failed to get executions list: %w", err)
+	}
+
+	// Cache the result
+	if s.redis != nil {
+		if data, err := json.Marshal(records); err == nil {
+			s.redis.Set(ctx, cacheKey, string(data), ttl)
+		}
+	}
+
+	return records, nil
 }
 
 // GetMonitoringNodes returns the count of Prometheus node-exporter targets

@@ -1,0 +1,245 @@
+- generic [ref=e1]:
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - generic [ref=e7]: SOM-Platform
+        - menu [ref=e96]:
+          - menuitem "dashboard 仪表盘" [ref=e97] [cursor=pointer]:
+            - img "dashboard" [ref=e98]:
+              - img [ref=e99]
+            - generic [ref=e101]: 仪表盘
+          - menuitem "line-chart 监控中心" [ref=e102] [cursor=pointer]:
+            - img "line-chart" [ref=e103]:
+              - img [ref=e104]
+            - generic [ref=e106]: 监控中心
+          - menuitem "appstore 资产管理" [ref=e107] [cursor=pointer]:
+            - img "appstore" [ref=e108]:
+              - img [ref=e109]
+            - generic [ref=e111]: 资产管理
+          - menuitem "cloud Kubernetes" [ref=e112] [cursor=pointer]:
+            - img "cloud" [ref=e113]:
+              - img [ref=e114]
+            - generic [ref=e116]: Kubernetes
+          - menuitem "tool 运维" [ref=e117] [cursor=pointer]:
+            - img "tool" [ref=e118]:
+              - img [ref=e119]
+            - generic [ref=e121]: 运维
+      - img "left" [ref=e9] [cursor=pointer]:
+        - img [ref=e10]
+    - generic [ref=e12]:
+      - banner [ref=e13]:
+        - img "menu-fold" [ref=e15] [cursor=pointer]:
+          - img [ref=e16]
+        - generic [ref=e18] [cursor=pointer]:
+          - img "user" [ref=e21]:
+            - img [ref=e22]
+          - generic [ref=e24]: admin
+      - main [ref=e25]:
+        - generic [ref=e26]:
+          - generic [ref=e27]:
+            - heading "执行历史" [level=1] [ref=e28]
+            - button "plus 提交执行" [ref=e29] [cursor=pointer]:
+              - img "plus" [ref=e31]:
+                - img [ref=e32]
+              - generic [ref=e35]: 提交执行
+          - generic [ref=e36]:
+            - generic [ref=e37]:
+              - generic [ref=e38]: "时间范围:"
+              - generic [ref=e39]:
+                - button "全 部" [ref=e40] [cursor=pointer]:
+                  - generic [ref=e41]: 全 部
+                - button "今 天" [ref=e42] [cursor=pointer]:
+                  - generic [ref=e43]: 今 天
+                - button "最近7天" [ref=e44] [cursor=pointer]:
+                  - generic [ref=e45]: 最近7天
+                - button "最近30天" [ref=e46] [cursor=pointer]:
+                  - generic [ref=e47]: 最近30天
+                - button "自定义" [ref=e48] [cursor=pointer]:
+                  - generic [ref=e49]: 自定义
+            - generic [ref=e50]:
+              - generic [ref=e51]:
+                - generic [ref=e52]: "状态:"
+                - generic [ref=e53]:
+                  - generic [ref=e54]:
+                    - generic:
+                      - generic: 全部状态
+                    - combobox [ref=e56]
+                  - img "down" [ref=e58]:
+                    - img [ref=e59]
+              - generic [ref=e61]:
+                - generic [ref=e62]: "脚本:"
+                - generic [ref=e63]:
+                  - generic [ref=e64]:
+                    - generic:
+                      - generic: 选择脚本
+                    - combobox [ref=e66]
+                  - img "down" [ref=e68]:
+                    - img [ref=e69]
+              - generic [ref=e71]:
+                - generic [ref=e72]: "主机:"
+                - generic [ref=e73]:
+                  - generic [ref=e74]:
+                    - generic:
+                      - generic: 选择主机
+                    - combobox [expanded] [active] [ref=e76]:
+                      - listbox:
+                        - option "Localhost SSH": "1"
+                        - option "甄云-阿里-代理服务器": "2"
+                  - img "search" [ref=e293]:
+                    - img [ref=e294]
+              - button "filter 重置" [ref=e81] [cursor=pointer]:
+                - img "filter" [ref=e83]:
+                  - img [ref=e84]
+                - generic [ref=e86]: 重置
+          - generic [ref=e122]:
+            - table [ref=e126]:
+              - rowgroup [ref=e127]:
+                - row "执行时间 脚本名 目标主机 执行模式 状态 操作" [ref=e128]:
+                  - columnheader "执行时间" [ref=e129]
+                  - columnheader "脚本名" [ref=e130]
+                  - columnheader "目标主机" [ref=e131]
+                  - columnheader "执行模式" [ref=e132]
+                  - columnheader "状态" [ref=e133]
+                  - columnheader "操作" [ref=e134]
+              - rowgroup [ref=e135]:
+                - row "2026/5/12 13:58:56 hello测试脚本 Localhost SSH (+1 台) 串行 部分成功 eye 查看详情" [ref=e136]:
+                  - cell "2026/5/12 13:58:56" [ref=e137]
+                  - cell "hello测试脚本" [ref=e138]
+                  - cell "Localhost SSH (+1 台)" [ref=e139]
+                  - cell "串行" [ref=e140]:
+                    - generic [ref=e141]: 串行
+                  - cell "部分成功" [ref=e142]:
+                    - generic [ref=e143]: 部分成功
+                  - cell "eye 查看详情" [ref=e144]:
+                    - button "eye 查看详情" [ref=e145] [cursor=pointer]:
+                      - img "eye" [ref=e147]:
+                        - img [ref=e148]
+                      - generic [ref=e150]: 查看详情
+                - row "2026/5/11 16:01:33 hello测试脚本 甄云-阿里-代理服务器 串行 成功 eye 查看详情" [ref=e151]:
+                  - cell "2026/5/11 16:01:33" [ref=e152]
+                  - cell "hello测试脚本" [ref=e153]
+                  - cell "甄云-阿里-代理服务器" [ref=e154]
+                  - cell "串行" [ref=e155]:
+                    - generic [ref=e156]: 串行
+                  - cell "成功" [ref=e157]:
+                    - generic [ref=e158]: 成功
+                  - cell "eye 查看详情" [ref=e159]:
+                    - button "eye 查看详情" [ref=e160] [cursor=pointer]:
+                      - img "eye" [ref=e162]:
+                        - img [ref=e163]
+                      - generic [ref=e165]: 查看详情
+                - row "2026/5/9 15:04:19 hello测试脚本 Localhost SSH (+1 台) 并行 部分成功 eye 查看详情" [ref=e166]:
+                  - cell "2026/5/9 15:04:19" [ref=e167]
+                  - cell "hello测试脚本" [ref=e168]
+                  - cell "Localhost SSH (+1 台)" [ref=e169]
+                  - cell "并行" [ref=e170]:
+                    - generic [ref=e171]: 并行
+                  - cell "部分成功" [ref=e172]:
+                    - generic [ref=e173]: 部分成功
+                  - cell "eye 查看详情" [ref=e174]:
+                    - button "eye 查看详情" [ref=e175] [cursor=pointer]:
+                      - img "eye" [ref=e177]:
+                        - img [ref=e178]
+                      - generic [ref=e180]: 查看详情
+                - row "2026/5/8 15:57:36 hello测试脚本 Localhost SSH (+1 台) 串行 部分成功 eye 查看详情" [ref=e181]:
+                  - cell "2026/5/8 15:57:36" [ref=e182]
+                  - cell "hello测试脚本" [ref=e183]
+                  - cell "Localhost SSH (+1 台)" [ref=e184]
+                  - cell "串行" [ref=e185]:
+                    - generic [ref=e186]: 串行
+                  - cell "部分成功" [ref=e187]:
+                    - generic [ref=e188]: 部分成功
+                  - cell "eye 查看详情" [ref=e189]:
+                    - button "eye 查看详情" [ref=e190] [cursor=pointer]:
+                      - img "eye" [ref=e192]:
+                        - img [ref=e193]
+                      - generic [ref=e195]: 查看详情
+                - row "2026/5/8 15:52:17 hello测试脚本 甄云-阿里-代理服务器 串行 成功 eye 查看详情" [ref=e196]:
+                  - cell "2026/5/8 15:52:17" [ref=e197]
+                  - cell "hello测试脚本" [ref=e198]
+                  - cell "甄云-阿里-代理服务器" [ref=e199]
+                  - cell "串行" [ref=e200]:
+                    - generic [ref=e201]: 串行
+                  - cell "成功" [ref=e202]:
+                    - generic [ref=e203]: 成功
+                  - cell "eye 查看详情" [ref=e204]:
+                    - button "eye 查看详情" [ref=e205] [cursor=pointer]:
+                      - img "eye" [ref=e207]:
+                        - img [ref=e208]
+                      - generic [ref=e210]: 查看详情
+                - row "2026/5/8 15:49:57 hello测试脚本 甄云-阿里-代理服务器 串行 成功 eye 查看详情" [ref=e211]:
+                  - cell "2026/5/8 15:49:57" [ref=e212]
+                  - cell "hello测试脚本" [ref=e213]
+                  - cell "甄云-阿里-代理服务器" [ref=e214]
+                  - cell "串行" [ref=e215]:
+                    - generic [ref=e216]: 串行
+                  - cell "成功" [ref=e217]:
+                    - generic [ref=e218]: 成功
+                  - cell "eye 查看详情" [ref=e219]:
+                    - button "eye 查看详情" [ref=e220] [cursor=pointer]:
+                      - img "eye" [ref=e222]:
+                        - img [ref=e223]
+                      - generic [ref=e225]: 查看详情
+                - 'row "2026/5/8 09:58:55 脚本 #1 Localhost SSH 串行 失败 eye 查看详情" [ref=e226]':
+                  - cell "2026/5/8 09:58:55" [ref=e227]
+                  - 'cell "脚本 #1" [ref=e228]'
+                  - cell "Localhost SSH" [ref=e229]
+                  - cell "串行" [ref=e230]:
+                    - generic [ref=e231]: 串行
+                  - cell "失败" [ref=e232]:
+                    - generic [ref=e233]: 失败
+                  - cell "eye 查看详情" [ref=e234]:
+                    - button "eye 查看详情" [ref=e235] [cursor=pointer]:
+                      - img "eye" [ref=e237]:
+                        - img [ref=e238]
+                      - generic [ref=e240]: 查看详情
+                - row "2026/5/8 09:57:40 hello测试脚本 甄云-阿里-代理服务器 串行 成功 eye 查看详情" [ref=e241]:
+                  - cell "2026/5/8 09:57:40" [ref=e242]
+                  - cell "hello测试脚本" [ref=e243]
+                  - cell "甄云-阿里-代理服务器" [ref=e244]
+                  - cell "串行" [ref=e245]:
+                    - generic [ref=e246]: 串行
+                  - cell "成功" [ref=e247]:
+                    - generic [ref=e248]: 成功
+                  - cell "eye 查看详情" [ref=e249]:
+                    - button "eye 查看详情" [ref=e250] [cursor=pointer]:
+                      - img "eye" [ref=e252]:
+                        - img [ref=e253]
+                      - generic [ref=e255]: 查看详情
+                - 'row "2026/5/8 09:56:39 脚本 #1 Localhost SSH 串行 失败 eye 查看详情" [ref=e256]':
+                  - cell "2026/5/8 09:56:39" [ref=e257]
+                  - 'cell "脚本 #1" [ref=e258]'
+                  - cell "Localhost SSH" [ref=e259]
+                  - cell "串行" [ref=e260]:
+                    - generic [ref=e261]: 串行
+                  - cell "失败" [ref=e262]:
+                    - generic [ref=e263]: 失败
+                  - cell "eye 查看详情" [ref=e264]:
+                    - button "eye 查看详情" [ref=e265] [cursor=pointer]:
+                      - img "eye" [ref=e267]:
+                        - img [ref=e268]
+                      - generic [ref=e270]: 查看详情
+            - list [ref=e271]:
+              - listitem [ref=e272]: 共 9 条
+              - listitem "Previous Page" [ref=e273]:
+                - button "left" [disabled] [ref=e274]:
+                  - img "left" [ref=e275]:
+                    - img [ref=e276]
+              - listitem "1" [ref=e278] [cursor=pointer]:
+                - generic [ref=e279]: "1"
+              - listitem "Next Page" [ref=e280]:
+                - button "right" [disabled] [ref=e281]:
+                  - img "right" [ref=e282]:
+                    - img [ref=e283]
+              - listitem [ref=e285]:
+                - generic [ref=e286]:
+                  - generic "20 / page" [ref=e287]:
+                    - text: 20 / page
+                    - combobox "Page Size" [ref=e288]
+                  - img "down" [ref=e290]:
+                    - img [ref=e291]
+  - generic [ref=e301]:
+    - generic "Localhost SSH" [ref=e302] [cursor=pointer]:
+      - generic [ref=e303]: Localhost SSH
+    - generic "甄云-阿里-代理服务器" [ref=e304] [cursor=pointer]:
+      - generic [ref=e305]: 甄云-阿里-代理服务器

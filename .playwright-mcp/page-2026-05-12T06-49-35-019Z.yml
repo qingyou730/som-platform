@@ -1,0 +1,118 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - generic [ref=e7]: SOM-Platform
+        - menu [ref=e112]:
+          - menuitem "dashboard 仪表盘" [ref=e113] [cursor=pointer]:
+            - img "dashboard" [ref=e114]:
+              - img [ref=e115]
+            - generic [ref=e117]: 仪表盘
+          - menuitem "line-chart 监控中心" [ref=e118] [cursor=pointer]:
+            - img "line-chart" [ref=e119]:
+              - img [ref=e120]
+            - generic [ref=e122]: 监控中心
+          - menuitem "appstore 资产管理" [ref=e123] [cursor=pointer]:
+            - img "appstore" [ref=e124]:
+              - img [ref=e125]
+            - generic [ref=e127]: 资产管理
+          - menuitem "cloud Kubernetes" [ref=e128] [cursor=pointer]:
+            - img "cloud" [ref=e129]:
+              - img [ref=e130]
+            - generic [ref=e132]: Kubernetes
+          - menuitem "tool 运维" [ref=e133] [cursor=pointer]:
+            - img "tool" [ref=e134]:
+              - img [ref=e135]
+            - generic [ref=e137]: 运维
+      - img "left" [ref=e9] [cursor=pointer]:
+        - img [ref=e10]
+    - generic [ref=e12]:
+      - banner [ref=e13]:
+        - img "menu-fold" [ref=e15] [cursor=pointer]:
+          - img [ref=e16]
+        - generic [ref=e18] [cursor=pointer]:
+          - img "user" [ref=e21]:
+            - img [ref=e22]
+          - generic [ref=e24]: admin
+      - main [ref=e25]:
+        - generic [ref=e147]:
+          - generic [ref=e148]:
+            - heading "告警规则" [level=1] [ref=e149]
+            - button "plus 创建告警规则" [ref=e150] [cursor=pointer]:
+              - img "plus" [ref=e152]:
+                - img [ref=e153]
+              - generic [ref=e156]: 创建告警规则
+          - generic [ref=e158]:
+            - generic [ref=e159]: "集群:"
+            - generic [ref=e161] [cursor=pointer]:
+              - generic "test1 (online)" [ref=e162]:
+                - text: test1 (online)
+                - combobox [ref=e163]
+              - img "down" [ref=e165]:
+                - img [ref=e166]
+              - img "close-circle" [ref=e169]:
+                - img [ref=e170]
+          - generic [ref=e175]:
+            - table [ref=e179]:
+              - rowgroup [ref=e186]:
+                - row "名称 严重程度 状态 告警条件 操作" [ref=e187]:
+                  - columnheader "名称" [ref=e188]
+                  - columnheader "严重程度" [ref=e189]
+                  - columnheader "状态" [ref=e190]
+                  - columnheader "告警条件" [ref=e191]
+                  - columnheader "操作" [ref=e192]
+              - rowgroup [ref=e193]:
+                - row "test4 warning 启用 up == 0 编 辑 删 除" [ref=e194] [cursor=pointer]:
+                  - cell "test4" [ref=e195]
+                  - cell "warning" [ref=e196]:
+                    - generic [ref=e197]: warning
+                  - cell "启用" [ref=e198]:
+                    - generic [ref=e199]: 启用
+                  - cell "up == 0" [ref=e200]
+                  - cell "编 辑 删 除" [ref=e201]:
+                    - generic [ref=e202]:
+                      - button "编 辑" [ref=e204]:
+                        - generic [ref=e205]: 编 辑
+                      - button "删 除" [ref=e207]:
+                        - generic [ref=e208]: 删 除
+                - row "test2 warning 启用 up == 0 编 辑 删 除" [ref=e209] [cursor=pointer]:
+                  - cell "test2" [ref=e210]
+                  - cell "warning" [ref=e211]:
+                    - generic [ref=e212]: warning
+                  - cell "启用" [ref=e213]:
+                    - generic [ref=e214]: 启用
+                  - cell "up == 0" [ref=e215]
+                  - cell "编 辑 删 除" [ref=e216]:
+                    - generic [ref=e217]:
+                      - button "编 辑" [ref=e219]:
+                        - generic [ref=e220]: 编 辑
+                      - button "删 除" [ref=e222]:
+                        - generic [ref=e223]: 删 除
+                - row "test warning 启用 up == 0 编 辑 删 除" [ref=e224] [cursor=pointer]:
+                  - cell "test" [ref=e225]
+                  - cell "warning" [ref=e226]:
+                    - generic [ref=e227]: warning
+                  - cell "启用" [ref=e228]:
+                    - generic [ref=e229]: 启用
+                  - cell "up == 0" [ref=e230]
+                  - cell "编 辑 删 除" [ref=e231]:
+                    - generic [ref=e232]:
+                      - button "编 辑" [ref=e234]:
+                        - generic [ref=e235]: 编 辑
+                      - button "删 除" [ref=e237]:
+                        - generic [ref=e238]: 删 除
+            - list [ref=e239]:
+              - listitem "Previous Page" [ref=e240]:
+                - button "left" [disabled] [ref=e241]:
+                  - img "left" [ref=e242]:
+                    - img [ref=e243]
+              - listitem "1" [ref=e245] [cursor=pointer]:
+                - generic [ref=e246]: "1"
+              - listitem "Next Page" [ref=e247]:
+                - button "right" [disabled] [ref=e248]:
+                  - img "right" [ref=e249]:
+                    - img [ref=e250]
+  - generic [ref=e253]:
+    - img "check-circle" [ref=e254]:
+      - img [ref=e255]
+    - generic [ref=e257]: 告警规则已创建

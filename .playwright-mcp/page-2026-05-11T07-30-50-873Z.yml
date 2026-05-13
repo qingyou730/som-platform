@@ -1,0 +1,38 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e7]: SOM-Platform
+      - menu
+    - img "left" [ref=e9] [cursor=pointer]:
+      - img [ref=e10]
+  - generic [ref=e12]:
+    - banner [ref=e13]:
+      - img "menu-fold" [ref=e15] [cursor=pointer]:
+        - img [ref=e16]
+      - generic [ref=e18] [cursor=pointer]:
+        - img "user" [ref=e21]:
+          - img [ref=e22]
+        - generic [ref=e24]: admin
+    - main [ref=e25]:
+      - generic [ref=e26]:
+        - heading "欢迎使用 SOM-Platform" [level=4] [ref=e27]
+        - generic [ref=e28]:
+          - generic [ref=e32]:
+            - heading [level=3] [ref=e33]
+            - list [ref=e34]:
+              - listitem [ref=e35]
+          - generic [ref=e39]:
+            - heading [level=3] [ref=e40]
+            - list [ref=e41]:
+              - listitem [ref=e42]
+          - generic [ref=e46]:
+            - heading [level=3] [ref=e47]
+            - list [ref=e48]:
+              - listitem [ref=e49]
+          - generic [ref=e53]:
+            - heading [level=3] [ref=e54]
+            - list [ref=e55]:
+              - listitem [ref=e56]
+        - generic [ref=e57]:
+          - generic [ref=e60]: 系统状态
+          - paragraph [ref=e62]: Phase 1 基础框架搭建中，更多功能即将上线...

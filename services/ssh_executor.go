@@ -1,7 +1,6 @@
 package services
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"time"
@@ -75,34 +74,38 @@ func (e *SSHExecutor) ExecuteScript(ctx context.Context, host *models.Host, cred
 	}
 	defer session.Close()
 
-	// Set up output buffer
-	var output bytes.Buffer
-	session.Stdout = &output
-	session.Stderr = &output
-
 	// Execute script using interpreter with heredoc (anti-shell-injection per security requirements)
 	// Use interpreter directly, NOT bash -c (D-02 from Phase 3 context)
 	cmd := fmt.Sprintf("%s << 'SCRIPT_EOF'\n%s\nSCRIPT_EOF", script.Interpreter, script.Content)
 
 	// Execute with context support
-	done := make(chan error, 1)
+	// Use Output() instead of Run() to properly capture stdout from heredoc commands
+	done := make(chan struct {
+		output []byte
+		exitErr error
+	}, 1)
 	go func() {
-		done <- session.Run(cmd)
+		// Output() runs the command and returns the combined stdout+stderr
+		out, err := session.Output(cmd)
+		done <- struct {
+			output []byte
+			exitErr error
+		}{output: out, exitErr: err}
 	}()
 
 	select {
 	case <-ctx.Done():
 		session.Close()
-		return output.String(), -1, ctx.Err()
-	case err := <-done:
-		if err != nil {
+		return "", -1, ctx.Err()
+	case r := <-done:
+		if r.exitErr != nil {
 			// Check if it's an exit error
-			if exitErr, ok := err.(*ssh.ExitError); ok {
-				return output.String(), exitErr.ExitStatus(), nil
+			if exitErr, ok := r.exitErr.(*ssh.ExitError); ok {
+				return string(r.output), exitErr.ExitStatus(), nil
 			}
-			return output.String(), -1, fmt.Errorf("execution failed: %w", err)
+			return string(r.output), -1, fmt.Errorf("execution failed: %w", r.exitErr)
 		}
-		return output.String(), 0, nil
+		return string(r.output), 0, nil
 	}
 }
 

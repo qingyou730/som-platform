@@ -1,0 +1,46 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e7]: SOM-Platform
+      - menu
+    - img "left" [ref=e9] [cursor=pointer]:
+      - img [ref=e10]
+  - generic [ref=e12]:
+    - banner [ref=e13]:
+      - img "menu-fold" [ref=e15] [cursor=pointer]:
+        - img [ref=e16]
+      - generic [ref=e18] [cursor=pointer]:
+        - img "user" [ref=e21]:
+          - img [ref=e22]
+        - generic [ref=e24]: admin
+    - main [ref=e25]:
+      - generic [ref=e26]:
+        - heading "欢迎使用 SOM-Platform" [level=4] [ref=e27]
+        - generic [ref=e28]:
+          - generic [ref=e32]:
+            - generic [ref=e34]: 在线用户
+            - generic [ref=e35]:
+              - img "user" [ref=e37]:
+                - img [ref=e38]
+              - generic [ref=e40]: "0"
+          - generic [ref=e44]:
+            - generic [ref=e46]: 活跃角色
+            - generic [ref=e47]:
+              - img "safety" [ref=e49]:
+                - img [ref=e50]
+              - generic [ref=e53]: "0"
+          - generic [ref=e57]:
+            - generic [ref=e59]: 审计日志
+            - generic [ref=e60]:
+              - img "file-text" [ref=e62]:
+                - img [ref=e63]
+              - generic [ref=e65]: "0"
+          - generic [ref=e69]:
+            - generic [ref=e71]: 监控节点
+            - generic [ref=e72]:
+              - img "cloud-server" [ref=e74]:
+                - img [ref=e75]
+              - generic [ref=e79]: "0"
+        - generic [ref=e80]:
+          - generic [ref=e83]: 系统状态
+          - paragraph [ref=e85]: Phase 1 基础框架搭建中，更多功能即将上线...

@@ -1,0 +1,80 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e51]:
+    - complementary [ref=e52]:
+      - generic [ref=e53]:
+        - generic [ref=e55]: SOM-Platform
+        - menu [ref=e56]:
+          - menuitem "dashboard 仪表盘" [ref=e57] [cursor=pointer]:
+            - img "dashboard" [ref=e58]:
+              - img [ref=e59]
+            - generic [ref=e61]: 仪表盘
+          - menuitem "line-chart 监控中心" [ref=e62] [cursor=pointer]:
+            - img "line-chart" [ref=e63]:
+              - img [ref=e64]
+            - generic [ref=e66]: 监控中心
+          - menuitem "appstore 资产管理" [ref=e67] [cursor=pointer]:
+            - img "appstore" [ref=e68]:
+              - img [ref=e69]
+            - generic [ref=e71]: 资产管理
+          - menuitem "cloud Kubernetes" [ref=e72] [cursor=pointer]:
+            - img "cloud" [ref=e73]:
+              - img [ref=e74]
+            - generic [ref=e76]: Kubernetes
+          - menuitem "tool 运维" [ref=e77] [cursor=pointer]:
+            - img "tool" [ref=e78]:
+              - img [ref=e79]
+            - generic [ref=e81]: 运维
+      - img "left" [ref=e83] [cursor=pointer]:
+        - img [ref=e84]
+    - generic [ref=e86]:
+      - banner [ref=e87]:
+        - img "menu-fold" [ref=e89] [cursor=pointer]:
+          - img [ref=e90]
+        - generic [ref=e92] [cursor=pointer]:
+          - img "user" [ref=e95]:
+            - img [ref=e96]
+          - generic [ref=e98]: admin
+      - main [ref=e99]:
+        - generic [ref=e100]:
+          - heading "欢迎使用 SOM-Platform" [level=4] [ref=e101]
+          - alert [ref=e103] [cursor=pointer]:
+            - img "notification" [ref=e105]:
+              - img [ref=e106]
+            - generic [ref=e108]:
+              - generic [ref=e110]:
+                - generic [ref=e111]: 紧急
+                - text: hello~~~~（点击查看）
+              - generic [ref=e112]: "1111"
+          - generic [ref=e113]:
+            - generic [ref=e116] [cursor=pointer]:
+              - generic [ref=e118]: 在线用户
+              - generic [ref=e119]:
+                - img "user" [ref=e121]:
+                  - img [ref=e122]
+                - generic [ref=e124]: "1"
+            - generic [ref=e127] [cursor=pointer]:
+              - generic [ref=e129]: 活跃角色
+              - generic [ref=e130]:
+                - img "safety" [ref=e132]:
+                  - img [ref=e133]
+                - generic [ref=e136]: "1"
+            - generic [ref=e139] [cursor=pointer]:
+              - generic [ref=e141]: 今日执行
+              - generic [ref=e142]:
+                - img "play-circle" [ref=e144]:
+                  - img [ref=e145]
+                - generic [ref=e148]: "1"
+                - generic [ref=e149]: "/ 成功率: 0.0%"
+            - generic [ref=e152]:
+              - generic [ref=e154]: 监控节点
+              - generic [ref=e155]:
+                - img "cloud-server" [ref=e157]:
+                  - img [ref=e158]
+                - generic [ref=e162]: "0"
+          - generic [ref=e163]:
+            - generic [ref=e166]: 系统状态
+            - paragraph [ref=e168]: Phase 1 基础框架搭建中，更多功能即将上线...
+  - generic [ref=e170]:
+    - img "check-circle" [ref=e171]:
+      - img [ref=e172]
+    - generic [ref=e174]: 登录成功

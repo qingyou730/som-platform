@@ -1,0 +1,90 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e7]: SOM-Platform
+      - menu [ref=e8]:
+        - menuitem "dashboard 仪表盘" [ref=e9] [cursor=pointer]:
+          - img "dashboard" [ref=e10]:
+            - img [ref=e11]
+          - generic [ref=e13]: 仪表盘
+        - menuitem "line-chart 监控中心" [ref=e14] [cursor=pointer]:
+          - img "line-chart" [ref=e15]:
+            - img [ref=e16]
+          - generic [ref=e18]: 监控中心
+        - menuitem "appstore 资产管理" [ref=e19] [cursor=pointer]:
+          - img "appstore" [ref=e20]:
+            - img [ref=e21]
+          - generic [ref=e23]: 资产管理
+        - menuitem "cloud Kubernetes" [ref=e24] [cursor=pointer]:
+          - img "cloud" [ref=e25]:
+            - img [ref=e26]
+          - generic [ref=e28]: Kubernetes
+        - menuitem "tool 运维" [ref=e29] [cursor=pointer]:
+          - img "tool" [ref=e30]:
+            - img [ref=e31]
+          - generic [ref=e33]: 运维
+    - img "left" [ref=e35] [cursor=pointer]:
+      - img [ref=e36]
+  - generic [ref=e38]:
+    - banner [ref=e39]:
+      - img "menu-fold" [ref=e41] [cursor=pointer]:
+        - img [ref=e42]
+      - generic [ref=e44] [cursor=pointer]:
+        - img "user" [ref=e47]:
+          - img [ref=e48]
+        - generic [ref=e50]: admin
+    - main [ref=e51]:
+      - generic [ref=e53]:
+        - generic [ref=e54]:
+          - button "arrow-left 返回" [ref=e55] [cursor=pointer]:
+            - img "arrow-left" [ref=e57]:
+              - img [ref=e58]
+            - generic [ref=e60]: 返回
+          - heading "编辑告警规则" [level=1] [ref=e61]
+        - generic [ref=e62]:
+          - generic [ref=e64]:
+            - generic "名称" [ref=e66]: "* 名称"
+            - textbox "* 名称" [ref=e70]:
+              - /placeholder: 请输入告警规则名称
+              - text: test-rule
+          - generic [ref=e72]:
+            - generic "严重程度" [ref=e74]: "* 严重程度"
+            - generic [ref=e78] [cursor=pointer]:
+              - generic "警告 (warning)" [ref=e79]:
+                - text: 警告 (warning)
+                - combobox "* 严重程度" [ref=e80]
+              - img "down" [ref=e82]:
+                - img [ref=e83]
+          - generic [ref=e86]:
+            - generic "标签" [ref=e88]
+            - textbox "标签" [ref=e92]:
+              - /placeholder: "格式: key=value, 回车确认"
+          - generic [ref=e94]:
+            - generic "PromQL 表达式" [ref=e96]: "* PromQL 表达式"
+            - textbox "* PromQL 表达式" [ref=e100]:
+              - /placeholder: "例如: sum(rate(http_requests_total[5m])) > 100"
+              - text: up == 1
+          - alert [ref=e139]:
+            - img "check-circle" [ref=e141]:
+              - img [ref=e142]
+            - generic [ref=e145]: PromQL 表达式验证通过
+          - generic [ref=e102]:
+            - generic "持续时间 (for)" [ref=e104]: "* 持续时间 (for)"
+            - generic [ref=e108] [cursor=pointer]:
+              - generic "立即 (0)" [ref=e109]:
+                - text: 立即 (0)
+                - combobox "* 持续时间 (for)" [ref=e110]
+              - img "down" [ref=e112]:
+                - img [ref=e113]
+          - generic [ref=e116]:
+            - generic "描述" [ref=e118]
+            - textbox "描述" [ref=e122]:
+              - /placeholder: 请输入告警描述
+          - separator [ref=e123]
+          - generic [ref=e129]:
+            - button "验证 PromQL" [ref=e131] [cursor=pointer]:
+              - generic [ref=e132]: 验证 PromQL
+            - button "保 存" [ref=e134] [cursor=pointer]:
+              - generic [ref=e146]: 保 存
+            - button "取 消" [ref=e136] [cursor=pointer]:
+              - generic [ref=e137]: 取 消

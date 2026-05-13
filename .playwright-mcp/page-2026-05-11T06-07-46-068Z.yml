@@ -1,0 +1,58 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e7]: SOM-Platform
+      - menu
+    - img "left" [ref=e9] [cursor=pointer]:
+      - img [ref=e10]
+  - generic [ref=e12]:
+    - banner [ref=e13]:
+      - img "menu-fold" [ref=e15] [cursor=pointer]:
+        - img [ref=e16]
+      - generic [ref=e18] [cursor=pointer]:
+        - img "user" [ref=e21]:
+          - img [ref=e22]
+        - generic [ref=e24]: admin
+    - main [ref=e25]:
+      - generic [ref=e26]:
+        - generic [ref=e27]:
+          - generic [ref=e28] [cursor=pointer]:
+            - generic "1" [ref=e29]:
+              - text: "1"
+              - combobox [ref=e30]
+            - img "down" [ref=e32]:
+              - img [ref=e33]
+          - generic [ref=e35] [cursor=pointer]:
+            - generic [ref=e36]:
+              - generic: 选择命名空间
+              - combobox [ref=e37]
+            - img "down" [ref=e39]:
+              - img [ref=e40]
+        - generic [ref=e42]:
+          - heading "Deployments" [level=1] [ref=e43]
+          - generic [ref=e45]:
+            - searchbox "标签筛选 (e.g., app=nginx)" [ref=e47]
+            - button "search" [ref=e49] [cursor=pointer]:
+              - img "search" [ref=e51]:
+                - img [ref=e52]
+          - generic [ref=e55]:
+            - generic:
+              - generic:
+                - generic:
+                  - generic:
+                    - table:
+                      - rowgroup:
+                        - row "名称 Namespace 副本数 可用副本 状态 年龄":
+                          - columnheader "名称"
+                          - columnheader "Namespace"
+                          - columnheader "副本数"
+                          - columnheader "可用副本"
+                          - columnheader "状态"
+                          - columnheader "年龄"
+                      - rowgroup:
+                        - row "No data No data":
+                          - cell "No data No data":
+                            - generic:
+                              - generic:
+                                - img "No data"
+                              - generic: No data

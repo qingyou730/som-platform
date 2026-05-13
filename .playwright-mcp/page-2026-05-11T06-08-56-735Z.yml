@@ -1,0 +1,144 @@
+- generic [ref=e1]:
+  - generic [ref=e3]:
+    - complementary [ref=e4]:
+      - generic [ref=e5]:
+        - generic [ref=e7]: SOM-Platform
+        - menu [ref=e63]:
+          - menuitem "dashboard 仪表盘" [ref=e64] [cursor=pointer]:
+            - img "dashboard" [ref=e65]:
+              - img [ref=e66]
+            - generic [ref=e68]: 仪表盘
+          - menuitem "line-chart 监控中心" [ref=e69] [cursor=pointer]:
+            - img "line-chart" [ref=e70]:
+              - img [ref=e71]
+            - generic [ref=e73]: 监控中心
+          - menuitem "appstore 资产管理" [ref=e74] [cursor=pointer]:
+            - img "appstore" [ref=e75]:
+              - img [ref=e76]
+            - generic [ref=e78]: 资产管理
+          - menuitem "cloud Kubernetes" [ref=e79] [cursor=pointer]:
+            - img "cloud" [ref=e80]:
+              - img [ref=e81]
+            - generic [ref=e83]: Kubernetes
+          - menuitem "tool 运维" [ref=e84] [cursor=pointer]:
+            - img "tool" [ref=e85]:
+              - img [ref=e86]
+            - generic [ref=e88]: 运维
+      - img "left" [ref=e9] [cursor=pointer]:
+        - img [ref=e10]
+    - generic [ref=e12]:
+      - banner [ref=e13]:
+        - img "menu-fold" [ref=e15] [cursor=pointer]:
+          - img [ref=e16]
+        - generic [ref=e18] [cursor=pointer]:
+          - img "user" [ref=e21]:
+            - img [ref=e22]
+          - generic [ref=e24]: admin
+      - main [ref=e25]:
+        - generic [ref=e26]:
+          - generic [ref=e27]:
+            - generic [ref=e28] [cursor=pointer]:
+              - generic [ref=e89]:
+                - text: test1
+                - combobox [ref=e30]
+              - img "down" [ref=e32]:
+                - img [ref=e33]
+            - generic [ref=e35] [cursor=pointer]:
+              - generic [ref=e36]:
+                - generic: 选择命名空间
+                - combobox [ref=e37]
+              - img "down" [ref=e39]:
+                - img [ref=e40]
+          - generic [ref=e330]:
+            - generic [ref=e331]:
+              - button "arrow-left 返回" [ref=e332] [cursor=pointer]:
+                - img "arrow-left" [ref=e334]:
+                  - img [ref=e335]
+                - generic [ref=e337]: 返回
+              - heading "Deployment 详情" [level=1] [ref=e338]
+              - generic [ref=e339]:
+                - button "扩缩容" [ref=e340] [cursor=pointer]:
+                  - generic [ref=e341]: 扩缩容
+                - button "重 启" [ref=e342] [cursor=pointer]:
+                  - generic [ref=e343]: 重 启
+                - button "删 除" [ref=e344] [cursor=pointer]:
+                  - generic [ref=e345]: 删 除
+            - generic [ref=e346]:
+              - tablist [ref=e347]:
+                - generic [ref=e349]:
+                  - tab "概览" [selected] [ref=e351] [cursor=pointer]
+                  - tab "事件" [ref=e353] [cursor=pointer]
+                  - tab "YAML" [ref=e355] [cursor=pointer]
+              - tabpanel "概览" [ref=e358]:
+                - generic [ref=e359]:
+                  - generic [ref=e360]:
+                    - generic [ref=e362]: "0"
+                    - generic [ref=e365]: "0"
+                    - generic [ref=e368]: "0"
+                    - generic [ref=e371]: "0"
+                  - generic [ref=e372]:
+                    - generic [ref=e375]: 副本数策略
+                    - table [ref=e379]:
+                      - rowgroup [ref=e380]:
+                        - 'row "更新策略 : RollingUpdate 最大新增 : 25%" [ref=e381]':
+                          - 'cell "更新策略 : RollingUpdate" [ref=e382]':
+                            - generic [ref=e383]:
+                              - generic [ref=e384]: "更新策略 :"
+                              - generic [ref=e385]: RollingUpdate
+                          - 'cell "最大新增 : 25%" [ref=e386]':
+                            - generic [ref=e387]:
+                              - generic [ref=e388]: "最大新增 :"
+                              - generic [ref=e389]: 25%
+                        - 'row "最大不可用 : 25%" [ref=e390]':
+                          - 'cell "最大不可用 : 25%" [ref=e391]':
+                            - generic [ref=e392]:
+                              - generic [ref=e393]: "最大不可用 :"
+                              - generic [ref=e394]: 25%
+                  - generic [ref=e395]:
+                    - generic [ref=e398]: 标签
+                    - generic [ref=e401]: 暂无标签
+                  - generic [ref=e402]:
+                    - generic [ref=e405]: 注解
+                    - button "collapsed 查看注解" [ref=e409] [cursor=pointer]:
+                      - img "collapsed" [ref=e411]:
+                        - img [ref=e412]
+                      - generic [ref=e414]: 查看注解
+                  - generic [ref=e415]:
+                    - generic [ref=e418]: Pod 模板
+                    - generic [ref=e419]:
+                      - table [ref=e422]:
+                        - rowgroup [ref=e423]:
+                          - 'row "命名空间 : default Pod 标签 :" [ref=e424]':
+                            - 'cell "命名空间 : default" [ref=e425]':
+                              - generic [ref=e426]:
+                                - generic [ref=e427]: "命名空间 :"
+                                - generic [ref=e428]: default
+                            - cell "Pod 标签 :" [ref=e429]:
+                              - generic [ref=e431]: "Pod 标签 :"
+                      - table [ref=e439]:
+                        - rowgroup [ref=e445]:
+                          - row "容器名称 镜像 资源请求 端口" [ref=e446]:
+                            - columnheader "容器名称" [ref=e447]
+                            - columnheader "镜像" [ref=e448]
+                            - columnheader "资源请求" [ref=e449]
+                            - columnheader "端口" [ref=e450]
+                        - rowgroup [ref=e451]:
+                          - row "No data No data" [ref=e452]:
+                            - cell "No data No data" [ref=e453]:
+                              - generic [ref=e454]:
+                                - img "No data" [ref=e456]
+                                - generic [ref=e462]: No data
+  - generic [ref=e493]:
+    - dialog "确认删除 Deployment":
+      - generic [ref=e494]:
+        - button "Close" [active] [ref=e495] [cursor=pointer]:
+          - generic "Close" [ref=e496]:
+            - img "close" [ref=e497]:
+              - img [ref=e498]
+        - generic [ref=e501]: 确认删除 Deployment
+        - generic [ref=e504]:
+          - generic [ref=e505]: 请输入 "choerodon-cluster-agent-saas-prod-dp" 确认删除
+          - textbox "输入资源名称" [ref=e506]
+        - generic [ref=e507]:
+          - button "取消" [ref=e508]
+          - button "确认删除" [disabled] [ref=e509]

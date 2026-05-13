@@ -33,6 +33,20 @@ func (c *DashboardController) GetOnlineUsers(ctx *gin.Context) {
 	response.Success(ctx, result)
 }
 
+// GetOnlineUsersList handles GET /api/dashboard/online-users-list
+func (c *DashboardController) GetOnlineUsersList(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
+
+	result, err := c.svc.GetOnlineUsersList(ctx.Request.Context())
+	if err != nil {
+		response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_DASHBOARD_ONLINE_USERS", "Failed to get online users list", errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	response.Success(ctx, result)
+}
+
 // GetActiveRoles handles GET /api/dashboard/active-roles
 func (c *DashboardController) GetActiveRoles(ctx *gin.Context) {
 	requestID, _ := ctx.Get("request_id")
@@ -41,6 +55,34 @@ func (c *DashboardController) GetActiveRoles(ctx *gin.Context) {
 	result, err := c.svc.GetActiveRoles(ctx.Request.Context())
 	if err != nil {
 		response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_DASHBOARD_ACTIVE_ROLES", "Failed to get active roles", errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	response.Success(ctx, result)
+}
+
+// GetActiveRolesList handles GET /api/dashboard/active-roles-list
+func (c *DashboardController) GetActiveRolesList(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
+
+	result, err := c.svc.GetActiveRolesList(ctx.Request.Context())
+	if err != nil {
+		response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_DASHBOARD_ACTIVE_ROLES", "Failed to get active roles list", errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	response.Success(ctx, result)
+}
+
+// GetExecutionsList handles GET /api/dashboard/executions-list
+func (c *DashboardController) GetExecutionsList(ctx *gin.Context) {
+	requestID, _ := ctx.Get("request_id")
+	requestIDStr, _ := requestID.(string)
+
+	result, err := c.svc.GetExecutionsList(ctx.Request.Context())
+	if err != nil {
+		response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_DASHBOARD_EXEC_STATS", "Failed to get executions list", errors.LayerHandler, requestIDStr))
 		return
 	}
 

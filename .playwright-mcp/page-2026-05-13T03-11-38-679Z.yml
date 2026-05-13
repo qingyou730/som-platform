@@ -1,0 +1,90 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e7]: SOM-Platform
+      - menu
+    - img "left" [ref=e9] [cursor=pointer]:
+      - img [ref=e10]
+  - generic [ref=e12]:
+    - banner [ref=e13]:
+      - img "menu-fold" [ref=e15] [cursor=pointer]:
+        - img [ref=e16]
+      - generic [ref=e18] [cursor=pointer]:
+        - img "user" [ref=e21]:
+          - img [ref=e22]
+        - generic [ref=e24]: admin
+    - main [ref=e25]:
+      - generic [ref=e26]:
+        - generic [ref=e27]:
+          - heading "执行历史" [level=1] [ref=e28]
+          - button "plus 提交执行" [ref=e29] [cursor=pointer]:
+            - img "plus" [ref=e31]:
+              - img [ref=e32]
+            - generic [ref=e35]: 提交执行
+        - generic [ref=e36]:
+          - generic [ref=e37]:
+            - generic [ref=e38]: "时间范围:"
+            - generic [ref=e39]:
+              - button "全 部" [ref=e40] [cursor=pointer]:
+                - generic [ref=e41]: 全 部
+              - button "今 天" [ref=e42] [cursor=pointer]:
+                - generic [ref=e43]: 今 天
+              - button "最近7天" [ref=e44] [cursor=pointer]:
+                - generic [ref=e45]: 最近7天
+              - button "最近30天" [ref=e46] [cursor=pointer]:
+                - generic [ref=e47]: 最近30天
+              - button "自定义" [ref=e48] [cursor=pointer]:
+                - generic [ref=e49]: 自定义
+          - generic [ref=e50]:
+            - generic [ref=e51]:
+              - generic [ref=e52]: "状态:"
+              - generic [ref=e53]:
+                - generic [ref=e54]:
+                  - generic:
+                    - generic: 全部状态
+                  - combobox [ref=e56]
+                - img "down" [ref=e58]:
+                  - img [ref=e59]
+            - generic [ref=e61]:
+              - generic [ref=e62]: "脚本:"
+              - generic [ref=e63]:
+                - generic [ref=e64]:
+                  - generic:
+                    - generic: 选择脚本
+                  - combobox [ref=e66]
+                - img "down" [ref=e68]:
+                  - img [ref=e69]
+            - generic [ref=e71]:
+              - generic [ref=e72]: "主机:"
+              - generic [ref=e73]:
+                - generic [ref=e74]:
+                  - generic:
+                    - generic: 选择主机
+                  - combobox [ref=e76]
+                - img "down" [ref=e78]:
+                  - img [ref=e79]
+            - button "filter 重置" [ref=e81] [cursor=pointer]:
+              - img "filter" [ref=e83]:
+                - img [ref=e84]
+              - generic [ref=e86]: 重置
+        - generic [ref=e88]:
+          - generic:
+            - generic:
+              - generic:
+                - generic:
+                  - table:
+                    - rowgroup:
+                      - row "执行时间 脚本名 目标主机 执行模式 状态 操作":
+                        - columnheader "执行时间"
+                        - columnheader "脚本名"
+                        - columnheader "目标主机"
+                        - columnheader "执行模式"
+                        - columnheader "状态"
+                        - columnheader "操作"
+                    - rowgroup:
+                      - row "No data No data":
+                        - cell "No data No data":
+                          - generic:
+                            - generic:
+                              - img "No data"
+                            - generic: No data

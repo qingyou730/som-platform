@@ -1,0 +1,22 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e7]: SOM-Platform
+      - menu
+    - img "left" [ref=e9] [cursor=pointer]:
+      - img [ref=e10]
+  - generic [ref=e12]:
+    - banner [ref=e13]:
+      - img "menu-fold" [ref=e15] [cursor=pointer]:
+        - img [ref=e16]
+      - generic [ref=e18] [cursor=pointer]:
+        - img "user" [ref=e21]:
+          - img [ref=e22]
+        - generic [ref=e24]: admin
+    - main [ref=e25]:
+      - generic [ref=e28]:
+        - button "arrow-left 返回" [ref=e29] [cursor=pointer]:
+          - img "arrow-left" [ref=e31]:
+            - img [ref=e32]
+          - generic [ref=e34]: 返回
+        - heading "编辑告警规则" [level=1] [ref=e35]

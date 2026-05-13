@@ -1,0 +1,109 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e7]: SOM-Platform
+      - menu
+    - img "left" [ref=e9] [cursor=pointer]:
+      - img [ref=e10]
+  - generic [ref=e12]:
+    - banner [ref=e13]:
+      - img "menu-fold" [ref=e15] [cursor=pointer]:
+        - img [ref=e16]
+      - generic [ref=e18] [cursor=pointer]:
+        - img "user" [ref=e21]:
+          - img [ref=e22]
+        - generic [ref=e24]: admin
+    - main [ref=e25]:
+      - generic [ref=e26]:
+        - generic [ref=e27]:
+          - generic [ref=e28] [cursor=pointer]:
+            - generic "1" [ref=e29]:
+              - text: "1"
+              - combobox [ref=e30]
+            - img "down" [ref=e32]:
+              - img [ref=e33]
+          - generic [ref=e35] [cursor=pointer]:
+            - generic [ref=e36]:
+              - generic: 选择命名空间
+              - combobox [ref=e37]
+            - img "down" [ref=e39]:
+              - img [ref=e40]
+        - generic [ref=e42]:
+          - generic [ref=e43]:
+            - button "arrow-left 返回" [ref=e44] [cursor=pointer]:
+              - img "arrow-left" [ref=e46]:
+                - img [ref=e47]
+              - generic [ref=e49]: 返回
+            - heading "Deployment 详情" [level=1] [ref=e50]
+            - generic [ref=e51]:
+              - button "扩缩容" [ref=e52] [cursor=pointer]:
+                - generic [ref=e53]: 扩缩容
+              - button "重 启" [ref=e54] [cursor=pointer]:
+                - generic [ref=e55]: 重 启
+              - button "删 除" [ref=e56] [cursor=pointer]:
+                - generic [ref=e57]: 删 除
+          - generic [ref=e58]:
+            - tablist [ref=e59]:
+              - generic [ref=e61]:
+                - tab "概览" [selected] [ref=e63] [cursor=pointer]
+                - tab "事件" [ref=e65] [cursor=pointer]
+                - tab "YAML" [ref=e67] [cursor=pointer]
+            - tabpanel "概览" [ref=e70]:
+              - generic [ref=e71]:
+                - generic [ref=e72]:
+                  - generic [ref=e76]:
+                    - heading [level=3] [ref=e77]
+                    - list [ref=e78]:
+                      - listitem [ref=e79]
+                      - listitem [ref=e80]
+                      - listitem [ref=e81]
+                  - generic [ref=e85]:
+                    - heading [level=3] [ref=e86]
+                    - list [ref=e87]:
+                      - listitem [ref=e88]
+                      - listitem [ref=e89]
+                      - listitem [ref=e90]
+                  - generic [ref=e94]:
+                    - heading [level=3] [ref=e95]
+                    - list [ref=e96]:
+                      - listitem [ref=e97]
+                      - listitem [ref=e98]
+                      - listitem [ref=e99]
+                  - generic [ref=e103]:
+                    - heading [level=3] [ref=e104]
+                    - list [ref=e105]:
+                      - listitem [ref=e106]
+                      - listitem [ref=e107]
+                      - listitem [ref=e108]
+                - generic [ref=e109]:
+                  - generic [ref=e112]: 副本数策略
+                  - generic [ref=e115]:
+                    - heading [level=3] [ref=e116]
+                    - list [ref=e117]:
+                      - listitem [ref=e118]
+                      - listitem [ref=e119]
+                      - listitem [ref=e120]
+                - generic [ref=e121]:
+                  - generic [ref=e124]: 标签
+                  - generic [ref=e127]:
+                    - heading [level=3] [ref=e128]
+                    - list [ref=e129]:
+                      - listitem [ref=e130]
+                      - listitem [ref=e131]
+                      - listitem [ref=e132]
+                - generic [ref=e133]:
+                  - generic [ref=e136]: 注解
+                  - generic [ref=e139]:
+                    - heading [level=3] [ref=e140]
+                    - list [ref=e141]:
+                      - listitem [ref=e142]
+                      - listitem [ref=e143]
+                      - listitem [ref=e144]
+                - generic [ref=e145]:
+                  - generic [ref=e148]: Pod 模板
+                  - generic [ref=e151]:
+                    - heading [level=3] [ref=e152]
+                    - list [ref=e153]:
+                      - listitem [ref=e154]
+                      - listitem [ref=e155]
+                      - listitem [ref=e156]

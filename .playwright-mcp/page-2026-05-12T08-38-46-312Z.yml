@@ -1,0 +1,34 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e7]: SOM-Platform
+      - menu
+    - img "left" [ref=e9] [cursor=pointer]:
+      - img [ref=e10]
+  - generic [ref=e12]:
+    - banner [ref=e13]:
+      - img "menu-fold" [ref=e15] [cursor=pointer]:
+        - img [ref=e16]
+      - generic [ref=e18] [cursor=pointer]:
+        - img "user" [ref=e21]:
+          - img [ref=e22]
+        - generic [ref=e24]: admin
+    - main [ref=e25]:
+      - generic [ref=e26]:
+        - generic [ref=e27]:
+          - heading "告警规则" [level=1] [ref=e28]
+          - button "plus 创建告警规则" [ref=e29] [cursor=pointer]:
+            - img "plus" [ref=e31]:
+              - img [ref=e32]
+            - generic [ref=e35]: 创建告警规则
+        - generic [ref=e37]:
+          - generic [ref=e38]: "环境:"
+          - generic [ref=e40] [cursor=pointer]:
+            - generic [ref=e41]:
+              - generic: 选择环境
+              - combobox [ref=e42]
+            - img "loading" [ref=e44]:
+              - img [ref=e45]
+        - generic [ref=e48]:
+          - paragraph [ref=e49]: 暂无告警规则
+          - paragraph [ref=e50]: 请先选择一个环境

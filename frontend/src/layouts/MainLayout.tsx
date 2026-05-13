@@ -100,6 +100,7 @@ export default function MainLayout() {
             children: [
               { key: '/monitoring', label: '监控看板' },
               { key: '/monitoring/alerts', label: '告警管理' },
+              { key: '/monitoring/alert-rules', label: '告警规则' },
               { key: '/monitoring/configs', label: 'Prometheus 配置' },
             ],
           },

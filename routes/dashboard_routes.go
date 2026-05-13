@@ -20,8 +20,11 @@ func RegisterDashboardRoutes(rg *gin.RouterGroup, jwtMW *jwt.GinJWTMiddleware, d
 	dashboard.Use(jwtMW.MiddlewareFunc())
 	{
 		dashboard.GET("/online-users", ctrl.GetOnlineUsers)
+		dashboard.GET("/online-users-list", ctrl.GetOnlineUsersList)
 		dashboard.GET("/active-roles", ctrl.GetActiveRoles)
+		dashboard.GET("/active-roles-list", ctrl.GetActiveRolesList)
 		dashboard.GET("/monitoring-nodes", ctrl.GetMonitoringNodes)
 		dashboard.GET("/execution-stats", ctrl.GetExecutionStats)
+		dashboard.GET("/executions-list", ctrl.GetExecutionsList)
 	}
 }

@@ -1,0 +1,240 @@
+- generic [ref=e3]:
+  - complementary [ref=e4]:
+    - generic [ref=e5]:
+      - generic [ref=e7]: SOM-Platform
+      - menu [ref=e86]:
+        - menuitem "dashboard 仪表盘" [ref=e87] [cursor=pointer]:
+          - img "dashboard" [ref=e88]:
+            - img [ref=e89]
+          - generic [ref=e91]: 仪表盘
+        - menuitem "line-chart 监控中心" [ref=e92] [cursor=pointer]:
+          - img "line-chart" [ref=e93]:
+            - img [ref=e94]
+          - generic [ref=e96]: 监控中心
+        - menuitem "appstore 资产管理" [ref=e97] [cursor=pointer]:
+          - img "appstore" [ref=e98]:
+            - img [ref=e99]
+          - generic [ref=e101]: 资产管理
+        - menuitem "cloud Kubernetes" [expanded] [ref=e102] [cursor=pointer]:
+          - img "cloud" [ref=e103]:
+            - img [ref=e104]
+          - generic [ref=e106]: Kubernetes
+        - menu [ref=e123]:
+          - menuitem "集群管理" [ref=e124] [cursor=pointer]:
+            - generic [ref=e125]: 集群管理
+          - menuitem "集群总览" [ref=e126] [cursor=pointer]:
+            - generic [ref=e127]: 集群总览
+          - menuitem "Workloads" [expanded] [ref=e128] [cursor=pointer]:
+            - generic [ref=e129]: Workloads
+          - menu [ref=e132]:
+            - menuitem "Pods" [ref=e133] [cursor=pointer]:
+              - generic [ref=e134]: Pods
+            - menuitem "Deployments" [ref=e135] [cursor=pointer]:
+              - generic [ref=e136]: Deployments
+            - menuitem "Services" [active] [ref=e137] [cursor=pointer]:
+              - generic [ref=e138]: Services
+            - menuitem "ConfigMaps" [ref=e139] [cursor=pointer]:
+              - generic [ref=e140]: ConfigMaps
+            - menuitem "Secrets" [ref=e141] [cursor=pointer]:
+              - generic [ref=e142]: Secrets
+          - menuitem "弹性伸缩" [ref=e130] [cursor=pointer]:
+            - generic [ref=e131]: 弹性伸缩
+        - menuitem "tool 运维" [ref=e107] [cursor=pointer]:
+          - img "tool" [ref=e108]:
+            - img [ref=e109]
+          - generic [ref=e111]: 运维
+    - img "left" [ref=e9] [cursor=pointer]:
+      - img [ref=e10]
+  - generic [ref=e12]:
+    - banner [ref=e13]:
+      - img "menu-fold" [ref=e15] [cursor=pointer]:
+        - img [ref=e16]
+      - generic [ref=e18] [cursor=pointer]:
+        - img "user" [ref=e21]:
+          - img [ref=e22]
+        - generic [ref=e24]: admin
+    - main [ref=e25]:
+      - generic [ref=e143]:
+        - generic [ref=e144]:
+          - generic [ref=e145] [cursor=pointer]:
+            - generic [ref=e146]:
+              - text: test1
+              - combobox [ref=e147]
+            - img "down" [ref=e149]:
+              - img [ref=e150]
+          - generic [ref=e152] [cursor=pointer]:
+            - generic [ref=e153]:
+              - generic: 选择命名空间
+              - combobox [ref=e154]
+            - img "down" [ref=e156]:
+              - img [ref=e157]
+        - generic [ref=e159]:
+          - heading "Services" [level=1] [ref=e160]
+          - generic [ref=e162]:
+            - searchbox "标签筛选 (e.g., app=nginx)" [ref=e164]
+            - button "search" [ref=e166] [cursor=pointer]:
+              - img "search" [ref=e168]:
+                - img [ref=e169]
+          - generic [ref=e173]:
+            - table [ref=e177]:
+              - rowgroup [ref=e183]:
+                - row "名称 类型 ClusterIP 端口" [ref=e184]:
+                  - columnheader "名称" [ref=e185]
+                  - columnheader "类型" [ref=e186]
+                  - columnheader "ClusterIP" [ref=e187]
+                  - columnheader "端口" [ref=e188]
+              - rowgroup [ref=e189]:
+                - row "front-svc LoadBalancer 10.254.110.166 80:80/TCP" [ref=e190] [cursor=pointer]:
+                  - cell "front-svc" [ref=e191]
+                  - cell "LoadBalancer" [ref=e192]:
+                    - generic [ref=e193]: LoadBalancer
+                  - cell "10.254.110.166" [ref=e194]
+                  - cell "80:80/TCP" [ref=e195]
+                - row "gateway-svc LoadBalancer 10.254.111.107 8080:8080/TCP" [ref=e196] [cursor=pointer]:
+                  - cell "gateway-svc" [ref=e197]
+                  - cell "LoadBalancer" [ref=e198]:
+                    - generic [ref=e199]: LoadBalancer
+                  - cell "10.254.111.107" [ref=e200]
+                  - cell "8080:8080/TCP" [ref=e201]
+                - row "mongo ClusterIP 10.254.110.57 27017:27017/TCP" [ref=e202] [cursor=pointer]:
+                  - cell "mongo" [ref=e203]
+                  - cell "ClusterIP" [ref=e204]:
+                    - generic [ref=e205]: ClusterIP
+                  - cell "10.254.110.57" [ref=e206]
+                  - cell "27017:27017/TCP" [ref=e207]
+                - row "srm-adaptor ClusterIP 10.254.111.109 8520:8520/TCP, 8521:8521/TCP" [ref=e208] [cursor=pointer]:
+                  - cell "srm-adaptor" [ref=e209]
+                  - cell "ClusterIP" [ref=e210]:
+                    - generic [ref=e211]: ClusterIP
+                  - cell "10.254.111.109" [ref=e212]
+                  - cell "8520:8520/TCP, 8521:8521/TCP" [ref=e213]
+                - row "srm-admin ClusterIP 10.254.111.101 8060:8060/TCP, 8061:8061/TCP" [ref=e214] [cursor=pointer]:
+                  - cell "srm-admin" [ref=e215]
+                  - cell "ClusterIP" [ref=e216]:
+                    - generic [ref=e217]: ClusterIP
+                  - cell "10.254.111.101" [ref=e218]
+                  - cell "8060:8060/TCP, 8061:8061/TCP" [ref=e219]
+                - row "srm-basic-platform ClusterIP 10.254.109.177 8100:8100/TCP, 8101:8101/TCP" [ref=e220] [cursor=pointer]:
+                  - cell "srm-basic-platform" [ref=e221]
+                  - cell "ClusterIP" [ref=e222]:
+                    - generic [ref=e223]: ClusterIP
+                  - cell "10.254.109.177" [ref=e224]
+                  - cell "8100:8100/TCP, 8101:8101/TCP" [ref=e225]
+                - row "srm-data-migrate ClusterIP 10.254.100.141 8660:8660/TCP, 8661:8661/TCP" [ref=e226] [cursor=pointer]:
+                  - cell "srm-data-migrate" [ref=e227]
+                  - cell "ClusterIP" [ref=e228]:
+                    - generic [ref=e229]: ClusterIP
+                  - cell "10.254.100.141" [ref=e230]
+                  - cell "8660:8660/TCP, 8661:8661/TCP" [ref=e231]
+                - row "srm-drs-collector ClusterIP 10.254.103.44 7283:7283/TCP, 7284:7284/TCP" [ref=e232] [cursor=pointer]:
+                  - cell "srm-drs-collector" [ref=e233]
+                  - cell "ClusterIP" [ref=e234]:
+                    - generic [ref=e235]: ClusterIP
+                  - cell "10.254.103.44" [ref=e236]
+                  - cell "7283:7283/TCP, 7284:7284/TCP" [ref=e237]
+                - row "srm-file ClusterIP 10.254.103.119 8110:8110/TCP, 8111:8111/TCP" [ref=e238] [cursor=pointer]:
+                  - cell "srm-file" [ref=e239]
+                  - cell "ClusterIP" [ref=e240]:
+                    - generic [ref=e241]: ClusterIP
+                  - cell "10.254.103.119" [ref=e242]
+                  - cell "8110:8110/TCP, 8111:8111/TCP" [ref=e243]
+                - row "srm-gateway ClusterIP 10.254.107.92 8080:8080/TCP, 8081:8081/TCP" [ref=e244] [cursor=pointer]:
+                  - cell "srm-gateway" [ref=e245]
+                  - cell "ClusterIP" [ref=e246]:
+                    - generic [ref=e247]: ClusterIP
+                  - cell "10.254.107.92" [ref=e248]
+                  - cell "8080:8080/TCP, 8081:8081/TCP" [ref=e249]
+                - row "srm-iam ClusterIP 10.254.107.91 8030:8030/TCP, 8031:8031/TCP" [ref=e250] [cursor=pointer]:
+                  - cell "srm-iam" [ref=e251]
+                  - cell "ClusterIP" [ref=e252]:
+                    - generic [ref=e253]: ClusterIP
+                  - cell "10.254.107.91" [ref=e254]
+                  - cell "8030:8030/TCP, 8031:8031/TCP" [ref=e255]
+                - row "srm-message ClusterIP 10.254.107.74 8120:8120/TCP, 8121:8121/TCP" [ref=e256] [cursor=pointer]:
+                  - cell "srm-message" [ref=e257]
+                  - cell "ClusterIP" [ref=e258]:
+                    - generic [ref=e259]: ClusterIP
+                  - cell "10.254.107.74" [ref=e260]
+                  - cell "8120:8120/TCP, 8121:8121/TCP" [ref=e261]
+                - row "srm-oauth ClusterIP 10.254.105.41 8020:8020/TCP, 8021:8021/TCP" [ref=e262] [cursor=pointer]:
+                  - cell "srm-oauth" [ref=e263]
+                  - cell "ClusterIP" [ref=e264]:
+                    - generic [ref=e265]: ClusterIP
+                  - cell "10.254.105.41" [ref=e266]
+                  - cell "8020:8020/TCP, 8021:8021/TCP" [ref=e267]
+                - row "srm-platform ClusterIP 10.254.102.159 8410:8410/TCP, 8411:8411/TCP" [ref=e268] [cursor=pointer]:
+                  - cell "srm-platform" [ref=e269]
+                  - cell "ClusterIP" [ref=e270]:
+                    - generic [ref=e271]: ClusterIP
+                  - cell "10.254.102.159" [ref=e272]
+                  - cell "8410:8410/TCP, 8411:8411/TCP" [ref=e273]
+                - row "srm-register ClusterIP 10.254.104.51 8000:8000/TCP, 8001:8001/TCP" [ref=e274] [cursor=pointer]:
+                  - cell "srm-register" [ref=e275]
+                  - cell "ClusterIP" [ref=e276]:
+                    - generic [ref=e277]: ClusterIP
+                  - cell "10.254.104.51" [ref=e278]
+                  - cell "8000:8000/TCP, 8001:8001/TCP" [ref=e279]
+                - row "srm-saga ClusterIP 10.254.100.7 8418:8418/TCP, 8419:8419/TCP, 8425:8425/TCP" [ref=e280] [cursor=pointer]:
+                  - cell "srm-saga" [ref=e281]
+                  - cell "ClusterIP" [ref=e282]:
+                    - generic [ref=e283]: ClusterIP
+                  - cell "10.254.100.7" [ref=e284]
+                  - cell "8418:8418/TCP, 8419:8419/TCP, 8425:8425/TCP" [ref=e285]
+                - row "srm-scheduler ClusterIP 10.254.108.80 8130:8130/TCP, 8131:8131/TCP" [ref=e286] [cursor=pointer]:
+                  - cell "srm-scheduler" [ref=e287]
+                  - cell "ClusterIP" [ref=e288]:
+                    - generic [ref=e289]: ClusterIP
+                  - cell "10.254.108.80" [ref=e290]
+                  - cell "8130:8130/TCP, 8131:8131/TCP" [ref=e291]
+                - row "srm-workflow ClusterIP 10.254.102.160 8160:8160/TCP, 8161:8161/TCP" [ref=e292] [cursor=pointer]:
+                  - cell "srm-workflow" [ref=e293]
+                  - cell "ClusterIP" [ref=e294]:
+                    - generic [ref=e295]: ClusterIP
+                  - cell "10.254.102.160" [ref=e296]
+                  - cell "8160:8160/TCP, 8161:8161/TCP" [ref=e297]
+                - row "kubernetes ClusterIP 10.254.96.1 443:5444/TCP" [ref=e298] [cursor=pointer]:
+                  - cell "kubernetes" [ref=e299]
+                  - cell "ClusterIP" [ref=e300]:
+                    - generic [ref=e301]: ClusterIP
+                  - cell "10.254.96.1" [ref=e302]
+                  - cell "443:5444/TCP" [ref=e303]
+                - row "dify-api-svc ClusterIP 10.254.107.229 5001:5001/TCP" [ref=e304] [cursor=pointer]:
+                  - cell "dify-api-svc" [ref=e305]
+                  - cell "ClusterIP" [ref=e306]:
+                    - generic [ref=e307]: ClusterIP
+                  - cell "10.254.107.229" [ref=e308]
+                  - cell "5001:5001/TCP" [ref=e309]
+            - list [ref=e310]:
+              - listitem [ref=e311]: 当前显示 1-20 条，还有 234 条可加载
+              - listitem "Previous Page" [ref=e312]:
+                - button "left" [disabled] [ref=e313]:
+                  - img "left" [ref=e314]:
+                    - img [ref=e315]
+              - listitem "1" [ref=e317] [cursor=pointer]:
+                - generic [ref=e318]: "1"
+              - listitem "2" [ref=e319] [cursor=pointer]:
+                - generic [ref=e320]: "2"
+              - listitem "3" [ref=e321] [cursor=pointer]:
+                - generic [ref=e322]: "3"
+              - listitem "4" [ref=e323] [cursor=pointer]:
+                - generic [ref=e324]: "4"
+              - listitem "5" [ref=e325] [cursor=pointer]:
+                - generic [ref=e326]: "5"
+              - listitem "Next 5 Pages" [ref=e327] [cursor=pointer]:
+                - generic [ref=e329]:
+                  - img "double-right" [ref=e330]:
+                    - img [ref=e331]
+                  - generic [ref=e333]: •••
+              - listitem "13" [ref=e334] [cursor=pointer]:
+                - generic [ref=e335]: "13"
+              - listitem "Next Page" [ref=e336] [cursor=pointer]:
+                - button "right" [ref=e337]:
+                  - img "right" [ref=e338]:
+                    - img [ref=e339]
+              - listitem [ref=e341]:
+                - generic [ref=e342]:
+                  - generic "20 / page" [ref=e343]:
+                    - text: 20 / page
+                    - combobox "Page Size" [ref=e344]
+                  - img "down" [ref=e346]:
+                    - img [ref=e347]
