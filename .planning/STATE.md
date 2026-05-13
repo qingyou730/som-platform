@@ -87,3 +87,17 @@ None yet.
 Last session: 2026-05-13T08:25:05.367Z
 Stopped at: context exhaustion at 76% (2026-05-13)
 Resume file: None
+
+## Quick Tasks Completed
+
+| Date | Task | Description | Commit |
+|------|------|-------------|--------|
+| 2026-05-13 | design-audit-fixes | Design audit fixes (font, heading, radius, focus, empty states) | 1b823fa |
+
+## Deferred Design Issues
+
+| ID | Issue | Reason |
+|----|-------|--------|
+| FINDING-004 | 500 API errors | Confirmed due to missing resources (not a bug) |
+| FINDING-005 | Monitoring iframe blocked | User requested to ignore |
+
