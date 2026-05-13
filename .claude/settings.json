@@ -1,6 +1,11 @@
 {
   "permissions": {
-    "allow": ["Bash"],
+    "allow": [
+      "Bash"
+    ],
     "defaultMode": "acceptEdits"
+  },
+  "enabledPlugins": {
+    "github@claude-plugins-official": true
   }
 }
