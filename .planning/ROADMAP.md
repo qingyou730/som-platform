@@ -44,7 +44,7 @@
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 31. 工作流画布与节点 | 1/1 | Complete | 2026-05-13 |
-| 32. 工作流 CRUD | 4/4 | Pending | - |
+| 32. 工作流 CRUD | 3/4 | In Progress|  |
 | 33. 工作流执行与日志 | 0/0 | Pending | - |
 | 34. 技术实现（选型、数据模型、状态） | 0/0 | Pending | - |
 | 27. K8s 详情页与操作 | 5/5 | Complete | 2026-05-11 |
