@@ -1,5 +1,5 @@
 import { Table, Tag, Button, Space, Modal, message } from 'antd';
-import { DeleteOutlined, EditOutlined } from '@ant-design/icons';
+import { DeleteOutlined, EditOutlined, ServerOutlined } from '@ant-design/icons';
 import { useServers } from '../hooks/useAssets';
 import { ServerForm } from './AssetForm';
 import { useState } from 'react';
@@ -139,6 +139,15 @@ export function ServerTable() {
         loading={isLoading}
         rowKey="id"
         pagination={{ pageSize: 10 }}
+        locale={{
+          emptyText: (
+            <div className="text-center text-gray-500 py-12">
+              <ServerOutlined style={{ fontSize: 48, color: '#bfbfbf' }} className="mb-4 block" />
+              <p className="text-lg font-medium mb-2">暂无服务器</p>
+              <p className="text-sm">点击上方按钮添加您的第一台服务器</p>
+            </div>
+          ),
+        }}
       />
 
       <ServerForm

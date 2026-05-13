@@ -74,7 +74,7 @@ export default function DashboardPage() {
 
   return (
     <div>
-      <Title level={4} className="mb-6">欢迎使用 SOM-Platform</Title>
+      <Title level={1} className="mb-6">欢迎使用 SOM-Platform</Title>
       <AnnouncementBanner />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card

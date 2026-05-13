@@ -189,8 +189,9 @@ export default function HostsPage() {
 
       {/* Empty state */}
       {hosts.length === 0 && !isLoading && (
-        <div className="text-center text-gray-500 mt-8">
-          <p>暂无主机</p>
+        <div className="text-center text-gray-500 mt-8 py-12">
+          <AimOutlined style={{ fontSize: 48, color: '#bfbfbf' }} className="mb-4" />
+          <p className="text-lg font-medium mb-2">暂无主机</p>
           <p className="text-sm">点击上方按钮添加您的第一台 SSH 主机</p>
         </div>
       )}
