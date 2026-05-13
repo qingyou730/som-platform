@@ -169,6 +169,114 @@ func (s *ExecutionService) ListExecutionResponses(page, pageSize int) ([]models.
 	return responses, total, nil
 }
 
+// ListExecutionsFiltered returns executions matching the given filter (paginated)
+func (s *ExecutionService) ListExecutionsFiltered(filters models.ExecutionFilter, page, pageSize int) ([]models.Execution, int64, error) {
+	var executions []models.Execution
+	var total int64
+
+	query := s.db.Model(&models.Execution{})
+
+	// Time range filter
+	if !filters.RangeStart.IsZero() {
+		query = query.Where("created_at >= ?", filters.RangeStart)
+	}
+	if !filters.RangeEnd.IsZero() {
+		query = query.Where("created_at <= ?", filters.RangeEnd)
+	}
+
+	// Status filter (with validation)
+	if len(filters.Statuses) > 0 {
+		validStatuses := map[string]bool{
+			string(models.ExecutionStatusPending):   true,
+			string(models.ExecutionStatusRunning):   true,
+			string(models.ExecutionStatusSuccess):   true,
+			string(models.ExecutionStatusFailed):  true,
+			string(models.ExecutionStatusPartial):   true,
+			string(models.ExecutionStatusCancelled): true,
+		}
+		var valid []string
+		for _, s := range filters.Statuses {
+			if validStatuses[s] {
+				valid = append(valid, s)
+			}
+		}
+		if len(valid) > 0 {
+			query = query.Where("status IN ?", valid)
+		}
+	}
+
+	// Script ID filter
+	if len(filters.ScriptIDs) > 0 {
+		query = query.Where("script_id IN ?", filters.ScriptIDs)
+	}
+
+	// Host ID filter (JSON array containment) - OR logic
+	// hosts column stores JSON array like [1,2,3], need to search for string "2" not integer 2
+	if len(filters.HostIDs) > 0 {
+		for i, hostID := range filters.HostIDs {
+			hostIDStr := fmt.Sprintf("%d", hostID)
+			if i == 0 {
+				query = query.Where("JSON_CONTAINS(hosts, ?)", hostIDStr)
+			} else {
+				query = query.Or("JSON_CONTAINS(hosts, ?)", hostIDStr)
+			}
+		}
+	}
+
+	query.Count(&total)
+
+	offset := (page - 1) * pageSize
+	if err := query.Preload("Script").Offset(offset).Limit(pageSize).Order("created_at DESC").Find(&executions).Error; err != nil {
+		return nil, 0, err
+	}
+	return executions, total, nil
+}
+
+// ListExecutionResponsesFiltered returns executions as responses with host names (paginated, N+1 fixed)
+func (s *ExecutionService) ListExecutionResponsesFiltered(filters models.ExecutionFilter, page, pageSize int) ([]models.ExecutionResponse, int64, error) {
+	executions, total, err := s.ListExecutionsFiltered(filters, page, pageSize)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	// Batch query all hosts for all executions (fix N+1)
+	hostIDSet := make(map[uint]struct{})
+	for _, exec := range executions {
+		for _, hid := range exec.Hosts {
+			hostIDSet[hid] = struct{}{}
+		}
+	}
+	hostNameMap := make(map[uint]string)
+	if len(hostIDSet) > 0 {
+		hostIDs := make([]uint, 0, len(hostIDSet))
+		for hid := range hostIDSet {
+			hostIDs = append(hostIDs, hid)
+		}
+		var hosts []models.Host
+		if err := s.db.Where("id IN ?", hostIDs).Find(&hosts).Error; err != nil {
+			return nil, 0, err
+		}
+		for _, h := range hosts {
+			hostNameMap[h.ID] = h.Name
+		}
+	}
+
+	responses := make([]models.ExecutionResponse, len(executions))
+	for i, exec := range executions {
+		resp := exec.ToResponse()
+		resp.HostNames = make([]string, len(resp.Hosts))
+		for j, hid := range resp.Hosts {
+			if name, ok := hostNameMap[hid]; ok {
+				resp.HostNames[j] = name
+			} else {
+				resp.HostNames[j] = ""
+			}
+		}
+		responses[i] = resp
+	}
+	return responses, total, nil
+}
+
 // GetHostExecutions returns all host executions for an execution
 func (s *ExecutionService) GetHostExecutions(executionID string) ([]models.HostExecution, error) {
 	var hostExecutions []models.HostExecution

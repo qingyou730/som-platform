@@ -8,7 +8,7 @@ export function useExecutions(
 ) {
   const { data, isLoading, error, refetch } = useQuery({
     // Include filters in queryKey so pagination preserves filter state
-    queryKey: ['executions', page, pageSize, filters],
+    queryKey: ['executions', page, pageSize, JSON.stringify(filters)],
     queryFn: () => executionApi.list(page, pageSize, filters),
   });
 

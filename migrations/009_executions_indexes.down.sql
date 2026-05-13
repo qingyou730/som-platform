@@ -1,0 +1,2 @@
+DROP INDEX idx_executions_created_at_status ON executions;
+DROP INDEX idx_executions_script_id ON executions;

@@ -29,7 +29,8 @@ const STATUS_OPTIONS = [
   { value: 'cancelled', label: '已取消' },
 ];
 
-const rangePresets: Record<string, [Dayjs, Dayjs]> = {
+const rangePresets: Record<string, [Dayjs, Dayjs] | null> = {
+  '全部': null,
   '今天': [dayjs().startOf('day'), dayjs().endOf('day')],
   '最近7天': [dayjs().subtract(7, 'day'), dayjs()],
   '最近30天': [dayjs().subtract(30, 'day'), dayjs()],
@@ -39,10 +40,10 @@ export default function ExecutionsPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [modalOpen, setModalOpen] = useState(false);
-  const [timeRangeKey, setTimeRangeKey] = useState<string>('今天');
+  const [timeRangeKey, setTimeRangeKey] = useState<string>('全部');
   const [filters, setFilters] = useState<ExecutionFilters>({
-    rangeStart: dayjs().startOf('day').toISOString(),
-    rangeEnd: dayjs().endOf('day').toISOString(),
+    rangeStart: '',
+    rangeEnd: '',
     statuses: [],
     scriptIds: [],
     hostIds: [],
@@ -71,8 +72,19 @@ export default function ExecutionsPage() {
 
   const handleTimeRangeChange = (key: string) => {
     setTimeRangeKey(key);
-    if (key !== '自定义') {
-      const [start, end] = rangePresets[key];
+    if (key === '自定义') {
+      return;
+    }
+    const preset = rangePresets[key];
+    if (preset === null) {
+      // '全部' - clear time filter
+      setFilters((prev) => ({
+        ...prev,
+        rangeStart: '',
+        rangeEnd: '',
+      }));
+    } else {
+      const [start, end] = preset;
       setFilters((prev) => ({
         ...prev,
         rangeStart: start.toISOString(),
@@ -92,10 +104,10 @@ export default function ExecutionsPage() {
   };
 
   const handleReset = () => {
-    setTimeRangeKey('今天');
+    setTimeRangeKey('全部');
     setFilters({
-      rangeStart: dayjs().startOf('day').toISOString(),
-      rangeEnd: dayjs().endOf('day').toISOString(),
+      rangeStart: '',
+      rangeEnd: '',
       statuses: [],
       scriptIds: [],
       hostIds: [],

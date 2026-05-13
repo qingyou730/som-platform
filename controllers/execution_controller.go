@@ -4,6 +4,8 @@ import (
 	stderrors "errors"
 	"net/http"
 	"strconv"
+	"strings"
+	"time"
 
 	"som-platform/models"
 	"som-platform/pkg/errors"
@@ -29,6 +31,82 @@ type SubmitExecutionRequest struct {
 	Mode     string `json:"mode"` // "serial" (default)
 }
 
+// ExecutionFilterParams represents query parameters for filtering executions
+type ExecutionFilterParams struct {
+	RangeStart string `form:"rangeStart"`
+	RangeEnd   string `form:"rangeEnd"`
+	Statuses   string `form:"statuses"`
+	ScriptIDs  string `form:"scriptIds"`
+	HostIDs    string `form:"hostIds"`
+}
+
+const maxFilterArraySize = 50
+
+// ToExecutionFilter converts filter params to ExecutionFilter model
+func (p ExecutionFilterParams) ToExecutionFilter() (models.ExecutionFilter, error) {
+	f := models.ExecutionFilter{}
+
+	// Parse time range
+	if p.RangeStart != "" {
+		if t, err := time.Parse(time.RFC3339, p.RangeStart); err == nil {
+			f.RangeStart = t
+		}
+	}
+	if p.RangeEnd != "" {
+		if t, err := time.Parse(time.RFC3339, p.RangeEnd); err == nil {
+			f.RangeEnd = t
+		}
+	}
+
+	// Parse statuses (comma-separated)
+	if p.Statuses != "" {
+		parts := strings.Split(p.Statuses, ",")
+		for _, s := range parts {
+			s = strings.TrimSpace(s)
+			if s != "" {
+				f.Statuses = append(f.Statuses, s)
+			}
+		}
+		if len(f.Statuses) > maxFilterArraySize {
+			f.Statuses = f.Statuses[:maxFilterArraySize]
+		}
+	}
+
+	// Parse script IDs (comma-separated)
+	if p.ScriptIDs != "" {
+		parts := strings.Split(p.ScriptIDs, ",")
+		for _, s := range parts {
+			s = strings.TrimSpace(s)
+			if s != "" {
+				if id, err := strconv.ParseUint(s, 10, 64); err == nil {
+					f.ScriptIDs = append(f.ScriptIDs, uint(id))
+				}
+			}
+		}
+		if len(f.ScriptIDs) > maxFilterArraySize {
+			f.ScriptIDs = f.ScriptIDs[:maxFilterArraySize]
+		}
+	}
+
+	// Parse host IDs (comma-separated)
+	if p.HostIDs != "" {
+		parts := strings.Split(p.HostIDs, ",")
+		for _, s := range parts {
+			s = strings.TrimSpace(s)
+			if s != "" {
+				if id, err := strconv.ParseUint(s, 10, 64); err == nil {
+					f.HostIDs = append(f.HostIDs, uint(id))
+				}
+			}
+		}
+		if len(f.HostIDs) > maxFilterArraySize {
+			f.HostIDs = f.HostIDs[:maxFilterArraySize]
+		}
+	}
+
+	return f, nil
+}
+
 // ListExecutions handles GET /api/v1/executions
 func (c *ExecutionController) ListExecutions(ctx *gin.Context) {
 	requestID, _ := ctx.Get("request_id")
@@ -43,7 +121,18 @@ func (c *ExecutionController) ListExecutions(ctx *gin.Context) {
 		pageSize = 20
 	}
 
-	items, total, err := c.execSvc.ListExecutionResponses(page, pageSize)
+	// Parse filter parameters
+	var filters models.ExecutionFilter
+	filterParams := ExecutionFilterParams{
+		RangeStart: ctx.Query("rangeStart"),
+		RangeEnd:   ctx.Query("rangeEnd"),
+		Statuses:   ctx.Query("statuses"),
+		ScriptIDs:  ctx.Query("scriptIds"),
+		HostIDs:    ctx.Query("hostIds"),
+	}
+	filters, _ = filterParams.ToExecutionFilter()
+
+	items, total, err := c.execSvc.ListExecutionResponsesFiltered(filters, page, pageSize)
 	if err != nil {
 		response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_LIST_EXECUTIONS", "Failed to list executions", errors.LayerHandler, requestIDStr))
 		return

@@ -152,6 +152,15 @@ func (HostExecution) TableName() string {
 	return "host_executions"
 }
 
+// ExecutionFilter represents filter criteria for listing executions
+type ExecutionFilter struct {
+	RangeStart time.Time
+	RangeEnd   time.Time
+	Statuses   []string
+	ScriptIDs  []uint
+	HostIDs    []uint
+}
+
 // HostExecutionResponse is the API response type
 type HostExecutionResponse struct {
 	ID          uint            `json:"id"`
