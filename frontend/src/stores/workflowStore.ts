@@ -5,17 +5,22 @@ interface WorkflowState {
   nodes: Node[];
   edges: Edge[];
   selectedNodeId: string | null;
+  workflowId: number | null;
   onNodesChange: (changes: NodeChange[]) => void;
   onEdgesChange: (changes: EdgeChange[]) => void;
   addNode: (node: Node) => void;
   updateNodeData: (id: string, data: Record<string, unknown>) => void;
   setSelectedNode: (id: string | null) => void;
+  setWorkflowId: (id: number | null) => void;
+  loadWorkflow: (nodes: Node[], edges: Edge[], workflowId: number) => void;
+  clearCanvas: () => void;
 }
 
 export const useWorkflowStore = create<WorkflowState>((set, get) => ({
   nodes: [],
   edges: [],
   selectedNodeId: null,
+  workflowId: null,
 
   onNodesChange: (changes: NodeChange[]) => {
     set({
@@ -47,5 +52,17 @@ export const useWorkflowStore = create<WorkflowState>((set, get) => ({
 
   setSelectedNode: (id: string | null) => {
     set({ selectedNodeId: id });
+  },
+
+  setWorkflowId: (id: number | null) => {
+    set({ workflowId: id });
+  },
+
+  loadWorkflow: (nodes: Node[], edges: Edge[], workflowId: number) => {
+    set({ nodes, edges, workflowId, selectedNodeId: null });
+  },
+
+  clearCanvas: () => {
+    set({ nodes: [], edges: [], workflowId: null, selectedNodeId: null });
   },
 }));

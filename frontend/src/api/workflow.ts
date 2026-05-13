@@ -1,0 +1,89 @@
+import apiClient from './client';
+import type {
+  Workflow,
+  WorkflowListItem,
+  CreateWorkflowRequest,
+  UpdateWorkflowRequest,
+  WorkflowNode,
+  WorkflowEdge,
+} from '../types/workflow';
+
+// Convert ReactFlow nodes/edges to API format
+export function workflowToApi(workflow: Workflow) {
+  return {
+    ...workflow,
+    nodes: workflow.nodes.map(n => ({
+      id: n.id,
+      nodeType: n.nodeType,
+      data: JSON.stringify(n.data), // Serialize JSON
+      positionX: n.positionX,
+      positionY: n.positionY,
+      orderIndex: n.orderIndex || 0,
+    })),
+    edges: workflow.edges.map(e => ({
+      id: e.id,
+      sourceNodeId: e.sourceNodeId,
+      targetNodeId: e.targetNodeId,
+      edgeType: e.edgeType || 'smoothstep',
+      animated: e.animated !== false,
+    })),
+  };
+}
+
+// Convert API response to ReactFlow format
+export function apiToWorkflow(data: any): Workflow {
+  return {
+    ...data,
+    nodes: data.nodes?.map((n: any) => ({
+      id: String(n.id),
+      nodeType: n.nodeType,
+      data: typeof n.data === 'string' ? JSON.parse(n.data) : n.data,
+      positionX: n.positionX,
+      positionY: n.positionY,
+      orderIndex: n.orderIndex,
+    })) || [],
+    edges: data.edges?.map((e: any) => ({
+      id: String(e.id),
+      sourceNodeId: String(e.sourceNodeId),
+      targetNodeId: String(e.targetNodeId),
+      edgeType: e.edgeType,
+      animated: e.animated,
+    })) || [],
+  };
+}
+
+export const workflowApi = {
+  list: async (): Promise<{ list: WorkflowListItem[]; total: number }> => {
+    const response = await apiClient.get('/workflows');
+    return response.data.data;
+  },
+
+  get: async (id: number): Promise<Workflow> => {
+    const response = await apiClient.get(`/workflows/${id}`);
+    return apiToWorkflow(response.data.data);
+  },
+
+  create: async (data: CreateWorkflowRequest): Promise<Workflow> => {
+    const response = await apiClient.post('/workflows', data);
+    return response.data.data;
+  },
+
+  update: async (id: number, data: UpdateWorkflowRequest): Promise<Workflow> => {
+    const response = await apiClient.put(`/workflows/${id}`, data);
+    return response.data.data;
+  },
+
+  delete: async (id: number): Promise<void> => {
+    await apiClient.delete(`/workflows/${id}`);
+  },
+
+  checkName: async (name: string): Promise<{ available: boolean }> => {
+    const response = await apiClient.get(`/workflows/check-name/${encodeURIComponent(name)}`);
+    return response.data.data;
+  },
+
+  saveCanvas: async (id: number, nodes: WorkflowNode[], edges: WorkflowEdge[]): Promise<Workflow> => {
+    const response = await apiClient.put(`/workflows/${id}/canvas`, { nodes, edges });
+    return apiToWorkflow(response.data.data);
+  },
+};
