@@ -130,7 +130,16 @@ export default function DashboardPage() {
         </Card>
       </div>
       <Card title="系统状态" className="mt-6">
-        <p className="text-gray-500">Phase 1 基础框架搭建中，更多功能即将上线...</p>
+        <div className="space-y-2">
+          <p className="text-gray-600">v2.1 已完成的功能模块：</p>
+          <ul className="list-disc list-inside text-gray-500 text-sm space-y-1">
+            <li>监控中心 — 监控看板、告警管理、告警规则、Prometheus 配置</li>
+            <li>资产管理 — 服务器、服务、标签管理</li>
+            <li>Kubernetes — 集群管理、总览、弹性伸缩、Deployment/Service/Pod/ConfigMap/Secret</li>
+            <li>运维工具 — 凭证管理、主机管理、脚本管理、执行历史、用户管理、审批、公告</li>
+          </ul>
+          <p className="text-gray-400 text-sm mt-3">后续版本将持续完善功能...</p>
+        </div>
       </Card>
 
       {/* 在线用户列表 Modal */}
