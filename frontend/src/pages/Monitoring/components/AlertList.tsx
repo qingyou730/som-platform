@@ -58,6 +58,12 @@ export function AlertList() {
       render: (time: string) => new Date(time).toLocaleString(),
     },
     {
+      title: '已处理时间',
+      key: 'resolvedAt',
+      render: (_: unknown, record: Alert) =>
+        record.resolvedAt ? new Date(record.resolvedAt).toLocaleString() : '-',
+    },
+    {
       title: '操作',
       key: 'actions',
       render: (_: unknown, record: Alert) => (
