@@ -153,6 +153,11 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 		alertRuleCtrl := controllers.NewAlertRuleController(alertRuleSvc)
 		RegisterAlertRuleRoutes(v1, jwtMiddleware, alertRuleCtrl)
 
+		// Workflow service and controller (Phase 32)
+		workflowSvc := services.NewWorkflowService(db)
+		workflowCtrl := controllers.NewWorkflowController(workflowSvc)
+		RegisterWorkflowRoutes(v1, jwtMiddleware, workflowCtrl)
+
 		// Dashboard routes (Phase 28) - requires Redis for online user tracking
 		if cfg.Redis.Host != "" {
 			rdb := redis.NewClient(&redis.Options{
