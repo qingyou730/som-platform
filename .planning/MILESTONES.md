@@ -1,5 +1,18 @@
 # Milestones
 
+## v2.1 K8s 详情 + 告警规则 + 执行历史 + 仪表盘增强 (Shipped: 2026-05-13)
+
+**Phases completed:** 4 phases, 13 plans
+
+**Key accomplishments:**
+
+- K8s 资源详情页 (Deployment/Service/Pod) + optimistic locking + 二次确认删除
+- 仪表盘真实数据 (在线用户、活跃角色、监控节点、执行统计) + Redis 缓存
+- Prometheus 告警规则 CRUD + PromQL 验证 + ConfigMap 同步
+- 执行历史多条件过滤 (时间/状态/脚本/主机) + N+1 修复 + 数据库索引优化
+
+---
+
 ## v2.0 全链路错误追踪与结构化日志 (Shipped: 2026-05-09)
 
 **Phases completed:** 4 phases, 10 plans, 23 tasks

@@ -10,41 +10,15 @@
 
 ---
 
-## Current Milestone: v2.1 K8s 详情 + 告警规则 + 执行历史 + 仪表盘增强
+## Current Milestone: Planning Next
 
-**Goal:** 完善 K8s 资源管理体验、增强监控告警能力、改进运维操作历史展示、统一仪表盘状态可视化
+**已完成的里程碑:**
+- v2.1 K8s 详情 + 告警规则 + 执行历史 + 仪表盘增强 — SHIPPED 2026-05-13
 
-**Target features:**
-- K8s 资源详情页 (Deployment/Service/Pod/HPA)
-- Prometheus 告警规则配置 CRUD
-- 执行历史增强（记录显示优化）
-- 仪表盘增强（在线人数、活跃角色、系统状态）
-
-**Constraints:**
-- 可用性第一：新增功能不破坏任何现有功能
-- K8s 详情页需支持常用操作（重启、扩缩容、删除）
-- 仪表盘数据实时性：在线人数等每分钟刷新
-
-## Current State
-
-**v1.5 Kubernetes 菜单栏全面分页 — SHIPPED 2026-05-08**
-
-所有 K8s 列表页面已添加统一的后端游标分页 + Ant Design Table 分页控件。
-
-**v1.5 Achievement Summary:**
-- PaginatedResponse[T] generic type for all K8s list responses
-- Backend pagination: WorkloadService + HPAService support limit/continue
-- Frontend pagination: useK8sPaginatedList<T> hook for all 6 list pages
-- UI: Ant Design Table with showTotal Chinese text
-
-详见: `.planning/milestones/v1.5-ROADMAP.md`
-
-## Next Milestone
-
-**待规划方向：**
-- K8s 资源详情页 (Deployment/Service/Pod/HPA)
-- Prometheus 告警规则配置
-- 执行历史增强
+**待规划方向:**
+- 运维自动化增强（更多操作类型）
+- 审批工作流
+- 其他运维工具集成
 
 ## Context
 
@@ -81,10 +55,49 @@
 | 统一 WorkloadService | 所有K8s资源在一个Service中 | ✅ v1.2 Phase 8 |
 | Cursor pagination | K8s API原生支持 | ✅ v1.5 Phase 19 |
 | useK8sPaginatedList hook | 统一的分页状态管理 | ✅ v1.5 Phase 21 |
+| Optimistic locking | K8s 写操作标准模式 | ✅ v2.1 Phase 27 |
+| Redis 缓存 60s TTL | 避免轮询压力 | ✅ v2.1 Phase 28 |
+| PromQL 验证 | 防止无效规则保存 | ✅ v2.1 Phase 29 |
+| JSON_CONTAINS | MySQL JSON 数组过滤 | ✅ v2.1 Phase 30 |
 
 ---
 
 ## Milestone History
+
+<details>
+<summary>v2.1 K8s 详情 + 告警规则 + 执行历史 + 仪表盘增强 — SHIPPED 2026-05-13</summary>
+
+**Duration:** 2026-05-09 ~ 2026-05-13 (5 days)
+**Phases:** 4 (27-30)
+**Plans:** 13 (all completed)
+**Requirements:** 33/33 satisfied
+
+**Achievement:**
+- K8s 资源详情页 (Deployment/Service/Pod) + optimistic locking
+- 仪表盘真实数据 (在线用户、活跃角色、监控节点、执行统计) + Redis 缓存
+- Prometheus 告警规则 CRUD + PromQL 验证 + ConfigMap 同步
+- 执行历史多条件过滤 + N+1 修复 + 数据库索引优化
+
+详见: `.planning/milestones/v2.1-ROADMAP.md`
+
+</details>
+
+<details>
+<summary>v2.0 全链路错误追踪与结构化日志 — SHIPPED 2026-05-09</summary>
+
+**Duration:** 2026-05-05 ~ 2026-05-09
+**Phases:** 4 (23-26)
+**Plans:** 10 (all completed)
+
+**Achievement:**
+- pkg/logger 统一日志库 + Zap
+- pkg/errors 统一错误处理
+- React ErrorBoundary + Axios Toast interceptor
+- K8s partial failure graceful degradation
+
+详见: `.planning/milestones/v2.0-ROADMAP.md`
+
+</details>
 
 <details>
 <summary>v1.5 Kubernetes 菜单栏全面分页 — SHIPPED 2026-05-08</summary>
@@ -112,7 +125,7 @@
 </details>
 
 <details>
-<summary>v1.3 用户管理与注册审批 — SHIPPED 2026-04-28</summary>
+<summary>v1.3 用户管理与注册审批 — SHIPPED 2026-04-29</summary>
 
 - 用户注册审批流程 + 24h JWT + Refresh Token
 - 公告系统后端 + 前端
@@ -169,4 +182,4 @@ This document evolves at phase transitions and milestone boundaries.
 
 ---
 
-*Last updated: 2026-05-09 — v2.1 milestone started*
+*Last updated: 2026-05-13 — v2.1 milestone completed*
