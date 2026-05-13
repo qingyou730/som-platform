@@ -1,7 +1,7 @@
 ---
 phase: 30
 slug: execution-history-enhancement
-status: draft
+status: approved
 shadcn_initialized: false
 preset: none
 created: 2026-05-13
@@ -92,7 +92,7 @@ Accent reserved for: Primary CTA button, active/selected filter chip highlight, 
 - **Border**: 1px solid #f0f0f0 (Ant Design default border)
 - **Padding**: 16px (md) all sides
 - **Gap between filter rows**: 16px (md)
-- **Gap between filter items in a row**: 12px
+- **Gap between filter items in a row**: 16px (md)
 
 ### Filter Row 1 — Time Range + Preset Shortcuts
 | Component | Config |
