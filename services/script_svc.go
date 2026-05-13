@@ -57,13 +57,16 @@ func (s *ScriptService) GetScript(id uint) (*models.Script, error) {
 }
 
 // ListScripts returns all scripts (paginated)
-func (s *ScriptService) ListScripts(page, pageSize int, interpreter string) ([]models.Script, int64, error) {
+func (s *ScriptService) ListScripts(page, pageSize int, interpreter string, name string) ([]models.Script, int64, error) {
 	var scripts []models.Script
 	var total int64
 
 	query := s.db.Model(&models.Script{})
 	if interpreter != "" {
 		query = query.Where("interpreter = ?", interpreter)
+	}
+	if name != "" {
+		query = query.Where("name LIKE ?", "%"+name+"%")
 	}
 
 	query.Count(&total)

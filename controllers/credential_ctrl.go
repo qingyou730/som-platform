@@ -38,6 +38,7 @@ func (c *CredentialController) ListCredentials(ctx *gin.Context) {
 	requestIDStr, _ := requestID.(string)
 	page, _ := strconv.Atoi(ctx.DefaultQuery("page", "1"))
 	pageSize, _ := strconv.Atoi(ctx.DefaultQuery("pageSize", "20"))
+	name := ctx.Query("name")
 
 	if page < 1 {
 		page = 1
@@ -46,7 +47,7 @@ func (c *CredentialController) ListCredentials(ctx *gin.Context) {
 		pageSize = 20
 	}
 
-	creds, total, err := c.svc.ListCredentials(page, pageSize)
+	creds, total, err := c.svc.ListCredentials(page, pageSize, name)
 	if err != nil {
 		response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_LIST_CREDENTIALS", "Failed to list credentials", errors.LayerHandler, requestIDStr));
 		return

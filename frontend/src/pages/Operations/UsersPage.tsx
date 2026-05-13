@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Tabs, Table, Button } from 'antd';
+import { Tabs, Table, Button, Input } from 'antd';
+import { SearchOutlined } from '@ant-design/icons';
 import { StatusBadge } from '../../components/UserStatusBadge';
 import { RoleAssignmentModal } from '../../components/RoleAssignmentModal';
 import { ApprovalHistoryDrawer } from '../../components/ApprovalHistoryDrawer';
@@ -16,10 +17,20 @@ export default function UsersPage() {
   const [pageSize, setPageSize] = useState(20);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [historyUserId, setHistoryUserId] = useState<number | null>(null);
+  const [searchText, setSearchText] = useState('');
 
   const status = activeTab === 'all' ? undefined : activeTab;
   const { users, total, isLoading } = useUsers({ status, page, pageSize });
   const { roles } = useRoles();
+
+  const filteredUsers = users.filter(user => {
+    if (!searchText) return true;
+    const search = searchText.toLowerCase();
+    return (
+      user.username?.toLowerCase().includes(search) ||
+      user.email?.toLowerCase().includes(search)
+    );
+  });
 
   const columns = [
     { title: 'Email', dataIndex: 'email', key: 'email' },
@@ -66,15 +77,37 @@ export default function UsersPage() {
           { key: 'rejected', label: '已拒绝' },
         ]}
       />
+
+      {/* Filter Bar */}
+      <div
+        className="bg-white border border-gray-200 rounded p-4 mb-4"
+        style={{ borderColor: '#f0f0f0' }}
+      >
+        <div className="flex items-center gap-4">
+          <span className="text-sm font-medium text-gray-600">搜索:</span>
+          <Input
+            placeholder="搜索用户名或邮箱"
+            prefix={<SearchOutlined />}
+            allowClear
+            style={{ width: 240 }}
+            value={searchText}
+            onChange={(e) => {
+              setSearchText(e.target.value);
+              setPage(1);
+            }}
+          />
+        </div>
+      </div>
+
       <Table
         columns={columns}
-        dataSource={users}
+        dataSource={filteredUsers}
         rowKey="id"
         loading={isLoading}
         pagination={{
           current: page,
           pageSize,
-          total,
+          total: filteredUsers.length,
           onChange: (p, ps) => { setPage(p); setPageSize(ps); },
         }}
       />

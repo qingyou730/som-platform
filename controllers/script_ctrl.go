@@ -37,6 +37,7 @@ func (c *ScriptController) ListScripts(ctx *gin.Context) {
 	page, _ := strconv.Atoi(ctx.DefaultQuery("page", "1"))
 	pageSize, _ := strconv.Atoi(ctx.DefaultQuery("pageSize", "20"))
 	interpreter := ctx.Query("interpreter")
+	name := ctx.Query("name")
 
 	if page < 1 {
 		page = 1
@@ -45,7 +46,7 @@ func (c *ScriptController) ListScripts(ctx *gin.Context) {
 		pageSize = 20
 	}
 
-	scripts, total, err := c.svc.ListScripts(page, pageSize, interpreter)
+	scripts, total, err := c.svc.ListScripts(page, pageSize, interpreter, name)
 	if err != nil {
 		response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_LIST_SCRIPTS", "Failed to list scripts", errors.LayerHandler, requestIDStr))
 		return

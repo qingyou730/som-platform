@@ -69,14 +69,19 @@ func (s *CredentialService) GetCredential(id uint) (*models.Credential, error) {
 }
 
 // ListCredentials returns all credentials (paginated, no Secret)
-func (s *CredentialService) ListCredentials(page, pageSize int) ([]models.Credential, int64, error) {
+func (s *CredentialService) ListCredentials(page, pageSize int, name string) ([]models.Credential, int64, error) {
 	var creds []models.Credential
 	var total int64
 
-	s.db.Model(&models.Credential{}).Count(&total)
+	query := s.db.Model(&models.Credential{})
+	if name != "" {
+		query = query.Where("name LIKE ?", "%"+name+"%")
+	}
+
+	query.Count(&total)
 
 	offset := (page - 1) * pageSize
-	if err := s.db.Offset(offset).Limit(pageSize).Find(&creds).Error; err != nil {
+	if err := query.Offset(offset).Limit(pageSize).Find(&creds).Error; err != nil {
 		return nil, 0, err
 	}
 	return creds, total, nil

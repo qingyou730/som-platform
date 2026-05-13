@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Table, Button, Tag, Space, Modal, message } from 'antd';
+import { Table, Button, Tag, Space, Modal, message, Input } from 'antd';
 import type { TableColumnsType } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined, SearchOutlined } from '@ant-design/icons';
 import { CredentialModal } from '../../components/operations/CredentialModal';
 import { useCredentials, useDeleteCredential } from '../../hooks/useCredentials';
 import type { Credential } from '../../api/operations';
@@ -11,8 +11,9 @@ export default function CredentialsPage() {
   const [pageSize, setPageSize] = useState(20);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCredential, setEditingCredential] = useState<Credential | undefined>();
+  const [nameSearch, setNameSearch] = useState('');
 
-  const { credentials, total, isLoading, refetch } = useCredentials(page, pageSize);
+  const { credentials, total, isLoading, refetch } = useCredentials(page, pageSize, nameSearch);
   const deleteMutation = useDeleteCredential();
 
   const handleEdit = (record: Credential) => {
@@ -42,6 +43,11 @@ export default function CredentialsPage() {
   const handleModalClose = () => {
     setModalOpen(false);
     setEditingCredential(undefined);
+  };
+
+  const handleSearch = (value: string) => {
+    setNameSearch(value);
+    setPage(1);
   };
 
   const columns: TableColumnsType<Credential> = [
@@ -108,6 +114,24 @@ export default function CredentialsPage() {
         >
           添加凭证
         </Button>
+      </div>
+
+      {/* Filter Bar */}
+      <div
+        className="bg-white border border-gray-200 rounded p-4 mb-4"
+        style={{ borderColor: '#f0f0f0' }}
+      >
+        <div className="flex items-center gap-4">
+          <span className="text-sm font-medium text-gray-600">名称搜索:</span>
+          <Input
+            placeholder="输入凭证名称搜索"
+            prefix={<SearchOutlined />}
+            allowClear
+            style={{ width: 240 }}
+            value={nameSearch}
+            onChange={(e) => handleSearch(e.target.value)}
+          />
+        </div>
       </div>
 
       {/* Table */}
