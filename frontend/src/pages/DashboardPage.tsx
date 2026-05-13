@@ -79,6 +79,7 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card
           hoverable
+          className="dashboard-clickable-card"
           onClick={() => {
             setUsersModalOpen(true);
             refetchUsersList();
@@ -92,6 +93,7 @@ export default function DashboardPage() {
         </Card>
         <Card
           hoverable
+          className="dashboard-clickable-card"
           onClick={() => {
             setRolesModalOpen(true);
             refetchRolesList();
@@ -105,6 +107,7 @@ export default function DashboardPage() {
         </Card>
         <Card
           hoverable
+          className="dashboard-clickable-card"
           onClick={() => {
             setExecModalOpen(true);
             refetchExecutionsList();
