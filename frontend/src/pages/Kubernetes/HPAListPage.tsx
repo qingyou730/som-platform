@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Table, Tag, Skeleton } from 'antd';
 import type { TableColumnsType } from 'antd';
-import { Link } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import { useKubernetesStore } from '../../stores/kubernetesStore';
 import { k8sApi, type HPAResponse } from '../../api/kubernetes';
 import { useK8sPaginatedList } from '../../hooks/useK8sPaginatedList';
@@ -9,8 +9,8 @@ import { useK8sPaginatedList } from '../../hooks/useK8sPaginatedList';
 const PAGE_SIZE = 20;
 
 export default function HPAListPage() {
+  const { selectedNamespace } = useOutletContext<{ selectedNamespace: string }>();
   const selectedClusterId = useKubernetesStore((s) => s.selectedClusterId);
-  const selectedNamespace = useKubernetesStore((s) => s.lastNamespace);
   const [pageSize, setPageSize] = useState(PAGE_SIZE);
 
   const {
