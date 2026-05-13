@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Table, Button, Tag, Space, Modal, message } from 'antd';
+import { Table, Button, Tag, Space, Modal, message, Input, Select } from 'antd';
 import type { TableColumnsType } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined, SearchOutlined } from '@ant-design/icons';
 import { ScriptModal } from '../../components/operations/ScriptModal';
 import { useScripts, useDeleteScript } from '../../hooks/useScripts';
 import type { Script } from '../../api/operations';
@@ -18,13 +18,21 @@ const INTERPRETER_LABELS: Record<string, string> = {
   python3: 'Python3',
 };
 
+const INTERPRETER_OPTIONS = [
+  { value: 'bash', label: 'Bash' },
+  { value: 'sh', label: 'Shell' },
+  { value: 'python3', label: 'Python3' },
+];
+
 export default function ScriptsPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingScript, setEditingScript] = useState<Script | undefined>();
+  const [nameSearch, setNameSearch] = useState('');
+  const [interpreterFilter, setInterpreterFilter] = useState<string | undefined>();
 
-  const { scripts, total, isLoading, refetch } = useScripts(page, pageSize);
+  const { scripts, total, isLoading, refetch } = useScripts(page, pageSize, interpreterFilter, nameSearch);
   const deleteMutation = useDeleteScript();
 
   const handleEdit = (record: Script) => {
@@ -54,6 +62,16 @@ export default function ScriptsPage() {
   const handleModalClose = () => {
     setModalOpen(false);
     setEditingScript(undefined);
+  };
+
+  const handleSearch = (value: string) => {
+    setNameSearch(value);
+    setPage(1);
+  };
+
+  const handleInterpreterChange = (value: string | undefined) => {
+    setInterpreterFilter(value);
+    setPage(1);
   };
 
   const columns: TableColumnsType<Script> = [
@@ -115,6 +133,37 @@ export default function ScriptsPage() {
         >
           上传脚本
         </Button>
+      </div>
+
+      {/* Filter Bar */}
+      <div
+        className="bg-white border border-gray-200 rounded p-4 mb-4"
+        style={{ borderColor: '#f0f0f0' }}
+      >
+        <div className="flex items-center gap-4 flex-wrap">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-gray-600">名称:</span>
+            <Input
+              placeholder="搜索脚本名称"
+              prefix={<SearchOutlined />}
+              allowClear
+              style={{ width: 200 }}
+              value={nameSearch}
+              onChange={(e) => handleSearch(e.target.value)}
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-gray-600">解释器:</span>
+            <Select
+              placeholder="选择解释器"
+              style={{ width: 140 }}
+              allowClear
+              value={interpreterFilter}
+              onChange={handleInterpreterChange}
+              options={INTERPRETER_OPTIONS}
+            />
+          </div>
+        </div>
       </div>
 
       {/* Table */}

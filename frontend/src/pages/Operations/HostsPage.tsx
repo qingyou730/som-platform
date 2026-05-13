@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Table, Button, Tag, Space, Modal, message } from 'antd';
+import { Table, Button, Tag, Space, Modal, message, Input, Select } from 'antd';
 import type { TableColumnsType } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined, AimOutlined, CheckCircleOutlined, CloseCircleOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, DeleteOutlined, AimOutlined, CheckCircleOutlined, CloseCircleOutlined, SearchOutlined } from '@ant-design/icons';
 import { HostModal } from '../../components/operations/HostModal';
 import { useHosts, useDeleteHost, useTestHostConnection } from '../../hooks/useHosts';
 import { useCredentials } from '../../hooks/useCredentials';
@@ -14,8 +14,10 @@ export default function HostsPage() {
   const [editingHost, setEditingHost] = useState<Host | undefined>();
   const [testingHostId, setTestingHostId] = useState<number | null>(null);
   const [testResult, setTestResult] = useState<{id: number; success: boolean; error?: string} | null>(null);
+  const [nameSearch, setNameSearch] = useState('');
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
 
-  const { hosts, total, isLoading, refetch } = useHosts(page, pageSize);
+  const { hosts, total, isLoading, refetch } = useHosts(page, pageSize, selectedTags, nameSearch);
   const { credentials } = useCredentials(1, 100);
   const deleteMutation = useDeleteHost();
   const testMutation = useTestHostConnection();
@@ -71,6 +73,16 @@ export default function HostsPage() {
   const handleModalClose = () => {
     setModalOpen(false);
     setEditingHost(undefined);
+  };
+
+  const handleSearch = (value: string) => {
+    setNameSearch(value);
+    setPage(1);
+  };
+
+  const handleTagsChange = (values: string[]) => {
+    setSelectedTags(values);
+    setPage(1);
   };
 
   const columns: TableColumnsType<Host> = [
@@ -165,6 +177,41 @@ export default function HostsPage() {
         >
           添加主机
         </Button>
+      </div>
+
+      {/* Filter Bar */}
+      <div
+        className="bg-white border border-gray-200 rounded p-4 mb-4"
+        style={{ borderColor: '#f0f0f0' }}
+      >
+        <div className="flex items-center gap-4 flex-wrap">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-gray-600">名称/IP:</span>
+            <Input
+              placeholder="搜索名称或IP"
+              prefix={<SearchOutlined />}
+              allowClear
+              style={{ width: 180 }}
+              value={nameSearch}
+              onChange={(e) => handleSearch(e.target.value)}
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-gray-600">标签:</span>
+            <Select
+              mode="multiple"
+              placeholder="选择标签"
+              style={{ minWidth: 160 }}
+              allowClear
+              value={selectedTags}
+              onChange={handleTagsChange}
+            >
+              {hosts.flatMap(h => h.tags || []).filter((tag, idx, arr) => arr.indexOf(tag) === idx).map(tag => (
+                <Select.Option key={tag} value={tag}>{tag}</Select.Option>
+              ))}
+            </Select>
+          </div>
+        </div>
       </div>
 
       {/* Table */}

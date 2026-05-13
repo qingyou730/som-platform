@@ -105,10 +105,12 @@ export interface PaginatedResponse<T> {
 // ============ Credential API ============
 
 export const credentialApi = {
-  list: async (page = 1, pageSize = 20): Promise<PaginatedResponse<Credential>> => {
-    const response = await apiClient.get('/credentials', {
-      params: { page, pageSize },
-    });
+  list: async (page = 1, pageSize = 20, name?: string): Promise<PaginatedResponse<Credential>> => {
+    const params: Record<string, unknown> = { page, pageSize };
+    if (name) {
+      params.name = name;
+    }
+    const response = await apiClient.get('/credentials', { params });
     return response.data.data;
   },
 
@@ -145,10 +147,13 @@ export const credentialApi = {
 // ============ Host API ============
 
 export const hostApi = {
-  list: async (page = 1, pageSize = 20, tags?: string[]): Promise<PaginatedResponse<Host>> => {
+  list: async (page = 1, pageSize = 20, tags?: string[], name?: string): Promise<PaginatedResponse<Host>> => {
     const params: Record<string, unknown> = { page, pageSize };
     if (tags && tags.length > 0) {
       params.tags = tags.join(',');
+    }
+    if (name) {
+      params.name = name;
     }
     const response = await apiClient.get('/hosts', { params });
     return response.data.data;
@@ -182,10 +187,13 @@ export const hostApi = {
 // ============ Script API ============
 
 export const scriptApi = {
-  list: async (page = 1, pageSize = 20, interpreter?: string): Promise<PaginatedResponse<Script>> => {
+  list: async (page = 1, pageSize = 20, interpreter?: string, name?: string): Promise<PaginatedResponse<Script>> => {
     const params: Record<string, unknown> = { page, pageSize };
     if (interpreter) {
       params.interpreter = interpreter;
+    }
+    if (name) {
+      params.name = name;
     }
     const response = await apiClient.get('/scripts', { params });
     return response.data.data;

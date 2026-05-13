@@ -38,6 +38,7 @@ func (c *HostController) ListHosts(ctx *gin.Context) {
 	page, _ := strconv.Atoi(ctx.DefaultQuery("page", "1"))
 	pageSize, _ := strconv.Atoi(ctx.DefaultQuery("pageSize", "20"))
 	tagsParam := ctx.Query("tags") // comma-separated
+	name := ctx.Query("name")
 
 	if page < 1 {
 		page = 1
@@ -55,7 +56,7 @@ func (c *HostController) ListHosts(ctx *gin.Context) {
 		}
 	}
 
-	hosts, total, err := c.svc.ListHosts(page, pageSize, tags)
+	hosts, total, err := c.svc.ListHosts(page, pageSize, tags, name)
 	if err != nil {
 		response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_LIST_HOSTS", "Failed to list hosts", errors.LayerHandler, requestIDStr))
 		return

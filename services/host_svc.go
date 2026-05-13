@@ -89,7 +89,7 @@ func (s *HostService) GetHost(id uint) (*models.Host, error) {
 }
 
 // ListHosts returns all hosts (paginated)
-func (s *HostService) ListHosts(page, pageSize int, tags []string) ([]models.Host, int64, error) {
+func (s *HostService) ListHosts(page, pageSize int, tags []string, name string) ([]models.Host, int64, error) {
 	var hosts []models.Host
 	var total int64
 
@@ -99,6 +99,9 @@ func (s *HostService) ListHosts(page, pageSize int, tags []string) ([]models.Hos
 		for _, tag := range tags {
 			query = query.Where("JSON_CONTAINS(tags, ?)", fmt.Sprintf(`"%s"`, tag))
 		}
+	}
+	if name != "" {
+		query = query.Where("name LIKE ? OR hostname LIKE ?", "%"+name+"%", "%"+name+"%")
 	}
 
 	query.Count(&total)
