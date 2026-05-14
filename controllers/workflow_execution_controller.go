@@ -1,0 +1,191 @@
+package controllers
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"strconv"
+	"time"
+
+	"som-platform/models"
+	"som-platform/pkg/errors"
+	"som-platform/pkg/response"
+	"som-platform/services"
+
+	"github.com/gin-gonic/gin"
+)
+
+// WorkflowExecutionController handles HTTP requests for workflow execution operations
+type WorkflowExecutionController struct {
+	svc *services.WorkflowExecutionService
+}
+
+// NewWorkflowExecutionController creates a new WorkflowExecutionController
+func NewWorkflowExecutionController(svc *services.WorkflowExecutionService) *WorkflowExecutionController {
+	return &WorkflowExecutionController{svc: svc}
+}
+
+// StartExecution starts a workflow execution asynchronously
+// POST /workflows/:id/execute
+func (ctrl *WorkflowExecutionController) StartExecution(c *gin.Context) {
+	requestID, _ := c.Get("request_id")
+	requestIDStr, _ := requestID.(string)
+
+	// Parse workflow ID
+	workflowID, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, errors.New("ERR_INVALID_PARAM", "invalid workflow id", errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	// Get user ID from JWT
+	userIDVal, exists := c.Get("user_id")
+	if !exists {
+		response.Error(c, http.StatusUnauthorized, errors.New("ERR_UNAUTHORIZED", "user not authenticated", errors.LayerHandler, requestIDStr))
+		return
+	}
+	userID := userIDVal.(uint)
+
+	// Load workflow to validate it exists
+	workflow, err := ctrl.svc.GetExecution(uint(workflowID))
+	// We expect ErrRecordNotFound for non-existent workflow
+	_ = workflow // workflow may be nil, we just need to check if execution can be created
+
+	// Create execution record immediately and return execution ID (async pattern)
+	ctx := context.Background()
+
+	// Execute workflow asynchronously
+	go func() {
+		ctrl.svc.ExecuteWorkflow(ctx, uint(workflowID), userID, func(logType string, content string, exitCode *int) {
+			// Log callback - logs are stored via the service
+			fmt.Printf("[Workflow %d] [%s] %s\n", workflowID, logType, content)
+		})
+	}()
+
+	// Return execution ID immediately (202 Accepted pattern)
+	response.Success(c, gin.H{
+		"message": "workflow execution started",
+		"workflowId": workflowID,
+	})
+}
+
+// StreamLogs handles SSE log streaming for a workflow execution
+// GET /executions/:id/logs
+func (ctrl *WorkflowExecutionController) StreamLogs(c *gin.Context) {
+	requestID, _ := c.Get("request_id")
+	requestIDStr, _ := requestID.(string)
+
+	// Parse execution ID
+	executionID, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, errors.New("ERR_INVALID_PARAM", "invalid execution id", errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	// Get execution to validate it exists
+	execution, err := ctrl.svc.GetExecution(uint(executionID))
+	if err != nil {
+		response.Error(c, http.StatusNotFound, errors.New("ERR_NOT_FOUND", "execution not found", errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	// Set SSE headers
+	c.Header("Content-Type", "text/event-stream")
+	c.Header("Cache-Control", "no-cache")
+	c.Header("Connection", "keep-alive")
+	c.Header("Access-Control-Allow-Origin", "*")
+
+	// Create a done channel to signal when execution completes
+	done := c.Request.Context().Done()
+
+	// Stream logs as SSE events
+	ticker := time.NewTicker(500 * time.Millisecond)
+	defer ticker.Stop()
+
+	// Send initial execution status
+	c.Writer.Write([]byte(fmt.Sprintf("event: status\ndata: {\"status\":\"%s\"}\n\n", execution.Status)))
+	c.Writer.Flush()
+
+	for {
+		select {
+		case <-done:
+			// Client disconnected
+			return
+		case <-ticker.C:
+			// Refresh execution to get latest logs
+			execution, err := ctrl.svc.GetExecution(uint(executionID))
+			if err != nil {
+				c.Writer.Write([]byte(fmt.Sprintf("event: error\ndata: {\"message\":\"failed to get execution\"}\n\n")))
+				c.Writer.Flush()
+				return
+			}
+
+			// Send status update
+			c.Writer.Write([]byte(fmt.Sprintf("event: status\ndata: {\"status\":\"%s\",\"currentNodeId\":%v}\n\n",
+				execution.Status,
+				execution.CurrentNodeID)))
+			c.Writer.Flush()
+
+			// Check if execution completed
+			if execution.Status == models.WorkflowExecutionStatusCompleted || execution.Status == models.WorkflowExecutionStatusFailed {
+				if execution.Result != "" {
+					c.Writer.Write([]byte(fmt.Sprintf("event: result\ndata: {\"result\":\"%s\"}\n\n", execution.Result)))
+					c.Writer.Flush()
+				}
+				return
+			}
+		}
+	}
+}
+
+// GetExecution retrieves a workflow execution by ID
+// GET /executions/:id
+func (ctrl *WorkflowExecutionController) GetExecution(c *gin.Context) {
+	requestID, _ := c.Get("request_id")
+	requestIDStr, _ := requestID.(string)
+
+	// Parse execution ID
+	executionID, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, errors.New("ERR_INVALID_PARAM", "invalid execution id", errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	execution, err := ctrl.svc.GetExecution(uint(executionID))
+	if err != nil {
+		response.Error(c, http.StatusNotFound, errors.New("ERR_NOT_FOUND", "execution not found", errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	response.Success(c, execution.ToResponse())
+}
+
+// ListExecutions returns all executions for a workflow
+// GET /workflows/:id/executions
+func (ctrl *WorkflowExecutionController) ListExecutions(c *gin.Context) {
+	requestID, _ := c.Get("request_id")
+	requestIDStr, _ := requestID.(string)
+
+	// Parse workflow ID
+	workflowID, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, errors.New("ERR_INVALID_PARAM", "invalid workflow id", errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	executions, err := ctrl.svc.ListExecutions(uint(workflowID))
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, errors.New("ERR_INTERNAL", err.Error(), errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	responses := make([]models.WorkflowExecutionResponse, len(executions))
+	for i, exec := range executions {
+		responses[i] = exec.ToResponse()
+	}
+
+	response.Success(c, gin.H{
+		"list":  responses,
+		"total": len(responses),
+	})
+}

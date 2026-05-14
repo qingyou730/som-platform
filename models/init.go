@@ -31,6 +31,7 @@ func InitDB(cfg config.DatabaseConfig) (*gorm.DB, error) {
 		&PrometheusConfig{}, // Phase 18: Prometheus configuration
 		&AlertRule{}, // Phase 29: Prometheus alert rules (env migration)
 		&Workflow{}, &WorkflowNode{}, &WorkflowEdge{}, // Phase 32: Workflow canvas
+		&WorkflowExecution{}, &WorkflowExecutionLog{}, // Phase 33: Workflow execution
 	); err != nil {
 		log.Printf("warning: AutoMigrate failed: %v", err)
 	}

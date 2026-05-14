@@ -132,6 +132,7 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 		credSvc := services.NewCredentialService(db, cfg.Security.AESKey)
 		hostSvc := services.NewHostService(db, credSvc, cfg.SSH.MaxConcurrency)
 		scriptSvc := services.NewScriptService(db)
+		sshExecutor := services.NewSSHExecutor(credSvc)
 
 		credCtrl := controllers.NewCredentialController(credSvc)
 		hostCtrl := controllers.NewHostController(hostSvc)
@@ -156,7 +157,8 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 		// Workflow service and controller (Phase 32)
 		workflowSvc := services.NewWorkflowService(db)
 		workflowCtrl := controllers.NewWorkflowController(workflowSvc)
-		RegisterWorkflowRoutes(v1, jwtMiddleware, workflowCtrl)
+
+		// Workflow execution service and controller (Phase 33) - initialized inside Redis block where snowflake node is available
 
 		// Dashboard routes (Phase 28) - requires Redis for online user tracking
 		if cfg.Redis.Host != "" {
@@ -182,6 +184,7 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 		var execSvc *services.ExecutionService
 		var execCtrl *controllers.ExecutionController
 		var wsHandler *services.WebSocketHandler
+		var workflowExecCtrl *controllers.WorkflowExecutionController
 		if cfg.Redis.Host != "" {
 			// Initialize Redis client
 			rdb := redis.NewClient(&redis.Options{
@@ -196,8 +199,11 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 			execSvc = services.NewExecutionService(db, rdb, node)
 			execCtrl = controllers.NewExecutionController(execSvc)
 
+			// Workflow execution service and controller (Phase 33) - uses same snowflake node
+			workflowExecSvc := services.NewWorkflowExecutionService(db, sshExecutor, node)
+			workflowExecCtrl = controllers.NewWorkflowExecutionController(workflowExecSvc)
+
 			// Start execution worker with pub/sub for WebSocket streaming
-			sshExecutor := services.NewSSHExecutor(credSvc)
 			pubsubSvc := services.NewPubSubService(rdb)
 			worker := services.NewExecutionWorker(db, rdb, execSvc, hostSvc, scriptSvc, sshExecutor, pubsubSvc, cfg.SSH.MaxConcurrency)
 			worker.Start()
@@ -208,6 +214,8 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 			// TODO: Stop worker gracefully on shutdown
 			_ = worker
 		}
+
+		RegisterWorkflowRoutes(v1, jwtMiddleware, workflowCtrl, workflowExecCtrl)
 
 		RegisterExecutionRoutes(v1, execCtrl, jwtMiddleware, casbinSvc)
 		if wsHandler != nil {
