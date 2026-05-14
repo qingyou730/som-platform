@@ -25,6 +25,8 @@
   - [x] 32-03-PLAN.md — Frontend: API client, hooks, store update
   - [x] 32-04-PLAN.md — Frontend: WorkflowList, WorkflowEditor pages, routing
 - [ ] Phase 33: 工作流执行与日志
+  - [x] 33-01-PLAN.md — Backend: models, service, controller, routes
+  - [x] 33-02-PLAN.md — Frontend: API, hooks, execution status page
 - [ ] Phase 34: 技术实现（选型、数据模型、状态）
 
 </details>
@@ -45,7 +47,7 @@
 |-------|----------------|--------|-----------|
 | 31. 工作流画布与节点 | 1/1 | Complete | 2026-05-13 |
 | 32. 工作流 CRUD | 3/4 | In Progress|  |
-| 33. 工作流执行与日志 | 0/0 | Pending | - |
+| 33. 工作流执行与日志 | 2/2 | In Progress|  |
 | 34. 技术实现（选型、数据模型、状态） | 0/0 | Pending | - |
 | 27. K8s 详情页与操作 | 5/5 | Complete | 2026-05-11 |
 | 28. 仪表盘增强 | 2/2 | Complete | 2026-05-11 |
