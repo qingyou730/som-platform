@@ -6,6 +6,7 @@ import type {
   UpdateWorkflowRequest,
   WorkflowNode,
   WorkflowEdge,
+  WorkflowExecution,
 } from '../types/workflow';
 
 // Convert ReactFlow nodes/edges to API format
@@ -85,5 +86,17 @@ export const workflowApi = {
   saveCanvas: async (id: number, nodes: WorkflowNode[], edges: WorkflowEdge[]): Promise<Workflow> => {
     const response = await apiClient.put(`/workflows/${id}/canvas`, { nodes, edges });
     return apiToWorkflow(response.data.data);
+  },
+
+  // Start workflow execution (returns execution ID immediately)
+  startExecution: async (workflowId: number): Promise<{ executionId: number }> => {
+    const response = await apiClient.post(`/workflows/${workflowId}/execute`);
+    return response.data.data;
+  },
+
+  // Get execution status
+  getExecution: async (executionId: number): Promise<WorkflowExecution> => {
+    const response = await apiClient.get(`/executions/${executionId}`);
+    return response.data.data;
   },
 };

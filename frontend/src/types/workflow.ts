@@ -75,6 +75,31 @@ export interface UpdateWorkflowRequest {
   status?: WorkflowStatus;
 }
 
+// Execution status
+export type WorkflowExecutionStatus = 'pending' | 'running' | 'completed' | 'failed';
+
+// Workflow execution model (mirrors backend)
+export interface WorkflowExecution {
+  id: number;
+  workflowId: number;
+  status: WorkflowExecutionStatus;
+  currentNodeId?: number;
+  startedAt?: string;
+  completedAt?: string;
+  result?: string;
+  createdBy: number;
+  createdAt: string;
+}
+
+// Log entry from SSE
+export interface WorkflowExecutionLog {
+  nodeId: number;
+  nodeName: string;
+  content: string;
+  logType: 'output' | 'error' | 'info';
+  exitCode?: number;
+}
+
 // Workflow state interface (for Zustand store)
 export interface WorkflowState {
   nodes: Node[];
