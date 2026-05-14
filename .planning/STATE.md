@@ -4,13 +4,13 @@ milestone: v2.2
 milestone_name: 前端可拖拽工作流编排器
 status: Milestone initialized
 stopped_at: N/A
-last_updated: "2026-05-14T03:12:00.123Z"
+last_updated: "2026-05-14T03:19:23.030Z"
 last_activity: 2026-05-13 -- v2.2 milestone initialized
 progress:
   total_phases: 12
-  completed_phases: 10
-  total_plans: 32
-  completed_plans: 31
+  completed_phases: 11
+  total_plans: 33
+  completed_plans: 32
   percent: 97
 ---
 
