@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Button, message, Space, Typography } from 'antd';
 import { ArrowLeftOutlined, SaveOutlined, PlayCircleOutlined } from '@ant-design/icons';
 import { useMutation } from '@tanstack/react-query';
-import { WorkflowCanvas } from '../WorkflowCanvas/WorkflowCanvas';
+import { WorkflowCanvas } from './WorkflowCanvas/WorkflowCanvas';
 import { useWorkflow, useSaveWorkflowCanvas, useUpdateWorkflow } from '../hooks/useWorkflows';
 import { useLoadWorkflowToCanvas } from '../hooks/useWorkflows';
 import { useWorkflowStore } from '../stores/workflowStore';
@@ -16,9 +16,9 @@ export default function WorkflowEditorPage() {
   const params = useParams();
   const id = params.id ? parseInt(params.id, 10) : null;
 
-  const { data: workflow, isLoading, error } = useWorkflow(id);
+  const { data: workflow, error } = useWorkflow(id);
   const saveCanvasMutation = useSaveWorkflowCanvas();
-  const updateMutation = useUpdateWorkflow();
+  
   const loadWorkflowToCanvas = useLoadWorkflowToCanvas();
   const executeMutation = useMutation({
     mutationFn: (workflowId: number) => workflowApi.startExecution(workflowId),
@@ -79,7 +79,7 @@ export default function WorkflowEditorPage() {
   if (error) {
     return (
       <div style={{ padding: 24 }}>
-        <message.error>加载工作流失败</message.error>
+        <Typography.Text type="danger">加载工作流失败</Typography.Text>
       </div>
     );
   }
