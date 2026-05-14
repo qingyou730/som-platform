@@ -1,4 +1,4 @@
-import { Node, Edge, NodeChange, EdgeChange, Handle, Position, NodeProps } from '@xyflow/react';
+import type { Node, Edge, NodeChange, EdgeChange, Handle, Position, NodeProps } from '@xyflow/react';
 
 export type { Node, Edge, NodeChange, EdgeChange, Handle, Position, NodeProps };
 
