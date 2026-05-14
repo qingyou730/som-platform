@@ -1,15 +1,16 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef, forwardRef, useImperativeHandle } from 'react';
 import {
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
   addEdge,
+  useNodesState,
+  useEdgesState,
   type Connection,
   type Node,
   type OnConnect,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { useWorkflowStore } from '../../stores/workflowStore';
 import { ShellScriptNode } from './nodes/ShellScriptNode';
 import { HttpRequestNode } from './nodes/HttpRequestNode';
 import { NodeLibrary } from './NodeLibrary';
@@ -26,9 +27,15 @@ function isValidSerialConnection(connection: Connection | { source?: string; tar
   return true;
 }
 
-function WorkflowCanvasInner() {
-  const { nodes, edges, onNodesChange, onEdgesChange, addNode } = useWorkflowStore();
+function WorkflowCanvasInner({ ref }: { ref: any }) {
+  const [nodes, setNodes, onNodesChange] = useNodesState([]);
+  const [edges, setEdges, onEdgesChange] = useEdgesState([]);
   const { screenToFlowPosition } = useReactFlow();
+
+  // Expose getCanvasData via ref
+  useImperativeHandle(ref, () => ({
+    getCanvasData: () => ({ nodes, edges }),
+  }));
 
   const onDragOver = useCallback((event: React.DragEvent) => {
     event.preventDefault();
@@ -63,23 +70,25 @@ function WorkflowCanvasInner() {
         },
       };
 
-      addNode(newNode);
+      setNodes((nds) => [...nds, newNode]);
     },
-    [screenToFlowPosition, addNode]
+    [screenToFlowPosition, setNodes]
   );
 
   const onConnect: OnConnect = useCallback(
     (connection: Connection) => {
-      addEdge(
-        {
-          ...connection,
-          type: 'smoothstep',
-          animated: true,
-        },
-        edges
+      setEdges((eds) =>
+        addEdge(
+          {
+            ...connection,
+            type: 'smoothstep',
+            animated: true,
+          },
+          eds
+        )
       );
     },
-    [edges, addEdge]
+    [setEdges]
   );
 
   const defaultEdgeOptions = useMemo(
@@ -105,19 +114,21 @@ function WorkflowCanvasInner() {
           nodeTypes={nodeTypes}
           isValidConnection={isValidSerialConnection}
           defaultEdgeOptions={defaultEdgeOptions}
-          fitView
+          fitView={false}
           style={{ backgroundColor: '#f5f5f5' }}
         />
       </div>
-      <ConfigPanel />
+      <ConfigPanel nodes={nodes} edges={edges} onNodesChange={setNodes} onEdgesChange={setEdges} />
     </div>
   );
 }
 
-export function WorkflowCanvas() {
+export const WorkflowCanvas = forwardRef<{ getCanvasData: () => { nodes: any[]; edges: any[] } }>((_, ref) => {
   return (
     <ReactFlowProvider>
-      <WorkflowCanvasInner />
+      <WorkflowCanvasInner ref={ref} />
     </ReactFlowProvider>
   );
-}
+});
+
+WorkflowCanvas.displayName = 'WorkflowCanvas';

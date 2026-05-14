@@ -1,7 +1,6 @@
-import { useCallback } from 'react';
-import { Drawer, Form, Input, Select, Button, Space, message } from 'antd';
-import { useOnSelectionChange } from '@xyflow/react';
-import { useWorkflowStore } from '../../stores/workflowStore';
+import { useState, useCallback, useMemo } from 'react';
+import { Drawer, Form, Input, Select, Button, Space } from 'antd';
+import { useOnSelectionChange, type Node, type Edge, type NodeChange } from '@xyflow/react';
 import type { ShellScriptNodeData, HttpRequestNodeData } from '../../types/workflow';
 
 const { TextArea } = Input;
@@ -11,13 +10,12 @@ interface KeyValuePair {
   value: string;
 }
 
-function KeyValueEditor({
-  value = {},
-  onChange,
-}: {
+interface KeyValueEditorProps {
   value?: Record<string, string>;
   onChange: (val: Record<string, string>) => void;
-}) {
+}
+
+function KeyValueEditor({ value = {}, onChange }: KeyValueEditorProps) {
   const pairs: KeyValuePair[] = Object.entries(value || {}).map(([key, val]) => ({ key, value: val }));
 
   const updatePair = (index: number, field: 'key' | 'value', newVal: string) => {
@@ -68,24 +66,43 @@ function KeyValueEditor({
   );
 }
 
-export function ConfigPanel() {
-  const { nodes, selectedNodeId, updateNodeData, setSelectedNode } = useWorkflowStore();
-  const [form] = Form.useForm();
+interface ConfigPanelProps {
+  nodes: Node[];
+  edges: Edge[];
+  onNodesChange: (changes: NodeChange[]) => void;
+  onEdgesChange: (changes: any[]) => void;
+}
+
+export function ConfigPanel({ nodes, onNodesChange }: ConfigPanelProps) {
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
   useOnSelectionChange({
     onChange: useCallback(
-      ({ nodes: selectedNodes }) => {
+      ({ nodes: selectedNodes }: { nodes: Node[] }) => {
         if (selectedNodes.length === 1) {
-          setSelectedNode(selectedNodes[0].id);
+          setSelectedNodeId(selectedNodes[0].id);
         } else {
-          setSelectedNode(null);
+          setSelectedNodeId(null);
         }
       },
-      [setSelectedNode]
+      []
     ),
   });
 
-  const selectedNode = nodes.find((n) => n.id === selectedNodeId);
+  const selectedNode = useMemo(() => nodes.find((n) => n.id === selectedNodeId), [nodes, selectedNodeId]);
+
+  const updateNodeData = useCallback(
+    (id: string, data: Record<string, unknown>) => {
+      onNodesChange([
+        {
+          type: 'change',
+          id,
+          node: { ...nodes.find((n) => n.id === id), data: { ...nodes.find((n) => n.id === id)?.data, ...data } } as Node,
+        },
+      ]);
+    },
+    [nodes, onNodesChange]
+  );
 
   const handleFieldChange = (field: string, value: unknown) => {
     if (selectedNodeId) {
@@ -169,7 +186,7 @@ export function ConfigPanel() {
       placement="right"
       width={320}
       open={!!selectedNodeId}
-      onClose={() => setSelectedNode(null)}
+      onClose={() => setSelectedNodeId(null)}
       getContainer={false}
       styles={{ body: { padding: 16 } }}
     >

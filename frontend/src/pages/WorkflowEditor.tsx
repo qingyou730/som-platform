@@ -1,42 +1,41 @@
-import { useEffect } from 'react';
+import { useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Button, message, Space, Typography } from 'antd';
 import { ArrowLeftOutlined, SaveOutlined, PlayCircleOutlined } from '@ant-design/icons';
 import { useMutation } from '@tanstack/react-query';
 import { WorkflowCanvas } from './WorkflowCanvas/WorkflowCanvas';
-import { useWorkflow, useSaveWorkflowCanvas, useUpdateWorkflow } from '../hooks/useWorkflows';
-import { useLoadWorkflowToCanvas } from '../hooks/useWorkflows';
-import { useWorkflowStore } from '../stores/workflowStore';
+import { useWorkflow, useSaveWorkflowCanvas } from '../hooks/useWorkflows';
 import { workflowApi } from '../api/workflow';
 
 const { Title } = Typography;
+
+// Ref to expose canvas state to parent
+export interface WorkflowCanvasHandle {
+  getCanvasData: () => { nodes: any[]; edges: any[] };
+}
 
 export default function WorkflowEditorPage() {
   const navigate = useNavigate();
   const params = useParams();
   const id = params.id ? parseInt(params.id, 10) : null;
+  const canvasRef = useRef<{ getCanvasData: () => { nodes: any[]; edges: any[] } }>(null);
 
   const { data: workflow, error } = useWorkflow(id);
   const saveCanvasMutation = useSaveWorkflowCanvas();
-  
-  const loadWorkflowToCanvas = useLoadWorkflowToCanvas();
+
   const executeMutation = useMutation({
     mutationFn: (workflowId: number) => workflowApi.startExecution(workflowId),
   });
-
-  const nodes = useWorkflowStore((state) => state.nodes);
-  const edges = useWorkflowStore((state) => state.edges);
-
-  useEffect(() => {
-    if (workflow) {
-      loadWorkflowToCanvas(workflow);
-    }
-  }, [workflow, loadWorkflowToCanvas]);
 
   const handleSave = async () => {
     if (!id) return;
 
     try {
+      const canvasData = canvasRef.current?.getCanvasData();
+      if (!canvasData) return;
+
+      const { nodes, edges } = canvasData;
+
       // Convert ReactFlow nodes to API format
       const apiNodes = nodes.map((node, index) => ({
         id: node.id,
@@ -122,7 +121,7 @@ export default function WorkflowEditorPage() {
         </Button>
       </div>
       <div style={{ flex: 1 }}>
-        <WorkflowCanvas />
+        <WorkflowCanvas ref={canvasRef} />
       </div>
     </div>
   );
