@@ -1,5 +1,27 @@
 # Milestones
 
+## v2.2 前端可拖拽工作流编排器 (In Progress: 2026-05-13)
+
+**Phases:** 4 phases (31-34)
+
+**Goal:** 实现可视化工作流编排器，支持拖拽节点（Shell 脚本、HTTP 请求）到画布，配置节点参数，保存/加载工作流
+
+**Key features:**
+
+- 工作流画布：左侧节点库 + 中间画布 + 右侧配置面板
+- 节点类型：Shell 脚本节点、HTTP 请求节点
+- 节点连线：串行执行顺序
+- 工作流 CRUD：创建/编辑/删除/加载
+- 工作流执行：触发执行 + 实时日志（SSE/WebSocket）
+
+**Phase breakdown:**
+- Phase 31: 工作流画布与节点
+- Phase 32: 工作流 CRUD
+- Phase 33: 工作流执行与日志
+- Phase 34: 技术实现（选型、数据模型、状态）
+
+---
+
 ## v2.1 K8s 详情 + 告警规则 + 执行历史 + 仪表盘增强 (Shipped: 2026-05-13)
 
 **Phases completed:** 4 phases, 13 plans

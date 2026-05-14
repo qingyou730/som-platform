@@ -23,6 +23,9 @@ import ExecutionDetailPage from './pages/Operations/ExecutionDetailPage';
 import PendingUsersPage from './pages/Operations/PendingUsersPage';
 import UsersPage from './pages/Operations/UsersPage';
 import AnnouncementsPage from './pages/Announcements';
+import WorkflowListPage from './pages/WorkflowList';
+import WorkflowEditorPage from './pages/WorkflowEditor';
+import WorkflowExecutionStatusPage from './pages/WorkflowExecutionStatus';
 import KubernetesPage from './pages/Kubernetes';
 import ClusterOverviewPage from './pages/Kubernetes/ClusterOverviewPage';
 import PodListPage from './pages/Kubernetes/PodListPage';
@@ -70,6 +73,10 @@ export default function App() {
               <Route path="operations/users" element={<UsersPage />} />
               {/* Announcement routes - Phase 13 */}
               <Route path="announcements" element={<AnnouncementsPage />} />
+              {/* Workflow routes - Phase 32 */}
+              <Route path="workflows" element={<WorkflowListPage />} />
+              <Route path="workflows/:id" element={<WorkflowEditorPage />} />
+              <Route path="workflows/:id/executions/:executionId" element={<WorkflowExecutionStatusPage />} />
               {/* Kubernetes routes - Phase 7 */}
               <Route path="kubernetes">
                 <Route index element={<KubernetesPage />} />

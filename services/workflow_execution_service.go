@@ -1,0 +1,358 @@
+package services
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"sort"
+	"time"
+
+	"som-platform/models"
+
+	"github.com/sony/sonyflake"
+	"gorm.io/gorm"
+)
+
+// parseNodeConfig parses node configuration from map to struct
+func parseNodeConfig[T any](configData map[string]interface{}) (T, error) {
+	var config T
+	data, err := json.Marshal(configData)
+	if err != nil {
+		return config, err
+	}
+	if err := json.Unmarshal(data, &config); err != nil {
+		return config, err
+	}
+	return config, nil
+}
+
+// WorkflowExecutionService handles workflow execution logic
+type WorkflowExecutionService struct {
+	db       *gorm.DB
+	sshExec  *SSHExecutor
+	snowflake *sonyflake.Sonyflake
+}
+
+// NewWorkflowExecutionService creates a new WorkflowExecutionService
+func NewWorkflowExecutionService(db *gorm.DB, sshExec *SSHExecutor, snowflake *sonyflake.Sonyflake) *WorkflowExecutionService {
+	return &WorkflowExecutionService{
+		db:       db,
+		sshExec:  sshExec,
+		snowflake: snowflake,
+	}
+}
+
+// ShellScriptConfig represents the configuration for a shell script node
+type ShellScriptConfig struct {
+	ScriptID uint   `json:"scriptId"`
+	HostID   uint   `json:"hostId"`
+}
+
+// HttpRequestConfig represents the configuration for an HTTP request node
+type HttpRequestConfig struct {
+	Method  string            `json:"method"`
+	URL     string            `json:"url"`
+	Headers map[string]string `json:"headers"`
+	Body    string            `json:"body"`
+}
+
+// LogCallback is a callback function for streaming logs via SSE
+type LogCallback func(logType string, content string, exitCode *int)
+
+// ExecuteWorkflow loads a workflow and executes its nodes in topological order
+func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflowID uint, userID uint, onLog LogCallback) error {
+	// Load workflow with nodes and edges
+	var workflow models.Workflow
+	if err := s.db.Preload("Nodes").Preload("Edges").First(&workflow, workflowID).Error; err != nil {
+		return fmt.Errorf("failed to load workflow: %w", err)
+	}
+
+	// Create execution record
+	execution := &models.WorkflowExecution{
+		WorkflowID: workflowID,
+		Status:     models.WorkflowExecutionStatusRunning,
+		CreatedBy:  userID,
+	}
+	if err := s.db.Create(execution).Error; err != nil {
+		return fmt.Errorf("failed to create execution record: %w", err)
+	}
+
+	// Update current node to first node
+	now := time.Now()
+	execution.StartedAt = &now
+	if len(workflow.Nodes) > 0 {
+		execution.CurrentNodeID = &workflow.Nodes[0].ID
+	}
+	s.db.Save(execution)
+
+	// Topological sort for execution order
+	order, err := s.topologicalSort(workflow.Nodes, workflow.Edges)
+	if err != nil {
+		s.updateExecutionStatus(execution.ID, models.WorkflowExecutionStatusFailed, fmt.Sprintf(" topological sort failed: %v", err))
+		return err
+	}
+
+	// Build node map for quick lookup
+	nodeMap := make(map[uint]models.WorkflowNode)
+	for _, node := range workflow.Nodes {
+		nodeMap[node.ID] = node
+	}
+
+	// Execute nodes serially
+	var lastResult string
+	for _, nodeID := range order {
+		// Check context cancellation
+		select {
+		case <-ctx.Done():
+			s.updateExecutionStatus(execution.ID, models.WorkflowExecutionStatusFailed, "execution cancelled")
+			return ctx.Err()
+		default:
+		}
+
+		node := nodeMap[nodeID]
+		execution.CurrentNodeID = &node.ID
+		s.db.Save(execution)
+
+		result, err := s.executeNode(ctx, &node, onLog)
+		if err != nil {
+			lastResult = fmt.Sprintf("node %d failed: %v", node.ID, err)
+			s.appendLog(execution.ID, node.ID, fmt.Sprintf("node-%d", node.ID), lastResult, "error", -1)
+			s.updateExecutionStatus(execution.ID, models.WorkflowExecutionStatusFailed, lastResult)
+			return fmt.Errorf(lastResult)
+		}
+
+		lastResult = result
+	}
+
+	// Execution completed successfully
+	s.updateExecutionStatus(execution.ID, models.WorkflowExecutionStatusCompleted, lastResult)
+	return nil
+}
+
+// topologicalSort performs topological sort on workflow nodes
+func (s *WorkflowExecutionService) topologicalSort(nodes []models.WorkflowNode, edges []models.WorkflowEdge) ([]uint, error) {
+	if len(nodes) == 0 {
+		return []uint{}, nil
+	}
+
+	// Build adjacency list and in-degree map
+	adj := make(map[uint][]uint)
+	inDegree := make(map[uint]int)
+
+	// Initialize all nodes
+	for _, node := range nodes {
+		adj[node.ID] = []uint{}
+		inDegree[node.ID] = 0
+	}
+
+	// Process edges
+	for _, edge := range edges {
+		adj[edge.SourceNodeID] = append(adj[edge.SourceNodeID], edge.TargetNodeID)
+		inDegree[edge.TargetNodeID]++
+	}
+
+	// Find all nodes with no incoming edges
+	var queue []uint
+	for nodeID, degree := range inDegree {
+		if degree == 0 {
+			queue = append(queue, nodeID)
+		}
+	}
+
+	// Sort queue for deterministic order
+	sort.Slice(queue, func(i, j int) bool { return queue[i] < queue[j] })
+
+	var result []uint
+	for len(queue) > 0 {
+		// Pop from front
+		nodeID := queue[0]
+		queue = queue[1:]
+		result = append(result, nodeID)
+
+		// Process neighbors
+		neighbors := adj[nodeID]
+		sort.Slice(neighbors, func(i, j int) bool { return neighbors[i] < neighbors[j] })
+
+		for _, neighbor := range neighbors {
+			inDegree[neighbor]--
+			if inDegree[neighbor] == 0 {
+				queue = append(queue, neighbor)
+			}
+		}
+	}
+
+	// Check for cycles
+	if len(result) != len(nodes) {
+		return nil, fmt.Errorf("cycle detected in workflow graph")
+	}
+
+	return result, nil
+}
+
+// executeNode executes a single workflow node
+func (s *WorkflowExecutionService) executeNode(ctx context.Context, node *models.WorkflowNode, onLog LogCallback) (string, error) {
+	var configData map[string]interface{}
+	if err := json.Unmarshal([]byte(node.Data), &configData); err != nil {
+		return "", fmt.Errorf("failed to parse node config: %w", err)
+	}
+
+	switch node.NodeType {
+	case "shellScript":
+		return s.executeShellScriptNode(ctx, node, configData, onLog)
+	case "httpRequest":
+		return s.executeHttpRequestNode(ctx, node, configData, onLog)
+	default:
+		return "", fmt.Errorf("unknown node type: %s", node.NodeType)
+	}
+}
+
+// executeShellScriptNode executes a shell script node using SSH
+func (s *WorkflowExecutionService) executeShellScriptNode(ctx context.Context, node *models.WorkflowNode, configData map[string]interface{}, onLog LogCallback) (string, error) {
+	config, err := parseNodeConfig[ShellScriptConfig](configData)
+	if err != nil {
+		return "", fmt.Errorf("failed to parse shell script config: %w", err)
+	}
+
+	// Load script
+	var script models.Script
+	if err := s.db.First(&script, config.ScriptID).Error; err != nil {
+		return "", fmt.Errorf("failed to load script: %w", err)
+	}
+
+	// Load host
+	var host models.Host
+	if err := s.db.First(&host, config.HostID).Error; err != nil {
+		return "", fmt.Errorf("failed to load host: %w", err)
+	}
+
+	onLog("info", fmt.Sprintf("Executing script '%s' on host '%s'", script.Name, host.Name), nil)
+
+	// Execute via SSH
+	output, exitCode, err := s.sshExec.ExecuteScriptOnHost(ctx, &host, &script)
+	if err != nil {
+		onLog("error", fmt.Sprintf("SSH execution error: %v", err), nil)
+		return "", err
+	}
+
+	if exitCode != 0 {
+		onLog("stderr", output, &exitCode)
+		return "", fmt.Errorf("script exited with code %d", exitCode)
+	}
+
+	onLog("stdout", output, &exitCode)
+	return output, nil
+}
+
+// executeHttpRequestNode executes an HTTP request node
+func (s *WorkflowExecutionService) executeHttpRequestNode(ctx context.Context, node *models.WorkflowNode, configData map[string]interface{}, onLog LogCallback) (string, error) {
+	config, err := parseNodeConfig[HttpRequestConfig](configData)
+	if err != nil {
+		return "", fmt.Errorf("failed to parse HTTP request config: %w", err)
+	}
+
+	onLog("info", fmt.Sprintf("Sending %s request to %s", config.Method, config.URL), nil)
+
+	// Build request
+	var body io.Reader
+	if config.Body != "" {
+		body = bytes.NewBufferString(config.Body)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, config.Method, config.URL, body)
+	if err != nil {
+		return "", fmt.Errorf("failed to create request: %w", err)
+	}
+
+	// Set headers
+	for key, value := range config.Headers {
+		req.Header.Set(key, value)
+	}
+
+	// Execute request
+	client := &http.Client{Timeout: 30 * time.Second}
+	resp, err := client.Do(req)
+	if err != nil {
+		onLog("error", fmt.Sprintf("HTTP request error: %v", err), nil)
+		return "", fmt.Errorf("HTTP request failed: %w", err)
+	}
+	defer resp.Body.Close()
+
+	// Read response body
+	respBody, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return "", fmt.Errorf("failed to read response body: %w", err)
+	}
+
+	respStr := string(respBody)
+	exitCode := resp.StatusCode
+	if resp.StatusCode >= 400 {
+		onLog("error", fmt.Sprintf("HTTP %d: %s", resp.StatusCode, respStr), &exitCode)
+		return "", fmt.Errorf("HTTP request failed with status %d", resp.StatusCode)
+	}
+
+	onLog("info", fmt.Sprintf("HTTP %d: %s", resp.StatusCode, respStr), &exitCode)
+	return respStr, nil
+}
+
+// StreamLogsSSE streams execution logs via Server-Sent Events
+func (s *WorkflowExecutionService) StreamLogsSSE(ctx context.Context, executionID uint, logChan <-chan models.WorkflowExecutionLog) {
+	// This would be called by the controller to stream logs
+	// The actual SSE streaming is handled in the controller using gin.Context
+}
+
+// GetExecution retrieves a workflow execution by ID
+func (s *WorkflowExecutionService) GetExecution(executionID uint) (*models.WorkflowExecution, error) {
+	var execution models.WorkflowExecution
+	if err := s.db.Preload("Workflow").Preload("Logs").First(&execution, executionID).Error; err != nil {
+		return nil, err
+	}
+	return &execution, nil
+}
+
+// ListExecutions returns all executions for a workflow
+func (s *WorkflowExecutionService) ListExecutions(workflowID uint) ([]models.WorkflowExecution, error) {
+	var executions []models.WorkflowExecution
+	query := s.db.Model(&models.WorkflowExecution{})
+	if workflowID > 0 {
+		query = query.Where("workflow_id = ?", workflowID)
+	}
+	if err := query.Preload("Workflow").Order("created_at DESC").Find(&executions).Error; err != nil {
+		return nil, err
+	}
+	return executions, nil
+}
+
+// updateExecutionStatus updates the execution status and result
+func (s *WorkflowExecutionService) updateExecutionStatus(executionID uint, status models.WorkflowExecutionStatus, result string) {
+	updates := map[string]interface{}{
+		"status": status,
+		"result": result,
+	}
+	now := time.Now()
+	if status == models.WorkflowExecutionStatusRunning {
+		updates["started_at"] = &now
+	}
+	if status == models.WorkflowExecutionStatusCompleted || status == models.WorkflowExecutionStatusFailed {
+		updates["completed_at"] = &now
+	}
+	s.db.Model(&models.WorkflowExecution{}).Where("id = ?", executionID).Updates(updates)
+}
+
+// appendLog appends a log entry to the execution
+func (s *WorkflowExecutionService) appendLog(executionID uint, nodeID uint, nodeName string, content string, logType string, exitCode int) {
+	log := models.WorkflowExecutionLog{
+		ExecutionID: executionID,
+		NodeID:      nodeID,
+		NodeName:    fmt.Sprintf("node-%d", nodeName),
+		LogContent:  content,
+		LogType:     logType,
+		Timestamp:   time.Now(),
+	}
+	if exitCode >= 0 {
+		log.ExitCode = &exitCode
+	}
+	s.db.Create(&log)
+}
