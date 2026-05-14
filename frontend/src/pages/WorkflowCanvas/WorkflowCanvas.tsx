@@ -4,10 +4,8 @@ import {
   ReactFlowProvider,
   useReactFlow,
   addEdge,
-  isValidConnection,
   type Connection,
   type Node,
-  type Edge,
   type OnConnect,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
@@ -22,7 +20,7 @@ const nodeTypes = {
   httpRequest: HttpRequestNode,
 };
 
-function isValidSerialConnection(connection: Connection): boolean {
+function isValidSerialConnection(connection: Connection | { source?: string; target?: string }): boolean {
   if (!connection.source || !connection.target) return false;
   if (connection.source === connection.target) return false;
   return true;

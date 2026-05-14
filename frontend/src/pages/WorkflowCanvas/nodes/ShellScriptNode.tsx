@@ -1,13 +1,15 @@
-import { Handle, Position, type NodeProps } from '@xyflow/react';
+import { Handle, Position, type NodeProps, type Node } from '@xyflow/react';
 import { CodeOutlined } from '@ant-design/icons';
 
-export interface ShellScriptNodeData {
+export interface ShellScriptNodeData extends Record<string, unknown> {
   label: string;
   scriptPath: string;
   parameters: Record<string, string>;
 }
 
-export function ShellScriptNode({ data, selected }: NodeProps<{ data: ShellScriptNodeData; selected: boolean }>) {
+export type ShellScriptNodeType = Node<ShellScriptNodeData, 'shellScript'>;
+
+export function ShellScriptNode({ data, selected }: NodeProps<ShellScriptNodeType>) {
   return (
     <div
       style={{

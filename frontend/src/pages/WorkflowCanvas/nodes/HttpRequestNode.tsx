@@ -1,7 +1,7 @@
-import { Handle, Position, type NodeProps } from '@xyflow/react';
+import { Handle, Position, type NodeProps, type Node } from '@xyflow/react';
 import { ApiOutlined } from '@ant-design/icons';
 
-export interface HttpRequestNodeData {
+export interface HttpRequestNodeData extends Record<string, unknown> {
   label: string;
   url: string;
   method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
@@ -9,7 +9,9 @@ export interface HttpRequestNodeData {
   body: string;
 }
 
-export function HttpRequestNode({ data, selected }: NodeProps<{ data: HttpRequestNodeData; selected: boolean }>) {
+export type HttpRequestNodeType = Node<HttpRequestNodeData, 'httpRequest'>;
+
+export function HttpRequestNode({ data, selected }: NodeProps<HttpRequestNodeType>) {
   const methodColors: Record<string, string> = {
     GET: '#52c41a',
     POST: '#1677ff',
