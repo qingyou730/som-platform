@@ -1,6 +1,6 @@
 import { Node, Edge, NodeChange, EdgeChange, Handle, Position, NodeProps } from '@xyflow/react';
 
-export { Node, Edge, NodeChange, EdgeChange, Handle, Position, NodeProps };
+export type { Node, Edge, NodeChange, EdgeChange, Handle, Position, NodeProps };
 
 // Node data interfaces for custom nodes
 export interface ShellScriptNodeData {
