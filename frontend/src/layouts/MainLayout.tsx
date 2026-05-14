@@ -3,7 +3,7 @@ import { Layout, Menu, Avatar, Dropdown, Space } from 'antd';
 import {
   MenuFoldOutlined, MenuUnfoldOutlined, UserOutlined, LogoutOutlined,
   DashboardOutlined, SettingOutlined, LineChartOutlined, AppstoreOutlined,
-  ToolOutlined, CloudOutlined, NotificationOutlined
+  ToolOutlined, CloudOutlined, NotificationOutlined, ShareAltOutlined
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
@@ -19,6 +19,7 @@ const iconMap: Record<string, React.ReactNode> = {
   assets: <AppstoreOutlined />,
   operations: <ToolOutlined />,
   notifications: <NotificationOutlined />,
+  workflow: <ShareAltOutlined />,
 };
 
 export default function MainLayout() {
@@ -33,7 +34,15 @@ export default function MainLayout() {
     api.get<ApiResponse<ApiMenuItem[]>>('/menus')
       .then(res => {
         const items = transformMenuItems(res.data.data);
-        // Append Operations menu and K8s menu as collapsible parent groups
+        // Append Workflow, Operations and K8s menus as collapsible parent groups
+        const workflowMenu = {
+          key: 'workflow',
+          icon: <ShareAltOutlined />,
+          label: '工作流',
+          children: [
+            { key: '/workflows', label: '工作流列表' },
+          ],
+        };
         const operationsMenu = {
           key: 'operations',
           icon: <ToolOutlined />,
@@ -86,9 +95,10 @@ export default function MainLayout() {
           '/kubernetes/workloads/namespaces/:namespace/configmaps',
           '/kubernetes/workloads/namespaces/:namespace/secrets',
           '/kubernetes/workloads/hpa',
+          '/workflows',
         ]);
         const filteredItems = items.filter(item => !hardcodedKeys.has(item.key));
-        setMenuItems([...filteredItems, kubernetesMenu, operationsMenu]);
+        setMenuItems([...filteredItems, workflowMenu, kubernetesMenu, operationsMenu]);
       })
       .catch(() => {
         setMenuItems([
@@ -131,6 +141,14 @@ export default function MainLayout() {
                 ],
               },
               { key: '/kubernetes/workloads/hpa', label: '弹性伸缩' },
+            ],
+          },
+          {
+            key: 'workflow',
+            icon: <ShareAltOutlined />,
+            label: '工作流',
+            children: [
+              { key: '/workflows', label: '工作流列表' },
             ],
           },
           {
