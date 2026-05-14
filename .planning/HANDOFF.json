@@ -1,34 +1,25 @@
 {
   "version": "1.0",
-  "timestamp": "2026-05-14T05:56:52Z",
-  "phase": "34",
-  "phase_name": "技术实现验证",
+  "timestamp": "2026-05-14T06:51:48Z",
+  "phase": "34-workflow-tech",
+  "phase_name": "workflow-tech",
   "phase_dir": ".planning/phases/phase-34-workflow-tech",
   "plan": 1,
-  "task": 4,
-  "total_tasks": 4,
-  "status": "in_progress",
+  "task": 1,
+  "total_tasks": 1,
+  "status": "completed",
   "completed_tasks": [
-    {"id": 1, "name": "Fix TypeScript export error in workflow.ts", "status": "done", "commit": "4d0f27c"},
-    {"id": 2, "name": "Create workflow menu migration", "status": "done", "commit": "d2db52c"},
-    {"id": 3, "name": "Verify all TECH requirements", "status": "done", "commit": "cd38060"},
-    {"id": 4, "name": "Final build verification", "status": "in_progress", "progress": "Backend builds, frontend has 47 TS errors"}
+    {"id": 1, "name": "Frontend @xyflow/react v12 fixes and workflow menu", "status": "done", "commit": "36786fb"}
   ],
-  "remaining_tasks": [
-    {"id": 4, "name": "Fix frontend TypeScript errors (47 errors)", "status": "not_started"}
-  ],
-  "blockers": [
-    {"description": "@xyflow/react v12 API breaking changes", "type": "technical", "workaround": "Need to update isValidConnection, NodeProps types for v12"}
-  ],
+  "remaining_tasks": [],
+  "blockers": [],
   "human_actions_pending": [],
   "decisions": [
-    {"decision": "Use @xyflow/react v12", "rationale": "Industry standard for node editors", "phase": "31"}
+    {"decision": "Refactored WorkflowCanvas to use ReactFlow internal state instead of Zustand store", "rationale": "@xyflow/react v12 caused infinite loop when external store updated nodes", "phase": "34"},
+    {"decision": "Renamed workflow execution routes from /executions/:id to /workflow-executions/:id", "rationale": "Conflict with ExecutionController routes", "phase": "34"},
+    {"decision": "Added workflow menu to MainLayout sidebar via frontend code", "rationale": "Menu API returns empty, hardcoded fallback didn't include workflow", "phase": "34"}
   ],
-  "uncommitted_files": [
-    "frontend/src/pages/WorkflowEditor.tsx",
-    "frontend/src/pages/WorkflowList.tsx",
-    "frontend/src/pages/WorkflowCanvas/WorkflowCanvas.tsx"
-  ],
-  "next_action": "Fix @xyflow/react v12 TypeScript errors in WorkflowCanvas.tsx and node components",
-  "context_notes": "v2.2 workflow milestone mostly complete but frontend build fails with 47 TypeScript errors. Main issues: @xyflow/react v12 API changes"
+  "uncommitted_files": [],
+  "next_action": "Resume v2.2 UAT verification - test workflow CRUD and execution end-to-end",
+  "context_notes": "Phase 34 technical fixes completed. Three blocking issues resolved: (1) @xyflow/react infinite loop by using internal state, (2) route conflict by renaming /executions/:id to /workflow-executions/:id, (3) workflow menu missing from sidebar. Backend server running on port 8080, frontend on port 5173."
 }
