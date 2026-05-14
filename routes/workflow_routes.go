@@ -24,11 +24,11 @@ func RegisterWorkflowRoutes(rg *gin.RouterGroup, jwtMW *jwt.GinJWTMiddleware, ct
 		workflows.GET("/:id/executions", execCtrl.ListExecutions)
 	}
 
-	// Execution routes (nested under /executions for clarity)
-	executions := rg.Group("/executions")
-	executions.Use(jwtMW.MiddlewareFunc())
+	// Workflow execution routes (separate from generic /executions)
+	workflowExecutions := rg.Group("/workflow-executions")
+	workflowExecutions.Use(jwtMW.MiddlewareFunc())
 	{
-		executions.GET("/:id", execCtrl.GetExecution)
-		executions.GET("/:id/logs", execCtrl.StreamLogs)
+		workflowExecutions.GET("/:id", execCtrl.GetExecution)
+		workflowExecutions.GET("/:id/logs", execCtrl.StreamLogs)
 	}
 }

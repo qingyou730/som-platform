@@ -96,7 +96,7 @@ export const workflowApi = {
 
   // Get execution status
   getExecution: async (executionId: number): Promise<WorkflowExecution> => {
-    const response = await apiClient.get(`/executions/${executionId}`);
+    const response = await apiClient.get(`/workflow-executions/${executionId}`);
     return response.data.data;
   },
 };
