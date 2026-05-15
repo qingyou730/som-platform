@@ -21,3 +21,10 @@ som-server.log
 # Environment
 .env
 .env.local
+.gstack/
+
+# Playwright test artifacts
+.playwright-mcp/
+
+# GSD verify work
+.planning/verify-work/

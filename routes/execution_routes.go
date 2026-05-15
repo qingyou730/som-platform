@@ -14,12 +14,12 @@ func RegisterExecutionRoutes(rg *gin.RouterGroup, execCtrl *controllers.Executio
 	{
 		// All authenticated users can view executions (PERM-02)
 		executions.GET("", execCtrl.ListExecutions)
-		executions.GET("/:executionId", execCtrl.GetExecution)
+		executions.GET("/:id", execCtrl.GetExecution)
 
 		// Only admins can submit/cancel executions (PERM-01)
 		// Use middleware to check admin role
 		executions.POST("", requireAdmin(execCtrl.SubmitExecution, casbinSvc))
-		executions.DELETE("/:executionId", requireAdmin(execCtrl.CancelExecution, casbinSvc))
+		executions.DELETE("/:id", requireAdmin(execCtrl.CancelExecution, casbinSvc))
 	}
 }
 
