@@ -28,3 +28,7 @@ som-server.log
 
 # GSD verify work
 .planning/verify-work/
+
+# Test artifacts in root
+*.png
+server
