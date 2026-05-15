@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Table, Button, Modal, Form, Input, message, Popconfirm, Tag } from 'antd';
+import { Table, Button, Modal, Form, Input, message, Tag } from 'antd';
 import type { TableColumnsType } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
-import { useWorkflows, useCreateWorkflow, useDeleteWorkflow } from '../hooks/useWorkflows';
+import { PlusOutlined, EditOutlined } from '@ant-design/icons';
+import { useWorkflows, useCreateWorkflow } from '../hooks/useWorkflows';
 import type { WorkflowListItem, WorkflowStatus } from '../types/workflow';
 
 const statusColors: Record<WorkflowStatus, string> = {
@@ -19,9 +19,8 @@ export default function WorkflowListPage() {
   const [form] = Form.useForm();
   const [messageApi, contextHolder] = message.useMessage();
 
-  const { workflows = [], isLoading, refetch } = useWorkflows();
+  const { workflows = [], isLoading } = useWorkflows();
   const createMutation = useCreateWorkflow();
-  const deleteMutation = useDeleteWorkflow();
 
   const handleCreate = async () => {
     try {
@@ -38,15 +37,6 @@ export default function WorkflowListPage() {
     }
   };
 
-  const handleDelete = async (id: number) => {
-    try {
-      await deleteMutation.mutateAsync(id);
-      messageApi.success('工作流删除成功');
-      refetch();
-    } catch {
-      messageApi.error('删除失败');
-    }
-  };
 
   const columns: TableColumnsType<WorkflowListItem> = [
     {

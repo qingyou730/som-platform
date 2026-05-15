@@ -5,7 +5,7 @@ export interface PrometheusConfig {
   id: number;
   name: string;
   environment: 'dev' | 'staging' | 'prod';
-  clusterId: number;
+  clusterId?: number;
   url: string;
   grafanaUrl?: string;
   description?: string;
@@ -17,7 +17,7 @@ export interface PrometheusConfig {
 export interface CreatePrometheusConfigRequest {
   name: string;
   environment: 'dev' | 'staging' | 'prod';
-  clusterId: number;
+  clusterId?: number;
   url: string;
   grafanaUrl?: string;
   description?: string;

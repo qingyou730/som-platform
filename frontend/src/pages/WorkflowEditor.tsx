@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Button, message, Space, Typography } from 'antd';
 import { ArrowLeftOutlined, SaveOutlined, PlayCircleOutlined } from '@ant-design/icons';
@@ -8,11 +8,6 @@ import { useWorkflow, useSaveWorkflowCanvas } from '../hooks/useWorkflows';
 import { workflowApi } from '../api/workflow';
 
 const { Title } = Typography;
-
-// Ref to expose canvas state to parent
-export interface WorkflowCanvasHandle {
-  getCanvasData: () => { nodes: any[]; edges: any[] };
-}
 
 export default function WorkflowEditorPage() {
   const navigate = useNavigate();
@@ -27,12 +22,18 @@ export default function WorkflowEditorPage() {
     mutationFn: (workflowId: number) => workflowApi.startExecution(workflowId),
   });
 
-  const handleSave = async () => {
+  const handleSave = useCallback(async () => {
     if (!id) return;
 
     try {
+      // Wait for React to finish state updates after user interaction
+      await new Promise(resolve => setTimeout(resolve, 50));
+
       const canvasData = canvasRef.current?.getCanvasData();
-      if (!canvasData) return;
+      if (!canvasData) {
+        message.error('无法获取画布数据');
+        return;
+      }
 
       const { nodes, edges } = canvasData;
 
@@ -62,7 +63,7 @@ export default function WorkflowEditorPage() {
     } catch {
       message.error('保存失败');
     }
-  };
+  }, [id, saveCanvasMutation]);
 
   const handleExecute = async () => {
     if (!id) return;
@@ -121,7 +122,22 @@ export default function WorkflowEditorPage() {
         </Button>
       </div>
       <div style={{ flex: 1 }}>
-        <WorkflowCanvas ref={canvasRef} />
+        <WorkflowCanvas
+          ref={canvasRef}
+          initialNodes={(workflow?.nodes || []).map(n => ({
+            id: String(n.id),
+            type: n.nodeType as 'shellScript' | 'httpRequest',
+            position: { x: n.positionX, y: n.positionY },
+            data: typeof n.data === 'string' ? JSON.parse(n.data) : n.data,
+          }))}
+          initialEdges={(workflow?.edges || []).map(e => ({
+            id: String(e.id),
+            source: String(e.sourceNodeId),
+            target: String(e.targetNodeId),
+            type: e.edgeType || 'smoothstep',
+            animated: e.animated,
+          }))}
+        />
       </div>
     </div>
   );

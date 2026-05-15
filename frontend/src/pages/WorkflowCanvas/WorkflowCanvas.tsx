@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, forwardRef, useImperativeHandle } from 'react';
+import { useCallback, useMemo, forwardRef, useImperativeHandle, useRef } from 'react';
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -7,6 +7,7 @@ import {
   useNodesState,
   useEdgesState,
   type Connection,
+  type Edge,
   type Node,
   type OnConnect,
 } from '@xyflow/react';
@@ -27,15 +28,21 @@ function isValidSerialConnection(connection: Connection | { source?: string; tar
   return true;
 }
 
-function WorkflowCanvasInner({ ref }: { ref: any }) {
-  const [nodes, setNodes, onNodesChange] = useNodesState([]);
-  const [edges, setEdges, onEdgesChange] = useEdgesState([]);
+interface WorkflowCanvasInnerProps {
+  ref: any;
+  initialNodes?: Node[];
+  initialEdges?: Edge[];
+}
+
+function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [] }: WorkflowCanvasInnerProps) {
   const { screenToFlowPosition } = useReactFlow();
 
-  // Expose getCanvasData via ref
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node>(initialNodes);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(initialEdges);
+
   useImperativeHandle(ref, () => ({
     getCanvasData: () => ({ nodes, edges }),
-  }));
+  }), [nodes, edges]);
 
   const onDragOver = useCallback((event: React.DragEvent) => {
     event.preventDefault();
@@ -70,6 +77,7 @@ function WorkflowCanvasInner({ ref }: { ref: any }) {
         },
       };
 
+      // Add node via setNodes - this is ReactFlow's state management
       setNodes((nds) => [...nds, newNode]);
     },
     [screenToFlowPosition, setNodes]
@@ -118,15 +126,15 @@ function WorkflowCanvasInner({ ref }: { ref: any }) {
           style={{ backgroundColor: '#f5f5f5' }}
         />
       </div>
-      <ConfigPanel nodes={nodes} edges={edges} onNodesChange={setNodes} onEdgesChange={setEdges} />
+      <ConfigPanel nodes={nodes} edges={edges} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} />
     </div>
   );
 }
 
-export const WorkflowCanvas = forwardRef<{ getCanvasData: () => { nodes: any[]; edges: any[] } }>((_, ref) => {
+export const WorkflowCanvas = forwardRef<{ getCanvasData: () => { nodes: any[]; edges: any[] } }, { initialNodes?: Node[]; initialEdges?: Edge[] }>((props, ref) => {
   return (
     <ReactFlowProvider>
-      <WorkflowCanvasInner ref={ref} />
+      <WorkflowCanvasInner ref={ref} initialNodes={props.initialNodes} initialEdges={props.initialEdges} />
     </ReactFlowProvider>
   );
 });

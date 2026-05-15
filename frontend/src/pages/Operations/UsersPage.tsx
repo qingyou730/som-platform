@@ -20,10 +20,10 @@ export default function UsersPage() {
   const [searchText, setSearchText] = useState('');
 
   const status = activeTab === 'all' ? undefined : activeTab;
-  const { users, total, isLoading } = useUsers({ status, page, pageSize });
+  const { users, isLoading } = useUsers({ status, page, pageSize });
   const { roles } = useRoles();
 
-  const filteredUsers = users.filter(user => {
+  const filteredUsers = users.filter((user: User) => {
     if (!searchText) return true;
     const search = searchText.toLowerCase();
     return (

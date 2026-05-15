@@ -306,8 +306,8 @@ export default function ServiceDetailPage() {
                 rowKey="name"
                 pagination={false}
                 size="small"
-                onRow={(_, record) => ({
-                  onClick: () => handlePodRowClick(record.name),
+                onRow={(record) => ({
+                  onClick: () => handlePodRowClick(record?.name),
                   style: { cursor: 'pointer' },
                 })}
               />

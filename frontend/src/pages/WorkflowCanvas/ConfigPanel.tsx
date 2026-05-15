@@ -1,6 +1,6 @@
 import { useState, useCallback, useMemo } from 'react';
 import { Drawer, Form, Input, Select, Button, Space } from 'antd';
-import { useOnSelectionChange, type Node, type Edge, type NodeChange } from '@xyflow/react';
+import { useOnSelectionChange, type Node, type Edge } from '@xyflow/react';
 import type { ShellScriptNodeData, HttpRequestNodeData } from '../../types/workflow';
 
 const { TextArea } = Input;
@@ -69,7 +69,7 @@ function KeyValueEditor({ value = {}, onChange }: KeyValueEditorProps) {
 interface ConfigPanelProps {
   nodes: Node[];
   edges: Edge[];
-  onNodesChange: (changes: NodeChange[]) => void;
+  onNodesChange: (changes: any) => void;
   onEdgesChange: (changes: any[]) => void;
 }
 
@@ -111,7 +111,7 @@ export function ConfigPanel({ nodes, onNodesChange }: ConfigPanelProps) {
   };
 
   const renderShellScriptConfig = () => {
-    const data = selectedNode?.data as ShellScriptNodeData;
+    const data = selectedNode?.data as unknown as ShellScriptNodeData;
     return (
       <Form layout="vertical">
         <Form.Item label="脚本路径">
@@ -132,7 +132,7 @@ export function ConfigPanel({ nodes, onNodesChange }: ConfigPanelProps) {
   };
 
   const renderHttpRequestConfig = () => {
-    const data = selectedNode?.data as HttpRequestNodeData;
+    const data = selectedNode?.data as unknown as HttpRequestNodeData;
     return (
       <Form layout="vertical">
         <Form.Item label="URL">

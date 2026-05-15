@@ -45,7 +45,7 @@ export default function AlertRuleForm({
   const [form] = Form.useForm<CreateAlertRuleRequest>();
   const [validationStatus, setValidationStatus] = useState<ValidationStatus>('idle');
   const [validationError, setValidationError] = useState<string>('');
-  const [debounceTimer, setDebounceTimer] = useState<NodeJS.Timeout | null>(null);
+  const [debounceTimer, setDebounceTimer] = useState<ReturnType<typeof setTimeout> | null>(null);
   const [hasUserAcknowledgedWarning, setHasUserAcknowledgedWarning] = useState(false);
 
   const createMutation = useCreateAlertRule();

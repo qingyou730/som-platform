@@ -1,16 +1,11 @@
 import { useRef, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 import { Button, Card, Progress, Badge, Typography, Space } from 'antd';
 import { ArrowLeftOutlined } from '@ant-design/icons';
 import { useWorkflowExecution } from '../hooks/useWorkflowExecution';
 import type { WorkflowExecutionStatus } from '../types/workflow';
 
 const { Title, Text } = Typography;
-
-interface WorkflowExecutionStatusProps {
-  executionId: number;
-  workflowName: string;
-  onBack: () => void;
-}
 
 function statusToBadgeStatus(status: WorkflowExecutionStatus): 'success' | 'processing' | 'error' | 'default' {
   switch (status) {
@@ -53,7 +48,12 @@ function progressStatus(status: WorkflowExecutionStatus): 'success' | 'exception
   }
 }
 
-export default function WorkflowExecutionStatus({ executionId, workflowName, onBack }: WorkflowExecutionStatusProps) {
+export default function WorkflowExecutionStatus() {
+  const navigate = useNavigate();
+  const params = useParams();
+  const executionId = params.executionId ? parseInt(params.executionId, 10) : null;
+  const workflowId = params.id ? parseInt(params.id, 10) : null;
+
   const { logs, status, currentNodeId, connected } = useWorkflowExecution({ executionId });
   const logContainerRef = useRef<HTMLDivElement>(null);
 
@@ -82,11 +82,11 @@ export default function WorkflowExecutionStatus({ executionId, workflowName, onB
         }}
       >
         <Space>
-          <Button icon={<ArrowLeftOutlined />} onClick={onBack}>
+          <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(`/workflows/${workflowId}`)}>
             返回
           </Button>
           <Title level={4} style={{ margin: 0 }}>
-            {workflowName}
+            工作流执行详情
           </Title>
         </Space>
         <Space>

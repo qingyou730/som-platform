@@ -34,7 +34,6 @@ export default function DeploymentListPage() {
     isFetching,
     loadMore,
     reset,
-    hasMore,
     remaining,
     total,
   } = useK8sPaginatedList<DeploymentResponse>({
@@ -125,8 +124,8 @@ export default function DeploymentListPage() {
         pagination={{
           total,
           pageSize,
-          showTotal: (total, range) => `当前显示 ${range[0]}-${range[1]} 条，还有 ${remaining} 条可加载`,
-          onChange: (page, newPageSize) => {
+          showTotal: (_total, range) => `当前显示 ${range[0]}-${range[1]} 条，还有 ${remaining} 条可加载`,
+          onChange: (_page, newPageSize) => {
             if (newPageSize !== pageSize) {
               setPageSize(newPageSize);
               reset();

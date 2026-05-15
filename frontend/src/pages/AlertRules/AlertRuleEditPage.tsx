@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import { Button, Spin, message } from 'antd';
+import { Button, Spin } from 'antd';
 import { ArrowLeftOutlined } from '@ant-design/icons';
 import { useAlertRule } from '../../hooks/useAlertRules';
 import AlertRuleForm from './AlertRuleForm';

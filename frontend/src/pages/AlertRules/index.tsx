@@ -18,7 +18,7 @@ export default function AlertRulesPage() {
   const [isLoadingConfigs, setIsLoadingConfigs] = useState(true);
 
   // Determine current mode based on URL
-  const isCreateMode = navigate && window.location.pathname.includes('/new');
+  const isCreateMode = window.location.pathname.includes('/new');
   const isEditMode = params.id !== undefined;
 
   // For edit mode, load the existing rule

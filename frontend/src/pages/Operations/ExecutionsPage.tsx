@@ -252,7 +252,7 @@ export default function ExecutionsPage() {
               placeholder="选择脚本"
               showSearch
               filterOption={(input, option) =>
-                (option?.children as string)?.toLowerCase().includes(input.toLowerCase())
+                (option?.children as unknown as string)?.toLowerCase().includes(input.toLowerCase())
               }
               onChange={(values) => setFilters((prev) => ({ ...prev, scriptIds: values }))}
               style={{ minWidth: 160 }}
@@ -273,7 +273,7 @@ export default function ExecutionsPage() {
               placeholder="选择主机"
               showSearch
               filterOption={(input, option) =>
-                (option?.children as string)?.toLowerCase().includes(input.toLowerCase())
+                (option?.children as unknown as string)?.toLowerCase().includes(input.toLowerCase())
               }
               onChange={(values) => setFilters((prev) => ({ ...prev, hostIds: values }))}
               style={{ minWidth: 160 }}

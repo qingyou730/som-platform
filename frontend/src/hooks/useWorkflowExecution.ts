@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuthStore } from '../stores/authStore';
-import type { WorkflowExecution, WorkflowExecutionLog, WorkflowExecutionStatus } from '../types/workflow';
+import type { WorkflowExecutionLog, WorkflowExecutionStatus } from '../types/workflow';
 import { workflowApi } from '../api/workflow';
 
 interface UseWorkflowExecutionOptions {
@@ -21,7 +21,7 @@ export function useWorkflowExecution(options: UseWorkflowExecutionOptions) {
   const connect = useCallback(() => {
     if (!accessToken || !options.executionId) return;
 
-    const url = `/api/v1/executions/${options.executionId}/logs?token=${accessToken}`;
+    const url = `/api/v1/workflow-executions/${options.executionId}/logs?token=${accessToken}`;
     const eventSource = new EventSource(url);
     eventSourceRef.current = eventSource;
 
@@ -76,7 +76,7 @@ export function useWorkflowExecution(options: UseWorkflowExecutionOptions) {
 
     const pollStatus = async () => {
       try {
-        const execution = await workflowApi.getExecution(options.executionId);
+        const execution = await workflowApi.getExecution(options.executionId!);
         setStatus(execution.status);
         if (execution.currentNodeId) {
           setCurrentNodeId(execution.currentNodeId);
