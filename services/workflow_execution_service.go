@@ -62,6 +62,19 @@ type HttpRequestConfig struct {
 // LogCallback is a callback function for streaming logs via SSE
 type LogCallback func(logType string, content string, exitCode *int)
 
+// CreateExecution creates an execution record and returns its ID
+func (s *WorkflowExecutionService) CreateExecution(workflowID uint, userID uint) (uint, error) {
+	execution := &models.WorkflowExecution{
+		WorkflowID: workflowID,
+		Status:     models.WorkflowExecutionStatusRunning,
+		CreatedBy:  userID,
+	}
+	if err := s.db.Create(execution).Error; err != nil {
+		return 0, fmt.Errorf("failed to create execution record: %w", err)
+	}
+	return execution.ID, nil
+}
+
 // ExecuteWorkflow loads a workflow and executes its nodes in topological order
 func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflowID uint, userID uint, onLog LogCallback) error {
 	// Load workflow with nodes and edges
@@ -116,10 +129,19 @@ func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflow
 		execution.CurrentNodeID = &node.ID
 		s.db.Save(execution)
 
-		result, err := s.executeNode(ctx, &node, onLog)
+		// Create wrapper callback that both streams (onLog) and persists (AppendLog)
+		nodeLogCallback := func(logType string, content string, exitCode *int) {
+			onLog(logType, content, exitCode)
+			var exitCodeVal int = -1
+			if exitCode != nil {
+				exitCodeVal = *exitCode
+			}
+			s.AppendLog(execution.ID, node.ID, fmt.Sprintf("node-%d", node.ID), content, logType, exitCodeVal)
+		}
+
+		result, err := s.executeNode(ctx, &node, nodeLogCallback)
 		if err != nil {
 			lastResult = fmt.Sprintf("node %d failed: %v", node.ID, err)
-			s.appendLog(execution.ID, node.ID, fmt.Sprintf("node-%d", node.ID), lastResult, "error", -1)
 			s.updateExecutionStatus(execution.ID, models.WorkflowExecutionStatusFailed, lastResult)
 			return fmt.Errorf(lastResult)
 		}
@@ -250,7 +272,14 @@ func (s *WorkflowExecutionService) executeShellScriptNode(ctx context.Context, n
 func (s *WorkflowExecutionService) executeHttpRequestNode(ctx context.Context, node *models.WorkflowNode, configData map[string]interface{}, onLog LogCallback) (string, error) {
 	config, err := parseNodeConfig[HttpRequestConfig](configData)
 	if err != nil {
+		onLog("error", fmt.Sprintf("failed to parse HTTP request config: %v", err), nil)
 		return "", fmt.Errorf("failed to parse HTTP request config: %w", err)
+	}
+
+	// Validate URL is not empty before attempting request
+	if config.URL == "" {
+		onLog("error", "HTTP request failed: URL is empty", nil)
+		return "", fmt.Errorf("URL is empty")
 	}
 
 	onLog("info", fmt.Sprintf("Sending %s request to %s", config.Method, config.URL), nil)
@@ -263,6 +292,7 @@ func (s *WorkflowExecutionService) executeHttpRequestNode(ctx context.Context, n
 
 	req, err := http.NewRequestWithContext(ctx, config.Method, config.URL, body)
 	if err != nil {
+		onLog("error", fmt.Sprintf("failed to create request: %v", err), nil)
 		return "", fmt.Errorf("failed to create request: %w", err)
 	}
 
@@ -271,7 +301,7 @@ func (s *WorkflowExecutionService) executeHttpRequestNode(ctx context.Context, n
 		req.Header.Set(key, value)
 	}
 
-	// Execute request
+	// Execute request with hard timeout
 	client := &http.Client{Timeout: 30 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
@@ -283,6 +313,7 @@ func (s *WorkflowExecutionService) executeHttpRequestNode(ctx context.Context, n
 	// Read response body
 	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {
+		onLog("error", fmt.Sprintf("failed to read response body: %v", err), nil)
 		return "", fmt.Errorf("failed to read response body: %w", err)
 	}
 
@@ -341,9 +372,9 @@ func (s *WorkflowExecutionService) updateExecutionStatus(executionID uint, statu
 	s.db.Model(&models.WorkflowExecution{}).Where("id = ?", executionID).Updates(updates)
 }
 
-// appendLog appends a log entry to the execution
-func (s *WorkflowExecutionService) appendLog(executionID uint, nodeID uint, nodeName string, content string, logType string, exitCode int) {
-	log := models.WorkflowExecutionLog{
+// AppendLog appends a log entry to the execution (exported for use by controllers)
+func (s *WorkflowExecutionService) AppendLog(executionID uint, nodeID uint, nodeName string, content string, logType string, exitCode int) {
+	logEntry := models.WorkflowExecutionLog{
 		ExecutionID: executionID,
 		NodeID:      nodeID,
 		NodeName:    fmt.Sprintf("node-%d", nodeName),
@@ -352,7 +383,7 @@ func (s *WorkflowExecutionService) appendLog(executionID uint, nodeID uint, node
 		Timestamp:   time.Now(),
 	}
 	if exitCode >= 0 {
-		log.ExitCode = &exitCode
+		logEntry.ExitCode = &exitCode
 	}
-	s.db.Create(&log)
+	s.db.Create(&logEntry)
 }

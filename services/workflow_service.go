@@ -65,7 +65,14 @@ func (s *WorkflowService) Update(id uint, updates map[string]interface{}) error 
 
 // SaveNodesEdges saves the complete workflow with nodes and edges
 // This replaces all existing nodes/edges for the workflow
-func (s *WorkflowService) SaveNodesEdges(workflowID uint, nodes []models.WorkflowNode, edges []models.WorkflowEdge) error {
+func (s *WorkflowService) SaveNodesEdges(
+	workflowID uint,
+	nodes []models.WorkflowNode,
+	oldNodeIDs []string,
+	edges []models.WorkflowEdge,
+	edgeSourceIDs []string,
+	edgeTargetIDs []string,
+) error {
 	return s.db.Transaction(func(tx *gorm.DB) error {
 		// Delete existing nodes and edges
 		if err := tx.Where("workflow_id = ?", workflowID).Delete(&models.WorkflowNode{}).Error; err != nil {
@@ -85,9 +92,23 @@ func (s *WorkflowService) SaveNodesEdges(workflowID uint, nodes []models.Workflo
 			}
 		}
 
-		// Create new edges with workflowID
+		// Build old frontend ID → new DB auto-increment ID mapping
+		idMap := make(map[string]uint, len(nodes))
+		for i := range nodes {
+			if i < len(oldNodeIDs) && oldNodeIDs[i] != "" {
+				idMap[oldNodeIDs[i]] = nodes[i].ID
+			}
+		}
+
+		// Resolve edge source/target node IDs using the mapping, then create
 		for i := range edges {
 			edges[i].WorkflowID = workflowID
+			if srcID, ok := idMap[edgeSourceIDs[i]]; ok {
+				edges[i].SourceNodeID = srcID
+			}
+			if tgtID, ok := idMap[edgeTargetIDs[i]]; ok {
+				edges[i].TargetNodeID = tgtID
+			}
 		}
 		if len(edges) > 0 {
 			if err := tx.Create(&edges).Error; err != nil {

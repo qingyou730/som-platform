@@ -1,6 +1,8 @@
 package controllers
 
 import (
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
 
@@ -200,8 +202,29 @@ func (ctrl *WorkflowController) CheckName(c *gin.Context) {
 
 // SaveCanvasRequest represents the save canvas request body
 type SaveCanvasRequest struct {
-	Nodes []models.WorkflowNode `json:"nodes"`
-	Edges []models.WorkflowEdge `json:"edges"`
+	Nodes json.RawMessage `json:"nodes"`
+	Edges json.RawMessage `json:"edges"`
+}
+
+// canvasNode represents a node from the frontend with string ID
+type canvasNode struct {
+	ID         interface{} `json:"id"`
+	WorkflowID uint        `json:"workflowId"`
+	NodeType   string      `json:"nodeType"`
+	Data       string      `json:"data"`
+	PositionX  float64    `json:"positionX"`
+	PositionY  float64    `json:"positionY"`
+	OrderIndex int         `json:"orderIndex"`
+}
+
+// canvasEdge represents an edge from the frontend with string IDs
+type canvasEdge struct {
+	ID         interface{} `json:"id"`
+	WorkflowID uint        `json:"workflowId"`
+	SourceNode string      `json:"sourceNodeId"`
+	TargetNode string      `json:"targetNodeId"`
+	EdgeType   string      `json:"edgeType"`
+	Animated   bool        `json:"animated"`
 }
 
 // SaveCanvas saves nodes and edges for a workflow
@@ -221,7 +244,50 @@ func (ctrl *WorkflowController) SaveCanvas(c *gin.Context) {
 		return
 	}
 
-	if err := ctrl.svc.SaveNodesEdges(uint(id), req.Nodes, req.Edges); err != nil {
+	// Parse nodes
+	var canvasNodes []canvasNode
+	if err := json.Unmarshal(req.Nodes, &canvasNodes); err != nil {
+		response.Error(c, http.StatusBadRequest, errors.New("ERR_INVALID_PARAM", "invalid nodes data", errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	// Convert to models.WorkflowNode + collect frontend node IDs for edge resolution
+	nodes := make([]models.WorkflowNode, len(canvasNodes))
+	oldNodeIDs := make([]string, len(canvasNodes))
+	for i, cn := range canvasNodes {
+		nodes[i] = models.WorkflowNode{
+			WorkflowID: uint(id),
+			NodeType:   cn.NodeType,
+			Data:       cn.Data,
+			PositionX:  cn.PositionX,
+			PositionY:  cn.PositionY,
+			OrderIndex: cn.OrderIndex,
+		}
+		oldNodeIDs[i] = fmt.Sprintf("%v", cn.ID)
+	}
+
+	// Parse edges
+	var canvasEdges []canvasEdge
+	if err := json.Unmarshal(req.Edges, &canvasEdges); err != nil {
+		response.Error(c, http.StatusBadRequest, errors.New("ERR_INVALID_PARAM", "invalid edges data", errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	// Convert to models.WorkflowEdge + collect frontend source/target IDs for resolution
+	edges := make([]models.WorkflowEdge, len(canvasEdges))
+	edgeSourceIDs := make([]string, len(canvasEdges))
+	edgeTargetIDs := make([]string, len(canvasEdges))
+	for i, ce := range canvasEdges {
+		edges[i] = models.WorkflowEdge{
+			WorkflowID: uint(id),
+			EdgeType:   ce.EdgeType,
+			Animated:   ce.Animated,
+		}
+		edgeSourceIDs[i] = ce.SourceNode
+		edgeTargetIDs[i] = ce.TargetNode
+	}
+
+	if err := ctrl.svc.SaveNodesEdges(uint(id), nodes, oldNodeIDs, edges, edgeSourceIDs, edgeTargetIDs); err != nil {
 		response.Error(c, http.StatusInternalServerError, errors.New("ERR_INTERNAL", err.Error(), errors.LayerHandler, requestIDStr))
 		return
 	}

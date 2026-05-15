@@ -3,6 +3,7 @@ package controllers
 import (
 	"context"
 	"fmt"
+	"encoding/json"
 	"net/http"
 	"strconv"
 	"time"
@@ -39,22 +40,22 @@ func (ctrl *WorkflowExecutionController) StartExecution(c *gin.Context) {
 	}
 
 	// Get user ID from JWT
-	userIDVal, exists := c.Get("user_id")
+	userIDVal, exists := c.Get("userId")
 	if !exists {
 		response.Error(c, http.StatusUnauthorized, errors.New("ERR_UNAUTHORIZED", "user not authenticated", errors.LayerHandler, requestIDStr))
 		return
 	}
 	userID := userIDVal.(uint)
 
-	// Load workflow to validate it exists
-	workflow, err := ctrl.svc.GetExecution(uint(workflowID))
-	// We expect ErrRecordNotFound for non-existent workflow
-	_ = workflow // workflow may be nil, we just need to check if execution can be created
-
-	// Create execution record immediately and return execution ID (async pattern)
-	ctx := context.Background()
+	// Create execution record synchronously to get execution ID
+	executionID, err := ctrl.svc.CreateExecution(uint(workflowID), userID)
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, errors.New("ERR_INTERNAL", err.Error(), errors.LayerHandler, requestIDStr))
+		return
+	}
 
 	// Execute workflow asynchronously
+	ctx := context.Background()
 	go func() {
 		ctrl.svc.ExecuteWorkflow(ctx, uint(workflowID), userID, func(logType string, content string, exitCode *int) {
 			// Log callback - logs are stored via the service
@@ -64,8 +65,7 @@ func (ctrl *WorkflowExecutionController) StartExecution(c *gin.Context) {
 
 	// Return execution ID immediately (202 Accepted pattern)
 	response.Success(c, gin.H{
-		"message": "workflow execution started",
-		"workflowId": workflowID,
+		"executionId": executionID,
 	})
 }
 
@@ -106,6 +106,17 @@ func (ctrl *WorkflowExecutionController) StreamLogs(c *gin.Context) {
 	c.Writer.Write([]byte(fmt.Sprintf("event: status\ndata: {\"status\":\"%s\"}\n\n", execution.Status)))
 	c.Writer.Flush()
 
+	// Send existing logs on connect
+	var lastLogID uint = 0
+	for _, log := range execution.Logs {
+		logJSON, _ := json.Marshal(log)
+		c.Writer.Write([]byte(fmt.Sprintf("event: log\ndata: %s\n\n", logJSON)))
+		c.Writer.Flush()
+		if log.ID > lastLogID {
+			lastLogID = log.ID
+		}
+	}
+
 	for {
 		select {
 		case <-done:
@@ -120,6 +131,15 @@ func (ctrl *WorkflowExecutionController) StreamLogs(c *gin.Context) {
 				return
 			}
 
+			// Send new logs only
+			for _, log := range execution.Logs {
+				if log.ID > lastLogID {
+					logJSON, _ := json.Marshal(log)
+					c.Writer.Write([]byte(fmt.Sprintf("event: log\ndata: %s\n\n", logJSON)))
+					c.Writer.Flush()
+					lastLogID = log.ID
+				}
+			}
 			// Send status update
 			c.Writer.Write([]byte(fmt.Sprintf("event: status\ndata: {\"status\":\"%s\",\"currentNodeId\":%v}\n\n",
 				execution.Status,
