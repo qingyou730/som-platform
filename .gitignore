@@ -31,8 +31,8 @@ som-server.log
 
 # Test artifacts in root
 *.png
+*.txt
 server
-
 
 # Quick plan artifacts
 .planning/quick/
