@@ -10,12 +10,11 @@
 
 ---
 
-## Current Milestone: v2.2 工作流编排器
+## Current Milestone: v2.3 (待规划)
 
 **已完成的里程碑:**
+- v2.2 前端可拖拽工作流编排器 — SHIPPED 2026-05-15
 - v2.1 K8s 详情 + 告警规则 + 执行历史 + 仪表盘增强 — SHIPPED 2026-05-13
-
-**当前里程碑:** v2.2 前端可拖拽工作流编排器
 
 **待规划方向:**
 - 审批工作流
@@ -60,10 +59,32 @@
 | Redis 缓存 60s TTL | 避免轮询压力 | ✅ v2.1 Phase 28 |
 | PromQL 验证 | 防止无效规则保存 | ✅ v2.1 Phase 29 |
 | JSON_CONTAINS | MySQL JSON 数组过滤 | ✅ v2.1 Phase 30 |
+| @xyflow/react v12 | 拖拽库选择 | ✅ v2.2 Phase 31 |
+| Zustand | 画布状态管理 | ✅ v2.2 Phase 31 |
+| SSE执行日志 | 实时日志推送 | ✅ v2.2 Phase 33 |
 
 ---
 
 ## Milestone History
+
+<details>
+<summary>v2.2 前端可拖拽工作流编排器 — SHIPPED 2026-05-15</summary>
+
+**Duration:** 2026-05-13 ~ 2026-05-15 (2 days)
+**Phases:** 4 (31-34)
+**Plans:** 8 (all completed)
+**Requirements:** 22/22 satisfied
+
+**Achievement:**
+- ReactFlow 画布 + 自定义节点（Shell Script、HTTP Request）
+- Zustand 状态管理
+- 工作流 CRUD 完整后端 + 前端
+- 执行引擎 + SSE 实时日志
+- UAT: 10/11 passed, 1 skipped
+
+详见: `.planning/milestones/v2.2-ROADMAP.md`
+
+</details>
 
 <details>
 <summary>v2.1 K8s 详情 + 告警规则 + 执行历史 + 仪表盘增强 — SHIPPED 2026-05-13</summary>
@@ -183,4 +204,4 @@ This document evolves at phase transitions and milestone boundaries.
 
 ---
 
-*Last updated: 2026-05-13 — v2.1 milestone completed*
+*Last updated: 2026-05-18 — v2.2 milestone completed*
