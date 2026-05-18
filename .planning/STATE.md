@@ -1,17 +1,17 @@
 ---
 gsd_state_version: 1.0
-milestone: v2.1
+milestone: v2.3
 milestone_name: milestone
-status: Shipped
-stopped_at: context exhaustion at 78% (2026-05-13)
-last_updated: "2026-05-13T03:18:41.743Z"
-last_activity: 2026-05-13 -- Phase 30 execution complete
+status: planning
+stopped_at: completed (2026-05-18)
+last_updated: "2026-05-18T00:00:00Z"
+last_activity: 2026-05-18 -- v2.2 milestone completed
 progress:
-  total_phases: 4
-  completed_phases: 3
-  total_plans: 15
-  completed_plans: 14
-  percent: 75
+  total_phases: 13
+  completed_phases: 12
+  total_plans: 34
+  completed_plans: 34
+  percent: 100
 ---
 
 # Project State: SOM-Platform
@@ -19,71 +19,39 @@ progress:
 ## Project Reference
 
 **Core Value:** 作为运维工具的统一入口和展示中心，解决运维工具分散、缺乏统一视角的问题
-**Current Focus:** v2.1 milestone — SHIPPED
+**Current Focus:** v2.3 — 待规划
 
 ## Deferred Items
 
-Items acknowledged and deferred at v2.0 milestone close:
-
-| Category | Item | Status |
-|----------|------|--------|
-| debug | execution-history-no-records-displayed | investigating (tech debt) |
-| quick_task | 260508-lt4-execution-history-host-column | missing (tech debt) |
+无待处理技术债
 
 ---
 
 ## Current Position
 
-Phase: v2.1
-Plan: Complete
-Status: Shipped
-Last activity: 2026-05-13 -- Phase 30 execution complete
+Phase: v2.3 (规划中)
+Status: Planning
+Last activity: 2026-05-18 -- v2.2 milestone completed
 
-Progress: [██████████] 100%
-
-## Performance Metrics
-
-**Velocity:**
-
-- Total plans completed: 14 (v2.1 not started)
-- Average duration: N/A
-- Total execution time: 0.0 hours
-
-**By Phase:**
-
-| Phase | Plans | Total | Avg/Plan |
-|-------|-------|-------|----------|
-| 27 | 5 | - | - |
-| 28 | 2 | - | - |
-| 29 | TBD | - | - |
-| 30 | TBD | - | - |
-
-**Recent Trend:**
-
-- Last 5 plans: N/A (v2.1 not started)
-- Trend: N/A
-
-*Updated after each plan completion*
-
-## Accumulated Context
-
-### Decisions
-
-- Phase 27: K8s 写操作使用 optimistic locking（resourceVersion + 409 重试）
-- Phase 28: Dashboard 数据使用 Redis 缓存（60s TTL）
-- Phase 29: Alert rules 创建/编辑需 PromQL 语法验证
-- Phase 30: Execution history 需添加复合索引 + 批量查询修复 N+1
-
-### Pending Todos
-
-None yet.
-
-### Blockers/Concerns
-
-None yet.
+Progress: [██████████] 100% (v2.2 complete)
 
 ## Session Continuity
 
-Last session: 2026-05-13T03:18:41.524Z
-Stopped at: context exhaustion at 78% (2026-05-13)
+Last session: 2026-05-18T00:00:00Z
+Stopped at: v2.2 milestone complete
 Resume file: None
+
+## Quick Tasks Completed
+
+| Date | Task | Description | Commit |
+|------|------|-------------|--------|
+| 2026-05-13 | design-audit-fixes | Design audit fixes (font, heading, radius, focus, empty states) | 1b823fa |
+| 2026-05-15 | v2.2-workflow-tech | Workflow drag-save, HTTP node URL validation, log persistence | a9c6766, 132bb44 |
+| 2026-05-18 | v2.2-complete | Milestone archive, VERIFICATION.md, tag v2.2 | 21d4acc |
+
+## Deferred Design Issues
+
+| ID | Issue | Reason |
+|----|-------|--------|
+| FINDING-004 | 500 API errors | Confirmed due to missing resources (not a bug) |
+| FINDING-005 | Monitoring iframe blocked | User requested to ignore |
