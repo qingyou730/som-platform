@@ -23,10 +23,7 @@ progress:
 
 ## Deferred Items
 
-| Category | Item | Status |
-|----------|------|--------|
-| debug | execution-history-no-records-displayed | investigating (tech debt) |
-| quick_task | 260508-lt4-execution-history-host-column | missing (tech debt) |
+无待处理技术债
 
 ---
 
