@@ -1,6 +1,6 @@
 import { useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Button, message, Space, Typography } from 'antd';
+import { Button, message, Space, Typography, Spin } from 'antd';
 import { ArrowLeftOutlined, SaveOutlined, PlayCircleOutlined } from '@ant-design/icons';
 import { useMutation } from '@tanstack/react-query';
 import { WorkflowCanvas } from './WorkflowCanvas/WorkflowCanvas';
@@ -15,7 +15,7 @@ export default function WorkflowEditorPage() {
   const id = params.id ? parseInt(params.id, 10) : null;
   const canvasRef = useRef<{ getCanvasData: () => { nodes: any[]; edges: any[] } }>(null);
 
-  const { data: workflow, error } = useWorkflow(id);
+  const { data: workflow, error, isLoading } = useWorkflow(id);
   const saveCanvasMutation = useSaveWorkflowCanvas();
 
   const executeMutation = useMutation({
@@ -84,6 +84,14 @@ export default function WorkflowEditorPage() {
     );
   }
 
+  if (isLoading || !workflow) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh' }}>
+        <Spin size="large" tip="加载工作流中..." />
+      </div>
+    );
+  }
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
       <div
@@ -104,22 +112,24 @@ export default function WorkflowEditorPage() {
             {workflow?.name || '加载中...'}
           </Title>
         </Space>
-        <Button
-          type="primary"
-          icon={<SaveOutlined />}
-          onClick={handleSave}
-          loading={saveCanvasMutation.isPending}
-        >
-          保存
-        </Button>
-        <Button
-          type="primary"
-          icon={<PlayCircleOutlined />}
-          onClick={handleExecute}
-          loading={executeMutation.isPending}
-        >
-          执行
-        </Button>
+        <Space>
+          <Button
+            type="primary"
+            icon={<SaveOutlined />}
+            onClick={handleSave}
+            loading={saveCanvasMutation.isPending}
+          >
+            保存
+          </Button>
+          <Button
+            type="primary"
+            icon={<PlayCircleOutlined />}
+            onClick={handleExecute}
+            loading={executeMutation.isPending}
+          >
+            执行
+          </Button>
+        </Space>
       </div>
       <div style={{ flex: 1 }}>
         <WorkflowCanvas
