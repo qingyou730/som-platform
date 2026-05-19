@@ -2,6 +2,7 @@ package controllers
 
 import (
 	"net/http"
+	"strings"
 
 	"som-platform/pkg/errors"
 	"som-platform/pkg/response"
@@ -96,6 +97,11 @@ func (c *DashboardController) GetMonitoringNodes(ctx *gin.Context) {
 
 	result, err := c.svc.GetMonitoringNodes(ctx.Request.Context())
 	if err != nil {
+		// Check if no Prometheus env is configured
+		if strings.Contains(err.Error(), "ERR_NO_PROMETHEUS_ENV") {
+			response.Error(ctx, http.StatusOK, errors.New("ERR_NO_PROMETHEUS_ENV", "暂无环境", errors.LayerHandler, requestIDStr))
+			return
+		}
 		response.Error(ctx, http.StatusInternalServerError, errors.New("ERR_DASHBOARD_MONITORING_NODES", "Failed to get monitoring nodes", errors.LayerHandler, requestIDStr))
 		return
 	}
