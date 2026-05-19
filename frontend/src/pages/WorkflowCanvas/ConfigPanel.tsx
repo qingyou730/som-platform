@@ -184,11 +184,10 @@ export function ConfigPanel({ nodes, onNodesChange }: ConfigPanelProps) {
     <Drawer
       title={`配置: ${getNodeTypeLabel()}`}
       placement="right"
-      width={320}
       open={!!selectedNodeId}
       onClose={() => setSelectedNodeId(null)}
       getContainer={false}
-      styles={{ body: { padding: 16 } }}
+      styles={{ wrapper: { width: 320 }, body: { padding: 16 } }}
     >
       {!selectedNodeId ? (
         <div style={{ textAlign: 'center', color: '#999', marginTop: 80 }}>

@@ -295,3 +295,50 @@ func (ctrl *WorkflowController) SaveCanvas(c *gin.Context) {
 	workflow, _ := ctrl.svc.GetByID(uint(id))
 	response.Success(c, workflow)
 }
+
+// GetCanvas returns the canvas data (nodes and edges) for a workflow
+func (ctrl *WorkflowController) GetCanvas(c *gin.Context) {
+	requestID, _ := c.Get("request_id")
+	requestIDStr, _ := requestID.(string)
+
+	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, errors.New("ERR_INVALID_PARAM", "invalid workflow id", errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	// Use GetByID which already preloads Nodes and Edges
+	workflow, err := ctrl.svc.GetByID(uint(id))
+	if err != nil {
+		response.Error(c, http.StatusNotFound, errors.New("ERR_NOT_FOUND", "workflow not found", errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	// Convert to canvas format
+	canvasNodes := make([]canvasNode, len(workflow.Nodes))
+	for i, n := range workflow.Nodes {
+		canvasNodes[i] = canvasNode{
+			ID:         fmt.Sprintf("%d", n.ID),
+			NodeType:   n.NodeType,
+			Data:       n.Data,
+			PositionX:  n.PositionX,
+			PositionY:  n.PositionY,
+			OrderIndex: n.OrderIndex,
+		}
+	}
+
+	canvasEdges := make([]canvasEdge, len(workflow.Edges))
+	for i, e := range workflow.Edges {
+		canvasEdges[i] = canvasEdge{
+			SourceNode: fmt.Sprintf("%d", e.SourceNodeID),
+			TargetNode: fmt.Sprintf("%d", e.TargetNodeID),
+			EdgeType:   e.EdgeType,
+			Animated:   e.Animated,
+		}
+	}
+
+	response.Success(c, gin.H{
+		"nodes": canvasNodes,
+		"edges": canvasEdges,
+	})
+}

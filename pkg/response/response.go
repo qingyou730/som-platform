@@ -25,13 +25,16 @@ func SuccessResponseMiddleware() gin.HandlerFunc {
 
 		c.Next()
 
-		// Only process successful JSON responses and write final body ONCE
+		// Process responses and write final body ONCE
 		if c.Writer.Status() >= 200 && c.Writer.Status() < 300 {
 			requestID, _ := c.Get("request_id")
 			requestIDStr, _ := requestID.(string)
 			if requestIDStr != "" {
 				capturer.WriteToBody(requestIDStr)
 			}
+		} else {
+			// Error responses also need to write body
+			capturer.FlushBody()
 		}
 	}
 }
@@ -66,6 +69,20 @@ func (w *responseCapture) WriteToBody(requestID string) {
 			w.ResponseWriter.Header().Set("Content-Length", fmt.Sprintf("%d", len(newBody)))
 			w.ResponseWriter.Write(newBody)
 		}
+	}
+}
+
+// FlushBody writes the buffered body to the original ResponseWriter (for error responses)
+func (w *responseCapture) FlushBody() {
+	if w.written {
+		return
+	}
+	w.written = true
+
+	if w.body.Len() > 0 {
+		w.ResponseWriter.Header().Set("Content-Type", "application/json")
+		w.ResponseWriter.Header().Set("Content-Length", fmt.Sprintf("%d", w.body.Len()))
+		w.ResponseWriter.Write(w.body.Bytes())
 	}
 }
 

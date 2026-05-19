@@ -1,4 +1,4 @@
-import { useCallback, useMemo, forwardRef, useImperativeHandle, useRef } from 'react';
+import { useCallback, useMemo, forwardRef, useImperativeHandle } from 'react';
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -110,7 +110,7 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [] }: Work
   return (
     <div style={{ display: 'flex', height: 'calc(100vh - 64px)', width: '100%' }}>
       <NodeLibrary />
-      <div style={{ flex: 1, height: '100%' }}>
+      <div style={{ flex: 1, height: 'calc(100vh - 64px)' }}>
         <ReactFlow
           nodes={nodes}
           edges={edges}

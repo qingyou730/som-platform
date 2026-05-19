@@ -26,7 +26,7 @@ export function AlertRuleDetail({ rule, visible, onClose, onEdit }: AlertRuleDet
   return (
     <Drawer
       title="告警规则详情"
-      width={400}
+      styles={{ wrapper: { width: 400 } }}
       open={visible}
       onClose={onClose}
       footer={

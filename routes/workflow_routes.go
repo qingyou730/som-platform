@@ -18,6 +18,7 @@ func RegisterWorkflowRoutes(rg *gin.RouterGroup, jwtMW *jwt.GinJWTMiddleware, ct
 		workflows.PUT("/:id", ctrl.Update)
 		workflows.DELETE("/:id", ctrl.Delete)
 		workflows.GET("/check-name/:name", ctrl.CheckName)
+		workflows.GET("/:id/canvas", ctrl.GetCanvas)
 		workflows.PUT("/:id/canvas", ctrl.SaveCanvas)
 		// Workflow execution routes
 		workflows.POST("/:id/execute", execCtrl.StartExecution)

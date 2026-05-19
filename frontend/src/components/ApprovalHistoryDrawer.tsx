@@ -23,7 +23,7 @@ export function ApprovalHistoryDrawer({ userId, open, onClose }: ApprovalHistory
       title="审批历史"
       open={open}
       onClose={onClose}
-      width={400}
+      styles={{ wrapper: { width: 400 } }}
       loading={isLoading}
     >
       {records.length === 0 ? (
