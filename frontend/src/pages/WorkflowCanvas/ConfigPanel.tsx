@@ -1,5 +1,5 @@
 import { useState, useCallback, useMemo } from 'react';
-import { Drawer, Form, Input, Select, Button, Space } from 'antd';
+import { Drawer, Form, Input, Select, Button, Space, Popconfirm } from 'antd';
 import { useOnSelectionChange, type Node, type Edge } from '@xyflow/react';
 import type { ShellScriptNodeData, HttpRequestNodeData } from '../../types/workflow';
 
@@ -69,11 +69,11 @@ function KeyValueEditor({ value = {}, onChange }: KeyValueEditorProps) {
 interface ConfigPanelProps {
   nodes: Node[];
   edges: Edge[];
-  onNodesChange: (changes: any) => void;
+  setNodes: (nodes: Node[] | ((nodes: Node[]) => Node[])) => void;
   onEdgesChange: (changes: any[]) => void;
 }
 
-export function ConfigPanel({ nodes, onNodesChange }: ConfigPanelProps) {
+export function ConfigPanel({ nodes, setNodes }: ConfigPanelProps) {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
   useOnSelectionChange({
@@ -92,16 +92,14 @@ export function ConfigPanel({ nodes, onNodesChange }: ConfigPanelProps) {
   const selectedNode = useMemo(() => nodes.find((n) => n.id === selectedNodeId), [nodes, selectedNodeId]);
 
   const updateNodeData = useCallback(
-    (id: string, data: Record<string, unknown>) => {
-      onNodesChange([
-        {
-          type: 'change',
-          id,
-          node: { ...nodes.find((n) => n.id === id), data: { ...nodes.find((n) => n.id === id)?.data, ...data } } as Node,
-        },
-      ]);
+    (id: string, newData: Record<string, unknown>) => {
+      setNodes((nds) =>
+        nds.map((n) =>
+          n.id === id ? { ...n, data: { ...n.data, ...newData } } : n
+        )
+      );
     },
-    [nodes, onNodesChange]
+    [setNodes]
   );
 
   const handleFieldChange = (field: string, value: unknown) => {
@@ -109,6 +107,14 @@ export function ConfigPanel({ nodes, onNodesChange }: ConfigPanelProps) {
       updateNodeData(selectedNodeId, { [field]: value });
     }
   };
+
+  const deleteNode = useCallback(
+    (id: string) => {
+      setNodes((nds) => nds.filter((n) => n.id !== id));
+      setSelectedNodeId(null);
+    },
+    [setNodes]
+  );
 
   const renderShellScriptConfig = () => {
     const data = selectedNode?.data as unknown as ShellScriptNodeData;
@@ -193,14 +199,32 @@ export function ConfigPanel({ nodes, onNodesChange }: ConfigPanelProps) {
         <div style={{ textAlign: 'center', color: '#999', marginTop: 80 }}>
           请选择节点
         </div>
-      ) : selectedNode?.type === 'shellScript' ? (
-        renderShellScriptConfig()
-      ) : selectedNode?.type === 'httpRequest' ? (
-        renderHttpRequestConfig()
       ) : (
-        <div style={{ textAlign: 'center', color: '#999', marginTop: 80 }}>
-          不支持的节点类型
-        </div>
+        <>
+          {selectedNode?.type === 'shellScript' ? (
+            renderShellScriptConfig()
+          ) : selectedNode?.type === 'httpRequest' ? (
+            renderHttpRequestConfig()
+          ) : (
+            <div style={{ textAlign: 'center', color: '#999', marginTop: 80 }}>
+              不支持的节点类型
+            </div>
+          )}
+          <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid #f0f0f0' }}>
+            <Popconfirm
+              title="删除节点"
+              description="确定要删除此节点吗？"
+              onConfirm={() => selectedNodeId && deleteNode(selectedNodeId)}
+              okText="确定"
+              cancelText="取消"
+              okButtonProps={{ danger: true }}
+            >
+              <Button danger block>
+                删除节点
+              </Button>
+            </Popconfirm>
+          </div>
+        </>
       )}
     </Drawer>
   );
