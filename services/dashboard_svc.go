@@ -362,7 +362,7 @@ func (s *DashboardService) GetMonitoringNodes(ctx context.Context) (int64, error
 
 	// No configured env succeeded
 	if lastErr != nil {
-		return 0, fmt.Errorf("failed to get monitoring nodes: %w", lastErr)
+		return 0, nil // Prometheus unreachable, return 0 gracefully
 	}
 	return 0, ErrNoPrometheusEnv
 }
