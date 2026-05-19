@@ -126,7 +126,7 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [] }: Work
           style={{ backgroundColor: '#f5f5f5' }}
         />
       </div>
-      <ConfigPanel nodes={nodes} edges={edges} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} />
+      <ConfigPanel nodes={nodes} edges={edges} setNodes={setNodes} onEdgesChange={onEdgesChange} />
     </div>
   );
 }
