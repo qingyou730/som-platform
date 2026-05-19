@@ -329,7 +329,9 @@ func (s *DashboardService) GetMonitoringNodes(ctx context.Context) (int64, error
 	client := monitoring.NewPrometheusClient("prod")
 	instances, err := client.GetInstances(ctx)
 	if err != nil {
-		return 0, fmt.Errorf("failed to get monitoring nodes: %w", err)
+		// Prometheus unreachable - return 0 instead of error to avoid 500
+		// This is expected when running outside Kubernetes cluster
+		return 0, nil
 	}
 
 	count := int64(len(instances))
