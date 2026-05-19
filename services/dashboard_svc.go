@@ -9,6 +9,7 @@ import (
 	"som-platform/pkg/monitoring"
 
 	"github.com/redis/go-redis/v9"
+	"github.com/spf13/viper"
 	"gorm.io/gorm"
 )
 
@@ -311,6 +312,9 @@ func (s *DashboardService) GetExecutionsList(ctx context.Context) ([]ExecutionRe
 	return records, nil
 }
 
+// ErrNoPrometheusEnv indicates no Prometheus environment is configured
+var ErrNoPrometheusEnv = fmt.Errorf("ERR_NO_PROMETHEUS_ENV:暂无环境")
+
 // GetMonitoringNodes returns the count of Prometheus node-exporter targets
 // Cache key: dashboard:monitoring_nodes, TTL: 5 minutes
 func (s *DashboardService) GetMonitoringNodes(ctx context.Context) (int64, error) {
@@ -325,23 +329,42 @@ func (s *DashboardService) GetMonitoringNodes(ctx context.Context) (int64, error
 		}
 	}
 
-	// Cache miss - call Prometheus API
-	client := monitoring.NewPrometheusClient("prod")
-	instances, err := client.GetInstances(ctx)
-	if err != nil {
-		// Prometheus unreachable - return 0 instead of error to avoid 500
-		// This is expected when running outside Kubernetes cluster
-		return 0, nil
+	// Find configured Prometheus environments from config
+	envs := viper.GetStringMap("prometheus")
+	if len(envs) == 0 {
+		return 0, ErrNoPrometheusEnv
 	}
 
-	count := int64(len(instances))
+	// Try each configured environment (dev -> staging -> prod order)
+	envOrder := []string{"dev", "staging", "prod"}
+	var lastErr error
 
-	// Store in cache
-	if s.redis != nil {
-		s.redis.Set(ctx, cacheKey, count, ttl)
+	for _, env := range envOrder {
+		if cfg, ok := envs[env].(map[string]interface{}); ok {
+			if url, ok := cfg["url"].(string); ok && url != "" {
+				// This env has a configured URL, try to use it
+				client := monitoring.NewPrometheusClient(env)
+				instances, err := client.GetInstances(ctx)
+				if err != nil {
+					lastErr = err
+					continue // Try next env
+				}
+				count := int64(len(instances))
+
+				// Store in cache
+				if s.redis != nil {
+					s.redis.Set(ctx, cacheKey, count, ttl)
+				}
+				return count, nil
+			}
+		}
 	}
 
-	return count, nil
+	// No configured env succeeded
+	if lastErr != nil {
+		return 0, fmt.Errorf("failed to get monitoring nodes: %w", lastErr)
+	}
+	return 0, ErrNoPrometheusEnv
 }
 
 // GetExecutionStats returns today's execution count and success rate
