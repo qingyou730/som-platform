@@ -387,3 +387,12 @@ func (s *WorkflowExecutionService) AppendLog(executionID uint, nodeID uint, node
 	}
 	s.db.Create(&logEntry)
 }
+
+// GetNodeExecutionsByExecution returns all node executions for a workflow execution
+func (s *WorkflowExecutionService) GetNodeExecutionsByExecution(executionID uint) ([]models.WorkflowNodeExecution, error) {
+	var nodeExecs []models.WorkflowNodeExecution
+	if err := s.db.Where("execution_id = ?", executionID).Order("created_at ASC").Find(&nodeExecs).Error; err != nil {
+		return nil, err
+	}
+	return nodeExecs, nil
+}

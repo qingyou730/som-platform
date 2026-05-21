@@ -209,3 +209,33 @@ func (ctrl *WorkflowExecutionController) ListExecutions(c *gin.Context) {
 		"total": len(responses),
 	})
 }
+
+// GetNodeExecutions returns all node executions for a workflow execution
+// GET /workflow-executions/:id/nodes
+func (ctrl *WorkflowExecutionController) GetNodeExecutions(c *gin.Context) {
+	requestID, _ := c.Get("request_id")
+	requestIDStr, _ := requestID.(string)
+
+	// Parse execution ID
+	executionID, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, errors.New("ERR_INVALID_PARAM", "invalid execution id", errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	nodeExecs, err := ctrl.svc.GetNodeExecutionsByExecution(uint(executionID))
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, errors.New("ERR_INTERNAL", err.Error(), errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	responses := make([]models.WorkflowNodeExecutionResponse, len(nodeExecs))
+	for i, nodeExec := range nodeExecs {
+		responses[i] = nodeExec.ToResponse()
+	}
+
+	response.Success(c, gin.H{
+		"list":  responses,
+		"total": len(responses),
+	})
+}
