@@ -239,3 +239,35 @@ func (ctrl *WorkflowExecutionController) GetNodeExecutions(c *gin.Context) {
 		"total": len(responses),
 	})
 }
+
+// GetNodeExecutionLogs returns all logs for a specific node in a workflow execution
+// GET /workflow-executions/:id/nodes/:nodeId/logs
+func (ctrl *WorkflowExecutionController) GetNodeExecutionLogs(c *gin.Context) {
+	requestID, _ := c.Get("request_id")
+	requestIDStr, _ := requestID.(string)
+
+	// Parse execution ID
+	executionID, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, errors.New("ERR_INVALID_PARAM", "invalid execution id", errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	// Parse node ID
+	nodeID, err := strconv.ParseUint(c.Param("nodeId"), 10, 32)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, errors.New("ERR_INVALID_PARAM", "invalid node id", errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	logs, err := ctrl.svc.GetNodeExecutionLogs(uint(executionID), uint(nodeID))
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, errors.New("ERR_INTERNAL", err.Error(), errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	response.Success(c, gin.H{
+		"list":  logs,
+		"total": len(logs),
+	})
+}

@@ -114,3 +114,9 @@ export const workflowApi = {
     return response.data.data || { list: [] };
   },
 };
+
+  // Get historical logs for a specific node across all executions
+  getNodeHistoricalLogs: async (nodeId: number): Promise<{ list: WorkflowExecutionLog[] }> => {
+    const response = await apiClient.get(`/workflows/nodes/${nodeId}/historical-logs`);
+    return response.data.data || { list: [] };
+  },

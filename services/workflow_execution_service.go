@@ -440,3 +440,21 @@ func (s *WorkflowExecutionService) UpdateNodeExecutionStatus(nodeExecID uint, st
 	}
 	return s.db.Model(&models.WorkflowNodeExecution{}).Where("id = ?", nodeExecID).Updates(updates).Error
 }
+
+// GetNodeExecutionLogs retrieves all logs for a specific node execution
+func (s *WorkflowExecutionService) GetNodeExecutionLogs(executionID uint, nodeID uint) ([]models.WorkflowExecutionLog, error) {
+	var logs []models.WorkflowExecutionLog
+	if err := s.db.Where("execution_id = ? AND node_id = ?", executionID, nodeID).Order("timestamp ASC").Find(&logs).Error; err != nil {
+		return nil, err
+	}
+	return logs, nil
+}
+
+// GetNodeHistoricalLogs retrieves all historical logs for a specific node across all executions
+func (s *WorkflowExecutionService) GetNodeHistoricalLogs(nodeID uint) ([]models.WorkflowExecutionLog, error) {
+	var logs []models.WorkflowExecutionLog
+	if err := s.db.Where("node_id = ?", nodeID).Order("timestamp DESC").Find(&logs).Error; err != nil {
+		return nil, err
+	}
+	return logs, nil
+}

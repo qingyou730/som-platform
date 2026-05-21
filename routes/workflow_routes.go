@@ -31,6 +31,7 @@ func RegisterWorkflowRoutes(rg *gin.RouterGroup, jwtMW *jwt.GinJWTMiddleware, ct
 	{
 		workflowExecutions.GET("/:id", execCtrl.GetExecution)
 		workflowExecutions.GET("/:id/nodes", execCtrl.GetNodeExecutions)
+		workflowExecutions.GET("/:id/nodes/:nodeId/logs", execCtrl.GetNodeExecutionLogs)
 		workflowExecutions.GET("/:id/logs", execCtrl.StreamLogs)
 	}
 }
