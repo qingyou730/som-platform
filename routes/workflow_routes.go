@@ -23,6 +23,8 @@ func RegisterWorkflowRoutes(rg *gin.RouterGroup, jwtMW *jwt.GinJWTMiddleware, ct
 		// Workflow execution routes
 		workflows.POST("/:id/execute", execCtrl.StartExecution)
 		workflows.GET("/:id/executions", execCtrl.ListExecutions)
+		// Node historical logs
+		workflows.GET("/nodes/:nodeId/historical-logs", execCtrl.GetNodeHistoricalLogs)
 	}
 
 	// Workflow execution routes (separate from generic /executions)

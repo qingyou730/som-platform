@@ -458,3 +458,4 @@ func (s *WorkflowExecutionService) GetNodeHistoricalLogs(nodeID uint) ([]models.
 	}
 	return logs, nil
 }
+

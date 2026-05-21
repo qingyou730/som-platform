@@ -271,3 +271,28 @@ func (ctrl *WorkflowExecutionController) GetNodeExecutionLogs(c *gin.Context) {
 		"total": len(logs),
 	})
 }
+
+// GetNodeHistoricalLogs returns all historical logs for a node across all executions
+// GET /workflows/nodes/:nodeId/historical-logs
+func (ctrl *WorkflowExecutionController) GetNodeHistoricalLogs(c *gin.Context) {
+	requestID, _ := c.Get("request_id")
+	requestIDStr, _ := requestID.(string)
+
+	// Parse node ID
+	nodeID, err := strconv.ParseUint(c.Param("nodeId"), 10, 32)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, errors.New("ERR_INVALID_PARAM", "invalid node id", errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	logs, err := ctrl.svc.GetNodeHistoricalLogs(uint(nodeID))
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, errors.New("ERR_INTERNAL", err.Error(), errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	response.Success(c, gin.H{
+		"list":  logs,
+		"total": len(logs),
+	})
+}
