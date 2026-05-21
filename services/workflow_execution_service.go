@@ -129,6 +129,14 @@ func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflow
 		execution.CurrentNodeID = &node.ID
 		s.db.Save(execution)
 
+		// Create node execution record
+		nodeExec, err := s.CreateNodeExecution(execution.ID, node.ID, fmt.Sprintf("node-%d", node.ID))
+		if err != nil {
+			lastResult = fmt.Sprintf("failed to create node execution record: %v", err)
+			s.updateExecutionStatus(execution.ID, models.WorkflowExecutionStatusFailed, lastResult)
+			return fmt.Errorf(lastResult)
+		}
+
 		// Create wrapper callback that both streams (onLog) and persists (AppendLog)
 		nodeLogCallback := func(logType string, content string, exitCode *int) {
 			onLog(logType, content, exitCode)
@@ -141,11 +149,13 @@ func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflow
 
 		result, err := s.executeNode(ctx, &node, nodeLogCallback)
 		if err != nil {
+			s.UpdateNodeExecutionStatus(nodeExec.ID, models.WorkflowNodeExecutionStatusFailed, nil, err.Error())
 			lastResult = fmt.Sprintf("node %d failed: %v", node.ID, err)
 			s.updateExecutionStatus(execution.ID, models.WorkflowExecutionStatusFailed, lastResult)
 			return fmt.Errorf(lastResult)
 		}
 
+		s.UpdateNodeExecutionStatus(nodeExec.ID, models.WorkflowNodeExecutionStatusSuccess, nil, "")
 		lastResult = result
 	}
 
@@ -395,4 +405,38 @@ func (s *WorkflowExecutionService) GetNodeExecutionsByExecution(executionID uint
 		return nil, err
 	}
 	return nodeExecs, nil
+}
+
+// CreateNodeExecution creates a new node execution record
+func (s *WorkflowExecutionService) CreateNodeExecution(executionID uint, nodeID uint, nodeName string) (*models.WorkflowNodeExecution, error) {
+	now := time.Now()
+	nodeExec := &models.WorkflowNodeExecution{
+		ExecutionID: executionID,
+		NodeID:      nodeID,
+		NodeName:    nodeName,
+		Status:      models.WorkflowNodeExecutionStatusRunning,
+		StartedAt:   &now,
+	}
+	if err := s.db.Create(nodeExec).Error; err != nil {
+		return nil, err
+	}
+	return nodeExec, nil
+}
+
+// UpdateNodeExecutionStatus updates the status of a node execution
+func (s *WorkflowExecutionService) UpdateNodeExecutionStatus(nodeExecID uint, status models.WorkflowNodeExecutionStatus, exitCode *int, errorMsg string) error {
+	updates := map[string]interface{}{
+		"status": status,
+	}
+	now := time.Now()
+	if status == models.WorkflowNodeExecutionStatusSuccess || status == models.WorkflowNodeExecutionStatusFailed {
+		updates["completed_at"] = &now
+	}
+	if exitCode != nil {
+		updates["exit_code"] = exitCode
+	}
+	if errorMsg != "" {
+		updates["error_message"] = errorMsg
+	}
+	return s.db.Model(&models.WorkflowNodeExecution{}).Where("id = ?", nodeExecID).Updates(updates).Error
 }
