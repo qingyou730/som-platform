@@ -1,5 +1,7 @@
 import { Handle, Position, type NodeProps, type Node } from '@xyflow/react';
 import { ApiOutlined } from '@ant-design/icons';
+import { CheckCircleOutlined, CloseCircleOutlined, LoadingOutlined, ClockCircleOutlined } from '@ant-design/icons';
+import type { WorkflowNodeExecutionStatus } from '../../../types/workflow';
 
 export interface HttpRequestNodeData extends Record<string, unknown> {
   label: string;
@@ -7,9 +9,17 @@ export interface HttpRequestNodeData extends Record<string, unknown> {
   method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
   headers: Record<string, string>;
   body: string;
+  executionStatus?: WorkflowNodeExecutionStatus;
 }
 
 export type HttpRequestNodeType = Node<HttpRequestNodeData, 'httpRequest'>;
+
+const statusConfig: Record<string, { color: string; icon: React.ReactNode }> = {
+  pending: { color: '#d9d9d9', icon: <ClockCircleOutlined /> },
+  running: { color: '#1677ff', icon: <LoadingOutlined /> },
+  success: { color: '#52c41a', icon: <CheckCircleOutlined /> },
+  failed: { color: '#ff4d4f', icon: <CloseCircleOutlined /> },
+};
 
 export function HttpRequestNode({ data, selected }: NodeProps<HttpRequestNodeType>) {
   const methodColors: Record<string, string> = {
@@ -20,6 +30,9 @@ export function HttpRequestNode({ data, selected }: NodeProps<HttpRequestNodeTyp
     PATCH: '#722ed1',
   };
 
+  const executionStatus = data.executionStatus;
+  const statusStyle = executionStatus ? statusConfig[executionStatus] : null;
+
   return (
     <div
       style={{
@@ -29,9 +42,16 @@ export function HttpRequestNode({ data, selected }: NodeProps<HttpRequestNodeTyp
         minWidth: 180,
         backgroundColor: '#fff',
         boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+        position: 'relative',
       }}
     >
       <Handle type="target" position={Position.Top} style={{ width: 8, height: 8, background: '#1677ff' }} />
+
+      {statusStyle && (
+        <div style={{ position: 'absolute', top: -8, right: -8, color: statusStyle.color }}>
+          {statusStyle.icon}
+        </div>
+      )}
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
         <ApiOutlined style={{ fontSize: 18, color: '#722ed1' }} />

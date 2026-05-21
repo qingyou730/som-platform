@@ -1,22 +1,71 @@
-import { useRef, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useRef, useCallback, useState, useEffect } from 'react';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, message, Space, Typography, Spin } from 'antd';
 import { ArrowLeftOutlined, SaveOutlined, PlayCircleOutlined } from '@ant-design/icons';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { WorkflowCanvas } from './WorkflowCanvas/WorkflowCanvas';
 import { useWorkflow, useSaveWorkflowCanvas } from '../hooks/useWorkflows';
 import { workflowApi } from '../api/workflow';
+import { NodeLogsViewer } from '../components/workflow/NodeLogsViewer';
+import type { WorkflowNodeExecution, WorkflowNode, WorkflowEdge } from '../types/workflow';
 
 const { Title } = Typography;
 
 export default function WorkflowEditorPage() {
   const navigate = useNavigate();
   const params = useParams();
+  const [searchParams] = useSearchParams();
   const id = params.id ? parseInt(params.id, 10) : null;
+  const executionIdParam = searchParams.get('executionId');
+  const executionId = executionIdParam ? parseInt(executionIdParam, 10) : undefined;
   const canvasRef = useRef<{ getCanvasData: () => { nodes: any[]; edges: any[] } }>(null);
 
   const { data: workflow, error, isLoading } = useWorkflow(id);
   const saveCanvasMutation = useSaveWorkflowCanvas();
+
+  // Fetch node executions if executionId is provided
+  const { data: nodeExecutions } = useQuery({
+    queryKey: ['workflow-executions', executionId, 'nodes'],
+    queryFn: async () => {
+      const result = await workflowApi.getNodeExecutions(executionId!);
+      return result || { list: [] };
+    },
+    enabled: !!executionId,
+  });
+
+  // State for node logs viewer
+  const [logsDrawerOpen, setLogsDrawerOpen] = useState(false);
+  const [selectedNodeIdForLogs, setSelectedNodeIdForLogs] = useState<number | null>(null);
+
+  // Update nodes with execution status
+  const [nodesWithStatus, setNodesWithStatus] = useState<WorkflowNode[] | null>(null);
+
+  useEffect(() => {
+    if (workflow?.nodes && nodeExecutions?.list) {
+      const statusMap = new Map<number, WorkflowNodeExecution>();
+      nodeExecutions.list.forEach((ne: WorkflowNodeExecution) => statusMap.set(ne.nodeId, ne));
+
+      const updatedNodes = workflow.nodes.map((n: WorkflowNode) => {
+        const nodeIdNum = parseInt(String(n.id), 10);
+        const nodeExec = statusMap.get(nodeIdNum);
+        return {
+          ...n,
+          data: {
+            ...(typeof n.data === 'string' ? JSON.parse(n.data) : n.data),
+            executionStatus: nodeExec?.status,
+          },
+        };
+      });
+      setNodesWithStatus(updatedNodes);
+    } else if (workflow?.nodes) {
+      setNodesWithStatus(workflow.nodes);
+    }
+  }, [workflow, nodeExecutions]);
+
+  const handleViewNodeLogs = useCallback((nodeId: string) => {
+    setSelectedNodeIdForLogs(parseInt(nodeId, 10));
+    setLogsDrawerOpen(true);
+  }, []);
 
   const executeMutation = useMutation({
     mutationFn: (workflowId: number) => workflowApi.startExecution(workflowId),
@@ -38,15 +87,20 @@ export default function WorkflowEditorPage() {
       const { nodes, edges } = canvasData;
 
       // Convert ReactFlow nodes to API format
-      const apiNodes = nodes.map((node, index) => ({
-        id: node.id,
-        workflowId: id,
-        nodeType: node.type as 'shellScript' | 'httpRequest',
-        data: typeof node.data === 'string' ? node.data : JSON.stringify(node.data),
-        positionX: node.position.x,
-        positionY: node.position.y,
-        orderIndex: index,
-      }));
+      // Strip executionStatus since it's runtime state, not workflow definition
+      const apiNodes = nodes.map((node, index) => {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { executionStatus, ...nodeDataWithoutStatus } = node.data as any;
+        return {
+          id: node.id,
+          workflowId: id,
+          nodeType: node.type as 'shellScript' | 'httpRequest',
+          data: typeof nodeDataWithoutStatus === 'string' ? nodeDataWithoutStatus : JSON.stringify(nodeDataWithoutStatus),
+          positionX: node.position.x,
+          positionY: node.position.y,
+          orderIndex: index,
+        };
+      });
 
       // Convert ReactFlow edges to API format
       const apiEdges = edges.map((edge) => ({
@@ -68,9 +122,9 @@ export default function WorkflowEditorPage() {
   const handleExecute = async () => {
     if (!id) return;
     try {
-      const { executionId } = await executeMutation.mutateAsync(id);
+      const result = await executeMutation.mutateAsync(id) as { executionId: number };
       message.success('工作流已启动');
-      navigate(`/workflows/${id}/executions/${executionId}`);
+      navigate(`/workflows/${id}/executions/${result.executionId}`);
     } catch {
       message.error('启动执行失败');
     }
@@ -134,21 +188,33 @@ export default function WorkflowEditorPage() {
       <div style={{ flex: 1 }}>
         <WorkflowCanvas
           ref={canvasRef}
-          initialNodes={(workflow?.nodes || []).map(n => ({
+          initialNodes={(nodesWithStatus || workflow?.nodes || []).map((n: WorkflowNode) => ({
             id: String(n.id),
             type: n.nodeType as 'shellScript' | 'httpRequest',
             position: { x: n.positionX, y: n.positionY },
             data: typeof n.data === 'string' ? JSON.parse(n.data) : n.data,
           }))}
-          initialEdges={(workflow?.edges || []).map(e => ({
+          initialEdges={(workflow?.edges || []).map((e: WorkflowEdge) => ({
             id: String(e.id),
             source: String(e.sourceNodeId),
             target: String(e.targetNodeId),
             type: e.edgeType || 'smoothstep',
             animated: e.animated,
           }))}
+          executionId={executionId}
+          onViewNodeLogs={handleViewNodeLogs}
         />
       </div>
+
+      {/* Node logs drawer */}
+      {selectedNodeIdForLogs && executionId && (
+        <NodeLogsViewer
+          open={logsDrawerOpen}
+          onClose={() => setLogsDrawerOpen(false)}
+          executionId={executionId}
+          nodeId={String(selectedNodeIdForLogs)}
+        />
+      )}
     </div>
   );
 }

@@ -1,7 +1,8 @@
 import { useState, useCallback, useMemo } from 'react';
-import { Drawer, Form, Input, Select, Button, Space, Popconfirm } from 'antd';
+import { Drawer, Form, Input, Select, Button, Space, Popconfirm, Tag, Divider } from 'antd';
 import { useOnSelectionChange, type Node, type Edge } from '@xyflow/react';
-import type { ShellScriptNodeData, HttpRequestNodeData } from '../../types/workflow';
+import { FileTextOutlined, CheckCircleOutlined, CloseCircleOutlined, LoadingOutlined, ClockCircleOutlined } from '@ant-design/icons';
+import type { ShellScriptNodeData, HttpRequestNodeData, WorkflowNodeExecutionStatus } from '../../types/workflow';
 
 const { TextArea } = Input;
 
@@ -71,9 +72,18 @@ interface ConfigPanelProps {
   edges: Edge[];
   setNodes: (nodes: Node[] | ((nodes: Node[]) => Node[])) => void;
   onEdgesChange: (changes: any[]) => void;
+  executionId?: number;
+  onViewNodeLogs?: (nodeId: string) => void;
 }
 
-export function ConfigPanel({ nodes, setNodes }: ConfigPanelProps) {
+const statusConfig: Record<WorkflowNodeExecutionStatus, { color: string; icon: React.ReactNode; label: string }> = {
+  pending: { color: '#d9d9d9', icon: <ClockCircleOutlined />, label: '等待中' },
+  running: { color: '#1677ff', icon: <LoadingOutlined />, label: '执行中' },
+  success: { color: '#52c41a', icon: <CheckCircleOutlined />, label: '成功' },
+  failed: { color: '#ff4d4f', icon: <CloseCircleOutlined />, label: '失败' },
+};
+
+export function ConfigPanel({ nodes, setNodes, executionId, onViewNodeLogs }: ConfigPanelProps) {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
   useOnSelectionChange({
@@ -90,6 +100,8 @@ export function ConfigPanel({ nodes, setNodes }: ConfigPanelProps) {
   });
 
   const selectedNode = useMemo(() => nodes.find((n) => n.id === selectedNodeId), [nodes, selectedNodeId]);
+  const selectedNodeData = selectedNode?.data as any;
+  const executionStatus = selectedNodeData?.executionStatus as WorkflowNodeExecutionStatus | undefined;
 
   const updateNodeData = useCallback(
     (id: string, newData: Record<string, unknown>) => {
@@ -201,6 +213,19 @@ export function ConfigPanel({ nodes, setNodes }: ConfigPanelProps) {
         </div>
       ) : (
         <>
+          {executionStatus && (
+            <div style={{ marginBottom: 16 }}>
+              <div style={{ fontSize: 12, color: '#666', marginBottom: 8 }}>执行状态</div>
+              <Tag
+                icon={statusConfig[executionStatus].icon}
+                color={statusConfig[executionStatus].color}
+                style={{ fontSize: 12, padding: '4px 8px' }}
+              >
+                {statusConfig[executionStatus].label}
+              </Tag>
+            </div>
+          )}
+
           {selectedNode?.type === 'shellScript' ? (
             renderShellScriptConfig()
           ) : selectedNode?.type === 'httpRequest' ? (
@@ -210,6 +235,20 @@ export function ConfigPanel({ nodes, setNodes }: ConfigPanelProps) {
               不支持的节点类型
             </div>
           )}
+
+          {executionId && onViewNodeLogs && (
+            <>
+              <Divider />
+              <Button
+                icon={<FileTextOutlined />}
+                onClick={() => selectedNodeId && onViewNodeLogs(selectedNodeId)}
+                block
+              >
+                查看日志
+              </Button>
+            </>
+          )}
+
           <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid #f0f0f0' }}>
             <Popconfirm
               title="删除节点"

@@ -7,6 +7,8 @@ import type {
   WorkflowNode,
   WorkflowEdge,
   WorkflowExecution,
+  WorkflowNodeExecution,
+  WorkflowExecutionLog,
 } from '../types/workflow';
 
 // Convert ReactFlow nodes/edges to API format
@@ -56,7 +58,7 @@ export function apiToWorkflow(data: any): Workflow {
 export const workflowApi = {
   list: async (): Promise<{ list: WorkflowListItem[]; total: number }> => {
     const response = await apiClient.get('/workflows');
-    return response.data.data;
+    return response.data.data || { list: [] };
   },
 
   get: async (id: number): Promise<Workflow> => {
@@ -66,12 +68,12 @@ export const workflowApi = {
 
   create: async (data: CreateWorkflowRequest): Promise<Workflow> => {
     const response = await apiClient.post('/workflows', data);
-    return response.data.data;
+    return response.data.data || { list: [] };
   },
 
   update: async (id: number, data: UpdateWorkflowRequest): Promise<Workflow> => {
     const response = await apiClient.put(`/workflows/${id}`, data);
-    return response.data.data;
+    return response.data.data || { list: [] };
   },
 
   delete: async (id: number): Promise<void> => {
@@ -80,7 +82,7 @@ export const workflowApi = {
 
   checkName: async (name: string): Promise<{ available: boolean }> => {
     const response = await apiClient.get(`/workflows/check-name/${encodeURIComponent(name)}`);
-    return response.data.data;
+    return response.data.data || { list: [] };
   },
 
   saveCanvas: async (id: number, nodes: WorkflowNode[], edges: WorkflowEdge[]): Promise<Workflow> => {
@@ -91,12 +93,24 @@ export const workflowApi = {
   // Start workflow execution (returns execution ID immediately)
   startExecution: async (workflowId: number): Promise<{ executionId: number }> => {
     const response = await apiClient.post(`/workflows/${workflowId}/execute`);
-    return response.data.data;
+    return response.data.data || { list: [] };
   },
 
   // Get execution status
   getExecution: async (executionId: number): Promise<WorkflowExecution> => {
     const response = await apiClient.get(`/workflow-executions/${executionId}`);
-    return response.data.data;
+    return response.data.data || { list: [] };
+  },
+
+  // Get node executions for an execution
+  getNodeExecutions: async (executionId: number): Promise<{ list: WorkflowNodeExecution[] }> => {
+    const response = await apiClient.get(`/workflow-executions/${executionId}/nodes`);
+    return response.data.data || { list: [] };
+  },
+
+  // Get logs for a specific node execution
+  getNodeExecutionLogs: async (executionId: number, nodeId: number): Promise<{ list: WorkflowExecutionLog[] }> => {
+    const response = await apiClient.get(`/workflow-executions/${executionId}/nodes/${nodeId}/logs`);
+    return response.data.data || { list: [] };
   },
 };

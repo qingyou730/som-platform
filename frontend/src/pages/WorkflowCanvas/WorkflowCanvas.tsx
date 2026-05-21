@@ -32,9 +32,11 @@ interface WorkflowCanvasInnerProps {
   ref: any;
   initialNodes?: Node[];
   initialEdges?: Edge[];
+  executionId?: number;
+  onViewNodeLogs?: (nodeId: string) => void;
 }
 
-function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [] }: WorkflowCanvasInnerProps) {
+function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], executionId, onViewNodeLogs }: WorkflowCanvasInnerProps) {
   const { screenToFlowPosition } = useReactFlow();
 
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>(initialNodes);
@@ -126,15 +128,15 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [] }: Work
           style={{ backgroundColor: '#f5f5f5' }}
         />
       </div>
-      <ConfigPanel nodes={nodes} edges={edges} setNodes={setNodes} onEdgesChange={onEdgesChange} />
+      <ConfigPanel nodes={nodes} edges={edges} setNodes={setNodes} onEdgesChange={onEdgesChange} executionId={executionId} onViewNodeLogs={onViewNodeLogs} />
     </div>
   );
 }
 
-export const WorkflowCanvas = forwardRef<{ getCanvasData: () => { nodes: any[]; edges: any[] } }, { initialNodes?: Node[]; initialEdges?: Edge[] }>((props, ref) => {
+export const WorkflowCanvas = forwardRef<{ getCanvasData: () => { nodes: any[]; edges: any[] } }, { initialNodes?: Node[]; initialEdges?: Edge[]; executionId?: number; onViewNodeLogs?: (nodeId: string) => void }>((props, ref) => {
   return (
     <ReactFlowProvider>
-      <WorkflowCanvasInner ref={ref} initialNodes={props.initialNodes} initialEdges={props.initialEdges} />
+      <WorkflowCanvasInner ref={ref} initialNodes={props.initialNodes} initialEdges={props.initialEdges} executionId={props.executionId} onViewNodeLogs={props.onViewNodeLogs} />
     </ReactFlowProvider>
   );
 });

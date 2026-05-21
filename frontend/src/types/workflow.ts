@@ -7,6 +7,7 @@ export interface ShellScriptNodeData {
   label: string;
   scriptPath: string;
   parameters: Record<string, string>;
+  executionStatus?: WorkflowNodeExecutionStatus;
 }
 
 export interface HttpRequestNodeData {
@@ -15,6 +16,7 @@ export interface HttpRequestNodeData {
   method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
   headers: Record<string, string>;
   body: string;
+  executionStatus?: WorkflowNodeExecutionStatus;
 }
 
 // Workflow status type
@@ -91,12 +93,28 @@ export interface WorkflowExecution {
   createdAt: string;
 }
 
+// Node execution status
+export type WorkflowNodeExecutionStatus = 'pending' | 'running' | 'success' | 'failed';
+
+// Node execution record
+export interface WorkflowNodeExecution {
+  id: number;
+  executionId: number;
+  nodeId: number;
+  status: WorkflowNodeExecutionStatus;
+  startedAt?: string;
+  completedAt?: string;
+  exitCode?: number;
+  error?: string;
+}
+
 // Log entry from SSE
 export interface WorkflowExecutionLog {
+  id?: number;
   nodeId: number;
-  nodeName: string;
-  content: string;
-  logType: 'output' | 'error' | 'info';
+  logType: string;
+  logContent: string;
+  timestamp?: string;
   exitCode?: number;
 }
 
