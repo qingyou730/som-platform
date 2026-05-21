@@ -6,10 +6,10 @@ import (
 	"fmt"
 	"time"
 
+	"som-platform/models"
 	"som-platform/pkg/monitoring"
 
 	"github.com/redis/go-redis/v9"
-	"github.com/spf13/viper"
 	"gorm.io/gorm"
 )
 
@@ -316,6 +316,7 @@ func (s *DashboardService) GetExecutionsList(ctx context.Context) ([]ExecutionRe
 var ErrNoPrometheusEnv = fmt.Errorf("ERR_NO_PROMETHEUS_ENV:暂无环境")
 
 // GetMonitoringNodes returns the count of Prometheus node-exporter targets
+// Uses the default Prometheus configuration from the database
 // Cache key: dashboard:monitoring_nodes, TTL: 5 minutes
 func (s *DashboardService) GetMonitoringNodes(ctx context.Context) (int64, error) {
 	cacheKey := "dashboard:monitoring_nodes"
@@ -329,42 +330,32 @@ func (s *DashboardService) GetMonitoringNodes(ctx context.Context) (int64, error
 		}
 	}
 
-	// Find configured Prometheus environments from config
-	envs := viper.GetStringMap("prometheus")
-	if len(envs) == 0 {
-		return 0, ErrNoPrometheusEnv
-	}
-
-	// Try each configured environment (dev -> staging -> prod order)
-	envOrder := []string{"dev", "staging", "prod"}
-	var lastErr error
-
-	for _, env := range envOrder {
-		if cfg, ok := envs[env].(map[string]interface{}); ok {
-			if url, ok := cfg["url"].(string); ok && url != "" {
-				// This env has a configured URL, try to use it
-				client := monitoring.NewPrometheusClient(env)
-				instances, err := client.GetInstances(ctx)
-				if err != nil {
-					lastErr = err
-					continue // Try next env
-				}
-				count := int64(len(instances))
-
-				// Store in cache
-				if s.redis != nil {
-					s.redis.Set(ctx, cacheKey, count, ttl)
-				}
-				return count, nil
-			}
+	// Get default Prometheus config from database
+	var config models.PrometheusConfig
+	err := s.db.Where("is_default = ?", true).First(&config).Error
+	if err != nil {
+		if err == gorm.ErrRecordNotFound {
+			return 0, ErrNoPrometheusEnv
 		}
+		return 0, fmt.Errorf("failed to get prometheus config: %w", err)
 	}
 
-	// No configured env succeeded
-	if lastErr != nil {
-		return 0, nil // Prometheus unreachable, return 0 gracefully
+	// Create Prometheus client with database config URL
+	client := monitoring.NewPrometheusClientWithURL(config.URL)
+	instances, err := client.GetInstances(ctx)
+	if err != nil {
+		// Prometheus unreachable - return 0 instead of error for graceful degradation
+		return 0, nil
 	}
-	return 0, ErrNoPrometheusEnv
+
+	count := int64(len(instances))
+
+	// Store in cache
+	if s.redis != nil {
+		s.redis.Set(ctx, cacheKey, count, ttl)
+	}
+
+	return count, nil
 }
 
 // GetExecutionStats returns today's execution count and success rate

@@ -72,6 +72,15 @@ func NewPrometheusClientWithConfig(cfg config.PrometheusEnv) *PrometheusClient {
 	}
 }
 
+
+// NewPrometheusClientWithURL creates a PrometheusClient with a direct URL
+func NewPrometheusClientWithURL(url string) *PrometheusClient {
+	return &PrometheusClient{
+		baseURL: url,
+		client: &http.Client{Timeout: 10 * time.Second},
+	}
+}
+
 func (c *PrometheusClient) QueryInstant(ctx context.Context, query string) (*QueryResult, error) {
 	queryEncoded := url.QueryEscape(query)
 	urlStr := fmt.Sprintf("%s/api/v1/query?query=%s", c.baseURL, queryEncoded)
