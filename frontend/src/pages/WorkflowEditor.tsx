@@ -213,6 +213,7 @@ export default function WorkflowEditorPage() {
           onClose={() => setLogsDrawerOpen(false)}
           executionId={executionId}
           nodeId={String(selectedNodeIdForLogs)}
+          workflowId={id ?? undefined}
         />
       )}
     </div>
