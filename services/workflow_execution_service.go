@@ -257,6 +257,16 @@ func (s *WorkflowExecutionService) executeShellScriptNode(ctx context.Context, n
 		return "", fmt.Errorf("failed to parse shell script config: %w", err)
 	}
 
+	// Validate required fields
+	if config.ScriptID == 0 {
+		onLog("error", "Shell script node is missing scriptId in configuration", nil)
+		return "", fmt.Errorf("shell script node is missing scriptId")
+	}
+	if config.HostID == 0 {
+		onLog("error", "Shell script node is missing hostId in configuration", nil)
+		return "", fmt.Errorf("shell script node is missing hostId")
+	}
+
 	// Load script
 	var script models.Script
 	if err := s.db.First(&script, config.ScriptID).Error; err != nil {
