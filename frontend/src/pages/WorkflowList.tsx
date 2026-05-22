@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Table, Button, Modal, Form, Input, message, Tag } from 'antd';
+import { Table, Button, Modal, Form, Input, message, Tag, Space, Dropdown } from 'antd';
 import type { TableColumnsType } from 'antd';
-import { PlusOutlined, EditOutlined } from '@ant-design/icons';
+import { PlusOutlined, EditOutlined, PlayCircleOutlined, FileTextOutlined, MoreOutlined } from '@ant-design/icons';
 import { useWorkflows, useCreateWorkflow } from '../hooks/useWorkflows';
+import { workflowApi } from '../api/workflow';
 import type { WorkflowListItem, WorkflowStatus } from '../types/workflow';
 
 const statusColors: Record<WorkflowStatus, string> = {
@@ -37,6 +38,24 @@ export default function WorkflowListPage() {
     }
   };
 
+
+  const handleEditWithExecution = async (workflowId: number) => {
+    try {
+      // 获取最新执行记录
+      const response = await workflowApi.listExecutions(workflowId);
+      const executions = response?.list || [];
+      if (executions.length > 0) {
+        // 使用最新执行 ID 跳转
+        navigate(`/workflows/${workflowId}?executionId=${executions[0].id}`);
+      } else {
+        // 没有执行记录，普通编辑
+        navigate(`/workflows/${workflowId}`);
+      }
+    } catch {
+      // 出错时普通编辑
+      navigate(`/workflows/${workflowId}`);
+    }
+  };
 
   const columns: TableColumnsType<WorkflowListItem> = [
     {
@@ -77,12 +96,12 @@ export default function WorkflowListPage() {
     {
       title: '操作',
       key: 'actions',
-      width: 150,
+      width: 120,
       render: (_: unknown, record: WorkflowListItem) => (
         <Button
           type="link"
           icon={<EditOutlined />}
-          onClick={() => navigate(`/workflows/${record.id}`)}
+          onClick={() => handleEditWithExecution(record.id)}
         >
           编辑
         </Button>

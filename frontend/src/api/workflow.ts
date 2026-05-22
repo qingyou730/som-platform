@@ -119,4 +119,10 @@ export const workflowApi = {
     const response = await apiClient.get(`/workflows/nodes/${nodeId}/historical-logs`);
     return response.data.data || { list: [] };
   },
+
+  // List executions for a workflow
+  listExecutions: async (workflowId: number): Promise<{ list: WorkflowExecution[] }> => {
+    const response = await apiClient.get(`/workflows/${workflowId}/executions`);
+    return response.data.data || { list: [] };
+  },
 };
