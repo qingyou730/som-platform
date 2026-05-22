@@ -52,7 +52,8 @@ export default function WorkflowEditorPage() {
           ...n,
           data: {
             ...(typeof n.data === 'string' ? JSON.parse(n.data) : n.data),
-            executionStatus: nodeExec?.status,
+            // 如果有executionId但节点没有执行记录，显示pending状态
+            executionStatus: nodeExec?.status ?? (executionId ? 'pending' : undefined),
           },
         };
       });
@@ -60,7 +61,7 @@ export default function WorkflowEditorPage() {
     } else if (workflow?.nodes) {
       setNodesWithStatus(workflow.nodes);
     }
-  }, [workflow, nodeExecutions]);
+  }, [workflow, nodeExecutions, executionId]);
 
   const handleViewNodeLogs = useCallback((nodeId: string) => {
     setSelectedNodeIdForLogs(parseInt(nodeId, 10));
