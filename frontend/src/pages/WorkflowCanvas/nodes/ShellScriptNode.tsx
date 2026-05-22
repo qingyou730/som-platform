@@ -13,7 +13,7 @@ export interface ShellScriptNodeData extends Record<string, unknown> {
 export type ShellScriptNodeType = Node<ShellScriptNodeData, 'shellScript'>;
 
 const statusConfig: Record<string, { color: string; icon: React.ReactNode }> = {
-  pending: { color: '#d9d9d9', icon: <ClockCircleOutlined /> },
+  pending: { color: '#fa8c16', icon: <ClockCircleOutlined /> },
   running: { color: '#1677ff', icon: <LoadingOutlined /> },
   success: { color: '#52c41a', icon: <CheckCircleOutlined /> },
   failed: { color: '#ff4d4f', icon: <CloseCircleOutlined /> },

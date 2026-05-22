@@ -228,6 +228,7 @@ func (s *WorkflowExecutionService) topologicalSort(nodes []models.WorkflowNode, 
 func (s *WorkflowExecutionService) executeNode(ctx context.Context, node *models.WorkflowNode, onLog LogCallback) (string, error) {
 	var configData map[string]interface{}
 	if err := json.Unmarshal([]byte(node.Data), &configData); err != nil {
+		onLog("error", fmt.Sprintf("failed to parse node config: %v", err), nil)
 		return "", fmt.Errorf("failed to parse node config: %w", err)
 	}
 
@@ -237,6 +238,7 @@ func (s *WorkflowExecutionService) executeNode(ctx context.Context, node *models
 	case "httpRequest":
 		return s.executeHttpRequestNode(ctx, node, configData, onLog)
 	default:
+		onLog("error", fmt.Sprintf("unknown node type: %s", node.NodeType), nil)
 		return "", fmt.Errorf("unknown node type: %s", node.NodeType)
 	}
 }
@@ -245,18 +247,21 @@ func (s *WorkflowExecutionService) executeNode(ctx context.Context, node *models
 func (s *WorkflowExecutionService) executeShellScriptNode(ctx context.Context, node *models.WorkflowNode, configData map[string]interface{}, onLog LogCallback) (string, error) {
 	config, err := parseNodeConfig[ShellScriptConfig](configData)
 	if err != nil {
+		onLog("error", fmt.Sprintf("failed to parse shell script config: %v", err), nil)
 		return "", fmt.Errorf("failed to parse shell script config: %w", err)
 	}
 
 	// Load script
 	var script models.Script
 	if err := s.db.First(&script, config.ScriptID).Error; err != nil {
+		onLog("error", fmt.Sprintf("failed to load script (ID=%d): %v", config.ScriptID, err), nil)
 		return "", fmt.Errorf("failed to load script: %w", err)
 	}
 
 	// Load host
 	var host models.Host
 	if err := s.db.First(&host, config.HostID).Error; err != nil {
+		onLog("error", fmt.Sprintf("failed to load host (ID=%d): %v", config.HostID, err), nil)
 		return "", fmt.Errorf("failed to load host: %w", err)
 	}
 
