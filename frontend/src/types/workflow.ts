@@ -111,7 +111,9 @@ export interface WorkflowNodeExecution {
 // Log entry from SSE
 export interface WorkflowExecutionLog {
   id?: number;
+  executionId?: number;
   nodeId: number;
+  nodeName?: string;
   logType: string;
   logContent: string;
   timestamp?: string;

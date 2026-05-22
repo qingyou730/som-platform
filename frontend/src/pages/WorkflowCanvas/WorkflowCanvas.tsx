@@ -1,4 +1,4 @@
-import { useCallback, useMemo, forwardRef, useImperativeHandle } from 'react';
+import { useCallback, useMemo, forwardRef, useImperativeHandle, useEffect, useRef } from 'react';
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -45,6 +45,26 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
   useImperativeHandle(ref, () => ({
     getCanvasData: () => ({ nodes, edges }),
   }), [nodes, edges]);
+
+  // Sync initialNodes changes to internal state (for execution status updates)
+  const isInitialMount = useRef(true);
+  useEffect(() => {
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      return;
+    }
+    // Deep compare to detect actual changes
+    const hasChanges = initialNodes.some((n) => {
+      const existingNode = nodes.find(en => en.id === n.id);
+      if (!existingNode) return true;
+      return JSON.stringify(existingNode.data) !== JSON.stringify(n.data) ||
+             existingNode.position.x !== n.position.x ||
+             existingNode.position.y !== n.position.y;
+    });
+    if (hasChanges) {
+      setNodes(initialNodes);
+    }
+  }, [initialNodes, nodes, setNodes]);
 
   const onDragOver = useCallback((event: React.DragEvent) => {
     event.preventDefault();

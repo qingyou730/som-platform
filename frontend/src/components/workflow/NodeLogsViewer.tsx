@@ -78,7 +78,7 @@ export function NodeLogsViewer({ open, onClose, executionId, nodeId, workflowId 
   const groupLogsByExecution = (allLogs: WorkflowExecutionLog[]): ExecutionGroup[] => {
     const map = new Map<number, WorkflowExecutionLog[]>();
     for (const log of allLogs) {
-      const execId = log.executionId;
+      const execId = log.executionId ?? 0;
       if (!map.has(execId)) {
         map.set(execId, []);
       }

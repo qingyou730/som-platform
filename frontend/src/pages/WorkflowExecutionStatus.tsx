@@ -136,8 +136,8 @@ export default function WorkflowExecutionStatus() {
                 wordBreak: 'break-all',
               }}
             >
-              <span style={{ color: '#6a9955' }}>[{log.nodeName}]</span>{' '}
-              <span style={{ color: '#858585' }}>{log.content}</span>
+              <span style={{ color: '#6a9955' }}>[{log.nodeName || 'unknown'}]</span>{' '}
+              <span style={{ color: '#858585' }}>{log.logContent}</span>
               {log.exitCode !== undefined && log.exitCode !== null && (
                 <span style={{ color: log.exitCode === 0 ? '#4ec9b0' : '#f48771', marginLeft: 8 }}>
                   (exit: {log.exitCode})
