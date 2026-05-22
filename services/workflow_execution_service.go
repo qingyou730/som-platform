@@ -101,10 +101,14 @@ func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflow
 	}
 	s.db.Save(execution)
 
+	// Record workflow start log
+	s.AppendLog(execution.ID, 0, "[WORKFLOW]", "Workflow execution started", "info", -1)
+
 	// Topological sort for execution order
 	order, err := s.topologicalSort(workflow.Nodes, workflow.Edges)
 	if err != nil {
 		s.updateExecutionStatus(execution.ID, models.WorkflowExecutionStatusFailed, fmt.Sprintf(" topological sort failed: %v", err))
+		s.AppendLog(execution.ID, 0, "[WORKFLOW ERROR]", fmt.Sprintf("Topological sort failed: %v", err), "error", -1)
 		return err
 	}
 
@@ -121,6 +125,7 @@ func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflow
 		select {
 		case <-ctx.Done():
 			s.updateExecutionStatus(execution.ID, models.WorkflowExecutionStatusFailed, "execution cancelled")
+			s.AppendLog(execution.ID, 0, "[WORKFLOW ERROR]", "Execution cancelled", "error", -1)
 			return ctx.Err()
 		default:
 		}
@@ -128,6 +133,7 @@ func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflow
 		node := nodeMap[nodeID]
 		execution.CurrentNodeID = &node.ID
 		s.db.Save(execution)
+
 
 		// Create node execution record
 		nodeExec, err := s.CreateNodeExecution(execution.ID, node.ID, fmt.Sprintf("node-%d", node.ID))
@@ -392,7 +398,7 @@ func (s *WorkflowExecutionService) AppendLog(executionID uint, nodeID uint, node
 	logEntry := models.WorkflowExecutionLog{
 		ExecutionID: executionID,
 		NodeID:      nodeID,
-		NodeName:    fmt.Sprintf("node-%d", nodeName),
+		NodeName:    nodeName,
 		LogContent:  content,
 		LogType:     logType,
 		Timestamp:   time.Now(),
