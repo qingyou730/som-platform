@@ -62,6 +62,7 @@ type WorkflowEdge struct {
 	TargetNodeID uint      `gorm:"not null" json:"targetNodeId"`
 	EdgeType     string    `gorm:"type:varchar(50);default:'smoothstep'" json:"edgeType"`
 	Animated     bool      `gorm:"default:true" json:"animated"`
+	SourceHandle string    `gorm:"type:varchar(50);default:''" json:"sourceHandle"`
 	CreatedAt   time.Time `json:"createdAt"`
 	UpdatedAt   time.Time `json:"updatedAt"`
 }

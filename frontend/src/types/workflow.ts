@@ -18,7 +18,7 @@ export type WorkflowStatus = 'draft' | 'running' | 'completed' | 'failed';
 export interface WorkflowNode {
   id: string;
   workflowId?: number;
-  nodeType: 'shellScript';
+  nodeType: 'shellScript' | 'condition' | 'approval';
   data: any; // Will be JSON string in API, object in ReactFlow
   positionX: number;
   positionY: number;

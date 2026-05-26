@@ -229,6 +229,11 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 			RegisterApprovalRoutes(v1, jwtMiddleware, approvalCtrl)
 		}
 
+		// Settings service and controller (no Redis required)
+		settingsSvc := services.NewSettingsService(db)
+		settingsCtrl := controllers.NewSettingsController(settingsSvc)
+		RegisterSettingsRoutes(v1, jwtMiddleware, settingsCtrl)
+
 		RegisterExecutionRoutes(v1, execCtrl, jwtMiddleware, casbinSvc)
 		if wsHandler != nil {
 			RegisterWebSocketRoutes(r, wsHandler, jwtMiddleware)

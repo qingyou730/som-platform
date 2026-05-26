@@ -100,7 +100,15 @@ export default function MainLayout() {
           '/approvals',
         ]);
         const filteredItems = items.filter(item => !hardcodedKeys.has(item.key));
-        setMenuItems([...filteredItems, workflowMenu, kubernetesMenu, operationsMenu]);
+        const systemManagementMenu = {
+          key: 'system',
+          icon: <SettingOutlined />,
+          label: '系统管理',
+          children: [
+            { key: '/settings', label: '系统设置' },
+          ],
+        };
+        setMenuItems([...filteredItems, workflowMenu, kubernetesMenu, operationsMenu, systemManagementMenu]);
       })
       .catch(() => {
         setMenuItems([
@@ -166,6 +174,14 @@ export default function MainLayout() {
               { key: '/operations/users', label: '用户管理' },
               { key: '/operations/pending-users', label: '用户审批' },
               { key: '/announcements', label: '系统公告' },
+            ],
+          },
+          {
+            key: 'system',
+            icon: <SettingOutlined />,
+            label: '系统管理',
+            children: [
+              { key: '/settings', label: '系统设置' },
             ],
           },
         ]);

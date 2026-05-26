@@ -138,30 +138,35 @@ func (ctrl *ApprovalController) Approve(c *gin.Context) {
 	// Get the user name for notification
 	ctrl.approvalSvc.GetApproval(uint(id)) // already loaded
 
-	// Trigger workflow execution asynchronously
+	// Trigger workflow execution or resume based on whether it's a node-level approval
 	go func() {
-		// Load the original execution to get workflow ID
 		approval, _ := ctrl.approvalSvc.GetApproval(uint(id))
 		if approval == nil {
 			return
 		}
 
-		// Create a new execution for the approved workflow
-		executionID, err := ctrl.workflowExecSvc.CreateExecution(approval.WorkflowID, userID)
-		if err != nil {
-			return
+		if approval.NodeID != nil && *approval.NodeID > 0 {
+			// Node-level approval: resume the existing execution
+			err := ctrl.workflowExecSvc.ResumeExecution(approval.ExecutionID, userID)
+			if err != nil {
+				fmt.Printf("[Resume] Failed to resume execution %d: %v\n", approval.ExecutionID, err)
+			}
+		} else {
+			// Workflow-level approval: create a new execution
+			executionID, err := ctrl.workflowExecSvc.CreateExecution(approval.WorkflowID, userID)
+			if err != nil {
+				return
+			}
+
+			ctx := context.Background()
+			err = ctrl.workflowExecSvc.ExecuteWorkflow(ctx, approval.WorkflowID, executionID, userID, func(logType string, content string, exitCode *int) {
+				fmt.Printf("[Approved Workflow %d] [%s] %s\n", approval.WorkflowID, logType, content)
+			})
+			if err != nil {
+				fmt.Printf("[Approved Workflow %d] execution failed: %v\n", approval.WorkflowID, err)
+			}
 		}
 
-		// Execute the workflow
-		ctx := context.Background()
-		err = ctrl.workflowExecSvc.ExecuteWorkflow(ctx, approval.WorkflowID, executionID, userID, func(logType string, content string, exitCode *int) {
-			fmt.Printf("[Approved Workflow %d] [%s] %s\n", approval.WorkflowID, logType, content)
-		})
-		if err != nil {
-			fmt.Printf("[Approved Workflow %d] execution failed: %v\n", approval.WorkflowID, err)
-		}
-
-		// Send approval result notification
 		ctrl.approvalSvc.SendApprovalResult(approval.ExecutionID, true, fmt.Sprintf("user-%d", userID))
 	}()
 

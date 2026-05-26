@@ -1,5 +1,5 @@
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import { Drawer, Form, Input, Button, Popconfirm, Tag, Divider, message, Spin, Select } from 'antd';
+import { Drawer, Form, Input, Button, Popconfirm, Tag, Divider, message, Spin, Select, Switch, InputNumber, Collapse } from 'antd';
 import { type Node, type Edge } from '@xyflow/react';
 import { FileTextOutlined, CheckCircleOutlined, CloseCircleOutlined, LoadingOutlined, ClockCircleOutlined, PlayCircleOutlined } from '@ant-design/icons';
 import type { ShellScriptNodeData, WorkflowNodeExecutionStatus } from '../../types/workflow';
@@ -127,6 +127,58 @@ export function ConfigPanel({ nodes, setNodes, executionId, onViewNodeLogs, onEx
           placeholder="输入脚本参数，多个参数用空格分隔"
         />
       </Form.Item>
+      <Collapse ghost items={[{
+        key: 'advanced',
+        label: '高级配置',
+        children: (
+          <>
+            <Form.Item label="超时时间">
+              <Input
+                value={selectedNodeData?.timeout || ''}
+                onChange={(e) => handleFieldChange('timeout', e.target.value)}
+                placeholder="例如: 300s"
+              />
+            </Form.Item>
+            <Form.Item label="启用重试" valuePropName="checked">
+              <Switch
+                checked={!!selectedNodeData?.retryEnabled}
+                onChange={(val) => handleFieldChange('retryEnabled', val)}
+              />
+            </Form.Item>
+            {selectedNodeData?.retryEnabled && (
+              <>
+                <Form.Item label="最大重试次数">
+                  <InputNumber
+                    min={1}
+                    max={10}
+                    value={selectedNodeData?.retryMaxAttempts || 3}
+                    onChange={(val) => handleFieldChange('retryMaxAttempts', val)}
+                    style={{ width: '100%' }}
+                  />
+                </Form.Item>
+                <Form.Item label="退避策略">
+                  <Select
+                    value={selectedNodeData?.backoffType || 'fixed'}
+                    onChange={(val) => handleFieldChange('backoffType', val)}
+                    options={[
+                      { value: 'fixed', label: '固定间隔' },
+                      { value: 'exponential', label: '指数退避' },
+                    ]}
+                    getPopupContainer={() => document.body}
+                  />
+                </Form.Item>
+                <Form.Item label="重试间隔">
+                  <Input
+                    value={selectedNodeData?.retryInterval || ''}
+                    onChange={(e) => handleFieldChange('retryInterval', e.target.value)}
+                    placeholder="例如: 5s"
+                  />
+                </Form.Item>
+              </>
+            )}
+          </>
+        ),
+      }]} />
       <Form.Item label="操作">
         <Button
           icon={<PlayCircleOutlined />}
@@ -143,6 +195,8 @@ export function ConfigPanel({ nodes, setNodes, executionId, onViewNodeLogs, onEx
     if (!selectedNode) return '';
     const type = selectedNode.type;
     if (type === 'shellScript') return 'Shell Script';
+    if (type === 'condition') return '条件分支';
+    if (type === 'approval') return '人工审批';
     return type || 'Unknown';
   };
 
@@ -176,6 +230,26 @@ export function ConfigPanel({ nodes, setNodes, executionId, onViewNodeLogs, onEx
 
           {selectedNode?.type === 'shellScript' ? (
             loading ? <Spin style={{ display: 'block', textAlign: 'center', marginTop: 20 }} /> : shellScriptConfig
+          ) : selectedNode?.type === 'condition' ? (
+            <Form layout="vertical">
+              <Form.Item label="条件表达式">
+                <Input.TextArea
+                  value={selectedNodeData?.expression || ''}
+                  onChange={(e) => handleFieldChange('expression', e.target.value)}
+                  placeholder="输入条件表达式"
+                  rows={4}
+                />
+              </Form.Item>
+            </Form>
+          ) : selectedNode?.type === 'approval' ? (
+            <div style={{ textAlign: 'center', color: '#666', marginTop: 40, padding: '0 16px' }}>
+              <div style={{ fontSize: 14, marginBottom: 12 }}>
+                审批节点 - 执行到此将暂停等待审批
+              </div>
+              <Tag color="purple" style={{ fontSize: 12, padding: '4px 12px' }}>
+                <ClockCircleOutlined /> 人工审批
+              </Tag>
+            </div>
           ) : (
             <div style={{ textAlign: 'center', color: '#999', marginTop: 80 }}>
               不支持的节点类型

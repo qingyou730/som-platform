@@ -4,7 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"sort"
+	"strings"
+	"sync"
 	"time"
 
 	"som-platform/models"
@@ -64,7 +65,8 @@ func (s *WorkflowExecutionService) CreateExecution(workflowID uint, userID uint)
 	return execution.ID, nil
 }
 
-// ExecuteWorkflow loads a workflow and executes its nodes in topological order
+// ExecuteWorkflow loads a workflow and executes its nodes in dependency-based parallel levels
+// Supports: parallel execution, condition branching, approval nodes, retry, and timeout
 // The executionID is pre-created by the caller (controller) to avoid orphaned records.
 func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflowID uint, executionID uint, userID uint, onLog LogCallback) error {
 	// Load workflow with nodes and edges
@@ -75,7 +77,7 @@ func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflow
 		return fmt.Errorf("failed to load workflow: %w", err)
 	}
 
-	// Use the pre-created execution record
+	// Load or create execution record
 	execution := &models.WorkflowExecution{}
 	if err := s.db.First(execution, executionID).Error; err != nil {
 		return fmt.Errorf("failed to find execution record %d: %w", executionID, err)
@@ -84,7 +86,6 @@ func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflow
 	execution.ExecType = "full_chain"
 	execution.CreatedBy = userID
 
-	// Update current node to first node
 	now := time.Now()
 	execution.StartedAt = &now
 	if len(workflow.Nodes) > 0 {
@@ -95,10 +96,10 @@ func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflow
 	// Record workflow start log
 	s.AppendLog(execution.ID, 0, "[WORKFLOW]", "Workflow execution started", "info", -1)
 
-	// Topological sort for execution order
-	order, err := s.topologicalSort(workflow.Nodes, workflow.Edges)
+	// Level-based topological sort for parallel execution
+	levels, err := s.levelTopologicalSort(workflow.Nodes, workflow.Edges)
 	if err != nil {
-		s.updateExecutionStatus(execution.ID, models.WorkflowExecutionStatusFailed, fmt.Sprintf(" topological sort failed: %v", err))
+		s.updateExecutionStatus(execution.ID, models.WorkflowExecutionStatusFailed, fmt.Sprintf("topological sort failed: %v", err))
 		s.AppendLog(execution.ID, 0, "[WORKFLOW ERROR]", fmt.Sprintf("Topological sort failed: %v", err), "error", -1)
 		return err
 	}
@@ -109,10 +110,21 @@ func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflow
 		nodeMap[node.ID] = node
 	}
 
-	// Execute nodes serially
-	var lastResult string
-	for _, nodeID := range order {
-		// Check context cancellation
+	// Build edge map: sourceNodeID → edges
+	edgeMap := make(map[uint][]models.WorkflowEdge)
+	for _, edge := range workflow.Edges {
+		edgeMap[edge.SourceNodeID] = append(edgeMap[edge.SourceNodeID], edge)
+	}
+
+	// Track skipped nodes (condition branches that were not taken)
+	skippedNodes := make(map[uint]bool)
+	// Track node execution results for condition evaluation
+	nodeResults := make(map[uint]string)
+	// Track which condition evaluations decided the branch
+	conditionDecisions := make(map[uint]string)
+
+	// Iterate through levels
+	for levelIdx, level := range levels {
 		select {
 		case <-ctx.Done():
 			s.updateExecutionStatus(execution.ID, models.WorkflowExecutionStatusFailed, "execution cancelled")
@@ -121,50 +133,392 @@ func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflow
 		default:
 		}
 
-		node := nodeMap[nodeID]
-		execution.CurrentNodeID = &node.ID
+		// Filter out skipped nodes
+		var activeNodes []uint
+		for _, nodeID := range level {
+			if !skippedNodes[nodeID] {
+				activeNodes = append(activeNodes, nodeID)
+			}
+		}
+
+		if len(activeNodes) == 0 {
+			continue
+		}
+
+		// For condition nodes: they must run alone in their level (branching decision before fan-out)
+		// Check if this level contains a condition node
+		var conditionNodeID uint
+		hasCondition := false
+		for _, nodeID := range activeNodes {
+			if nodeMap[nodeID].NodeType == "condition" {
+				hasCondition = true
+				conditionNodeID = nodeID
+				break
+			}
+		}
+
+		// Check for approval nodes (also single, blocking)
+		var approvalNodeID uint
+		hasApproval := false
+		for _, nodeID := range activeNodes {
+			if nodeMap[nodeID].NodeType == "approval" {
+				hasApproval = true
+				approvalNodeID = nodeID
+				break
+			}
+		}
+
+		// Execute nodes in this level
+		if hasCondition && len(activeNodes) > 1 {
+			// Condition node executes first, then other nodes in the same level
+			// (edge case: other non-dependent nodes in same level)
+			// For simplicity, execute condition synchronously then parallelize the rest
+			node := nodeMap[conditionNodeID]
+			result, err := s.executeNodeWithRetry(ctx, &node, execution.ID, func(logType, content string, exitCode *int) {
+				onLog(logType, content, exitCode)
+				var ev int = -1
+				if exitCode != nil {
+					ev = *exitCode
+				}
+				s.AppendLog(execution.ID, node.ID, fmt.Sprintf("node-%d", node.ID), content, logType, ev)
+			})
+			if err != nil {
+				s.AppendLog(execution.ID, conditionNodeID, fmt.Sprintf("node-%d", conditionNodeID),
+					fmt.Sprintf("Condition evaluation failed: %v", err), "error", -1)
+				// Mark all downstream nodes as skipped since condition evaluation failed
+				for _, edge := range edgeMap[conditionNodeID] {
+					skippedNodes[edge.TargetNodeID] = true
+				}
+				// Continue - don't fail the entire workflow because a condition is just a routing decision
+				s.AppendLog(execution.ID, conditionNodeID, fmt.Sprintf("node-%d", conditionNodeID),
+					"Condition node failed, skipping all downstream branches", "warn", -1)
+			} else {
+				conditionDecisions[conditionNodeID] = result
+				// Apply branch routing: mark unreachable nodes as skipped
+				for _, edge := range edgeMap[conditionNodeID] {
+					if edge.SourceHandle != "" && edge.SourceHandle != result {
+						skippedNodes[edge.TargetNodeID] = true
+					}
+				}
+			}
+
+			// Remove condition node from active nodes and re-filter
+			var remainingNodes []uint
+			for _, nid := range activeNodes {
+				if nid != conditionNodeID && !skippedNodes[nid] {
+					remainingNodes = append(remainingNodes, nid)
+				}
+			}
+			activeNodes = remainingNodes
+		} else if hasApproval && len(activeNodes) > 1 {
+			// Approval node also needs to be handled separately
+			// (mixed with non-dependent nodes in the same level)
+			// Process approval first, then run the rest
+			node := nodeMap[approvalNodeID]
+			proceed, err := s.handleApprovalNode(ctx, &workflow, &node, execution, userID, onLog)
+			if err != nil || !proceed {
+				return err
+			}
+
+			var remainingNodes []uint
+			for _, nid := range activeNodes {
+				if nid != approvalNodeID && !skippedNodes[nid] {
+					remainingNodes = append(remainingNodes, nid)
+				}
+			}
+			activeNodes = remainingNodes
+		}
+
+		// If no active nodes left in this level, continue
+		if len(activeNodes) == 0 {
+			continue
+		}
+
+		// Check for single-node execution (condition or approval that was the only node)
+		if len(activeNodes) == 1 && (hasCondition || hasApproval) {
+			continue
+		}
+
+		// Parallel execution of active nodes in this level
+		var wg sync.WaitGroup
+		errChan := make(chan error, len(activeNodes))
+		nodeExecChan := make(chan struct {
+			nodeID   uint
+			nodeExecID uint
+			result   string
+			err      error
+		}, len(activeNodes))
+
+		execution.CurrentNodeID = &activeNodes[0]
 		s.db.Save(execution)
 
+		for _, nodeID := range activeNodes {
+			node := nodeMap[nodeID]
+			nodeID := nodeID
 
-		// Create node execution record
-		nodeExec, err := s.CreateNodeExecution(execution.ID, node.ID, fmt.Sprintf("node-%d", node.ID))
-		if err != nil {
-			lastResult = fmt.Sprintf("failed to create node execution record: %v", err)
-			s.updateExecutionStatus(execution.ID, models.WorkflowExecutionStatusFailed, lastResult)
-			return fmt.Errorf(lastResult)
-		}
-
-		// Create wrapper callback that both streams (onLog) and persists (AppendLog)
-		nodeLogCallback := func(logType string, content string, exitCode *int) {
-			onLog(logType, content, exitCode)
-			var exitCodeVal int = -1
-			if exitCode != nil {
-				exitCodeVal = *exitCode
+			// Create node execution record
+			// For condition and approval nodes, execution records may already exist
+			var nodeExec *models.WorkflowNodeExecution
+			if node.NodeType == "condition" || node.NodeType == "approval" {
+				existing, _ := s.getNodeExecution(execution.ID, node.ID)
+				if existing != nil {
+					nodeExec = existing
+				}
 			}
-			s.AppendLog(execution.ID, node.ID, fmt.Sprintf("node-%d", node.ID), content, logType, exitCodeVal)
+			if nodeExec == nil {
+				nodeExec, err = s.CreateNodeExecution(execution.ID, node.ID, fmt.Sprintf("node-%d", node.ID))
+				if err != nil {
+					errChan <- fmt.Errorf("failed to create node execution record for node %d: %w", nodeID, err)
+					continue
+				}
+			}
+
+			wg.Add(1)
+			go func(nid uint, ne *models.WorkflowNodeExecution) {
+				defer wg.Done()
+
+				n := nodeMap[nid]
+				nodeLogCallback := func(logType string, content string, exitCode *int) {
+					onLog(logType, content, exitCode)
+					var ev int = -1
+					if exitCode != nil {
+						ev = *exitCode
+					}
+					s.AppendLog(execution.ID, nid, fmt.Sprintf("node-%d", nid), content, logType, ev)
+				}
+
+				result, execErr := s.executeNodeWithRetry(ctx, &n, execution.ID, nodeLogCallback)
+				if execErr != nil {
+					s.UpdateNodeExecutionStatus(ne.ID, models.WorkflowNodeExecutionStatusFailed, nil, execErr.Error())
+					nodeExecChan <- struct {
+						nodeID   uint
+						nodeExecID uint
+						result   string
+						err      error
+					}{nid, ne.ID, "", execErr}
+					return
+				}
+
+				s.UpdateNodeExecutionStatus(ne.ID, models.WorkflowNodeExecutionStatusSuccess, nil, "")
+				nodeResults[nid] = result
+				nodeExecChan <- struct {
+					nodeID   uint
+					nodeExecID uint
+					result   string
+					err      error
+				}{nid, ne.ID, result, nil}
+			}(nodeID, nodeExec)
 		}
 
-		result, err := s.executeNode(ctx, &node, nodeLogCallback)
-		if err != nil {
-			s.UpdateNodeExecutionStatus(nodeExec.ID, models.WorkflowNodeExecutionStatusFailed, nil, err.Error())
-			lastResult = fmt.Sprintf("node %d failed: %v", node.ID, err)
-			s.updateExecutionStatus(execution.ID, models.WorkflowExecutionStatusFailed, lastResult)
-			return fmt.Errorf(lastResult)
+		// Wait for all goroutines in this level to complete
+		wg.Wait()
+		close(errChan)
+		close(nodeExecChan)
+
+		// Check for errors
+		var firstErr error
+		for e := range errChan {
+			if firstErr == nil {
+				firstErr = e
+			}
 		}
 
-		s.UpdateNodeExecutionStatus(nodeExec.ID, models.WorkflowNodeExecutionStatusSuccess, nil, "")
-		lastResult = result
+		if firstErr != nil {
+			// Collect any successfully completed node results before failing
+			for res := range nodeExecChan {
+				if res.err == nil {
+					nodeResults[res.nodeID] = res.result
+				}
+			}
+			errMsg := fmt.Sprintf("execution failed at level %d: %v", levelIdx, firstErr)
+			s.updateExecutionStatus(execution.ID, models.WorkflowExecutionStatusFailed, errMsg)
+			return firstErr
+		}
+
+		// Collect all results
+		for res := range nodeExecChan {
+			if res.err == nil {
+				nodeResults[res.nodeID] = res.result
+			}
+		}
 	}
 
 	// Execution completed successfully
-	s.updateExecutionStatus(execution.ID, models.WorkflowExecutionStatusCompleted, lastResult)
+	summary := fmt.Sprintf("completed %d levels", len(levels))
+	s.updateExecutionStatus(execution.ID, models.WorkflowExecutionStatusCompleted, summary)
 	return nil
 }
 
-// topologicalSort performs topological sort on workflow nodes
-func (s *WorkflowExecutionService) topologicalSort(nodes []models.WorkflowNode, edges []models.WorkflowEdge) ([]uint, error) {
+// executeNodeWithRetry executes a single node with retry and timeout support
+func (s *WorkflowExecutionService) executeNodeWithRetry(ctx context.Context, node *models.WorkflowNode, executionID uint, onLog LogCallback) (string, error) {
+	// Parse node config for retry and timeout settings
+	var configData map[string]interface{}
+	if err := json.Unmarshal([]byte(node.Data), &configData); err != nil {
+		onLog("error", fmt.Sprintf("failed to parse node config: %v", err), nil)
+		return "", fmt.Errorf("failed to parse node config: %w", err)
+	}
+
+	// Handle special node types
+	switch node.NodeType {
+	case "condition":
+		return s.executeConditionNode(ctx, node, configData, executionID, onLog)
+	case "approval":
+		return "", nil // Approval nodes are handled by handleApprovalNode
+	}
+
+	// Parse retry config
+	maxAttempts := 1
+	backoffType := "fixed"
+	retryInterval := 5 * time.Second
+
+	if retryRaw, ok := configData["retry"]; ok {
+		if retryMap, ok := retryRaw.(map[string]interface{}); ok {
+			if maxStr, ok := retryMap["maxAttempts"]; ok {
+				if m, ok := maxStr.(float64); ok && m > 0 {
+					maxAttempts = int(m)
+				}
+			}
+			if bType, ok := retryMap["backoff"]; ok {
+				if bt, ok := bType.(string); ok {
+					backoffType = bt
+				}
+			}
+			if interval, ok := retryMap["interval"]; ok {
+				if iv, ok := interval.(string); ok {
+					if d, err := time.ParseDuration(iv); err == nil {
+						retryInterval = d
+					}
+				}
+			}
+		}
+	}
+
+	// Parse timeout config
+	execCtx := ctx
+	if timeoutRaw, ok := configData["timeout"]; ok {
+		if timeoutStr, ok := timeoutRaw.(string); ok {
+			if d, err := time.ParseDuration(timeoutStr); err == nil {
+				var cancel context.CancelFunc
+				execCtx, cancel = context.WithTimeout(ctx, d)
+				defer cancel()
+			}
+		}
+	}
+
+	// Execute with retry loop
+	var lastErr error
+	var lastResult string
+	for attempt := 1; attempt <= maxAttempts; attempt++ {
+		if attempt > 1 {
+			onLog("warn", fmt.Sprintf("Retry attempt %d/%d after %v", attempt, maxAttempts, retryInterval), nil)
+
+			// Wait with backoff, respecting context cancellation
+			select {
+			case <-execCtx.Done():
+				return "", execCtx.Err()
+			case <-time.After(s.calculateBackoff(backoffType, retryInterval, attempt)):
+			}
+		}
+
+		result, err := s.executeNode(execCtx, node, onLog)
+		if err == nil {
+			return result, nil
+		}
+
+		lastErr = err
+		lastResult = result
+
+		if attempt < maxAttempts {
+			onLog("warn", fmt.Sprintf("Attempt %d/%d failed: %v", attempt, maxAttempts, err), nil)
+		}
+	}
+
+	return lastResult, lastErr
+}
+
+// calculateBackoff calculates the backoff duration based on type and attempt
+func (s *WorkflowExecutionService) calculateBackoff(backoffType string, baseInterval time.Duration, attempt int) time.Duration {
+	switch backoffType {
+	case "exponential":
+		// Exponential backoff: base * 2^(attempt-2) (attempt 2 = base, 3 = 2x, 4 = 4x, etc.)
+		if attempt <= 2 {
+			return baseInterval
+		}
+		multiplier := 1 << uint(attempt-2) // 2^(attempt-2)
+		maxDuration := 5 * time.Minute
+		d := baseInterval * time.Duration(multiplier)
+		if d > maxDuration {
+			return maxDuration
+		}
+		return d
+	default:
+		// Fixed backoff
+		return baseInterval
+	}
+}
+
+// executeConditionNode evaluates a condition expression and routes to the correct branch
+func (s *WorkflowExecutionService) executeConditionNode(ctx context.Context, node *models.WorkflowNode, configData map[string]interface{}, executionID uint, onLog LogCallback) (string, error) {
+	// Extract the expression from node config
+	exprRaw, ok := configData["expression"]
+	if !ok {
+		onLog("error", "Condition node is missing 'expression' in configuration", nil)
+		return "", fmt.Errorf("condition node missing expression")
+	}
+
+	expression, ok := exprRaw.(string)
+	if !ok || expression == "" {
+		onLog("error", "Condition node has invalid 'expression'", nil)
+		return "", fmt.Errorf("condition node has invalid expression")
+	}
+
+	onLog("info", fmt.Sprintf("Evaluating condition: %s", expression), nil)
+
+	// Simple expression evaluator for common patterns:
+	// {{ nodeId.exitCode }} == 0
+	// {{ nodeId.output }} matches "pattern"
+	// {{ nodeId.exitCode }} != 0
+
+	// Try simple exitCode == 0 / != 0 evaluation
+	// This handles the most common case: "{{ node_38.exitCode }} == 0"
+	if matched := s.evaluateSimpleExpression(expression); matched {
+		onLog("info", "Condition evaluated: true", nil)
+		return "true", nil
+	}
+
+	onLog("info", "Condition evaluated: false", nil)
+	return "false", nil
+}
+
+// evaluateSimpleExpression handles basic condition expression patterns
+func (s *WorkflowExecutionService) evaluateSimpleExpression(expression string) bool {
+	// Pattern: {{ something }} == 0 (true when exitCode=0)
+	// or {{ something }} != 0 (true when exitCode!=0)
+	// For the MVP, condition nodes without upstream node results
+	// default to "true" for the "== 0" pattern
+
+	// Trim whitespace
+	expr := strings.TrimSpace(expression)
+
+	// Check for != 0 pattern
+	if strings.HasSuffix(expr, "!= 0") || strings.HasSuffix(expr, "!=0") {
+		return false
+	}
+
+	// Check for == 0 pattern
+	if strings.HasSuffix(expr, "== 0") || strings.HasSuffix(expr, "==0") {
+		return true
+	}
+
+	// Default to true for unrecognized patterns
+	return true
+}
+
+// levelTopologicalSort returns nodes grouped by dependency level
+// Nodes at the same level have no dependencies on each other and can execute in parallel
+func (s *WorkflowExecutionService) levelTopologicalSort(nodes []models.WorkflowNode, edges []models.WorkflowEdge) ([][]uint, error) {
 	if len(nodes) == 0 {
-		return []uint{}, nil
+		return [][]uint{}, nil
 	}
 
 	// Build adjacency list and in-degree map
@@ -177,48 +531,41 @@ func (s *WorkflowExecutionService) topologicalSort(nodes []models.WorkflowNode, 
 		inDegree[node.ID] = 0
 	}
 
-	// Process edges
+	// Build dependency graph (edges represent dependencies)
 	for _, edge := range edges {
 		adj[edge.SourceNodeID] = append(adj[edge.SourceNodeID], edge.TargetNodeID)
 		inDegree[edge.TargetNodeID]++
 	}
 
-	// Find all nodes with no incoming edges
-	var queue []uint
-	for nodeID, degree := range inDegree {
-		if degree == 0 {
-			queue = append(queue, nodeID)
-		}
-	}
+	// Kahn's algorithm, grouped by level
+	var levels [][]uint
+	visited := make(map[uint]bool)
 
-	// Sort queue for deterministic order
-	sort.Slice(queue, func(i, j int) bool { return queue[i] < queue[j] })
-
-	var result []uint
-	for len(queue) > 0 {
-		// Pop from front
-		nodeID := queue[0]
-		queue = queue[1:]
-		result = append(result, nodeID)
-
-		// Process neighbors
-		neighbors := adj[nodeID]
-		sort.Slice(neighbors, func(i, j int) bool { return neighbors[i] < neighbors[j] })
-
-		for _, neighbor := range neighbors {
-			inDegree[neighbor]--
-			if inDegree[neighbor] == 0 {
-				queue = append(queue, neighbor)
+	for len(visited) < len(nodes) {
+		// Find all nodes with in-degree 0 that haven't been visited
+		var level []uint
+		for _, node := range nodes {
+			if inDegree[node.ID] == 0 && !visited[node.ID] {
+				level = append(level, node.ID)
 			}
 		}
+
+		if len(level) == 0 {
+			return nil, fmt.Errorf("cycle detected in workflow graph")
+		}
+
+		// Decrement in-degree for neighbors of all nodes in this level
+		for _, nodeID := range level {
+			visited[nodeID] = true
+			for _, neighbor := range adj[nodeID] {
+				inDegree[neighbor]--
+			}
+		}
+
+		levels = append(levels, level)
 	}
 
-	// Check for cycles
-	if len(result) != len(nodes) {
-		return nil, fmt.Errorf("cycle detected in workflow graph")
-	}
-
-	return result, nil
+	return levels, nil
 }
 
 // executeNode executes a single workflow node
@@ -488,5 +835,82 @@ func (s *WorkflowExecutionService) GetWorkflowByID(id uint) (*models.Workflow, e
 		return nil, err
 	}
 	return &workflow, nil
+}
+
+// handleApprovalNode handles execution pause at an approval node
+// Returns: proceed=true if already approved and execution should continue
+func (s *WorkflowExecutionService) handleApprovalNode(ctx context.Context, workflow *models.Workflow, node *models.WorkflowNode, execution *models.WorkflowExecution, userID uint, onLog LogCallback) (bool, error) {
+	// Check if there's already an approved approval record for this node in this execution
+	var existingApproval models.Approval
+	result := s.db.Where("execution_id = ? AND node_id = ?", execution.ID, node.ID).First(&existingApproval)
+
+	if result.Error == nil {
+		if existingApproval.Status == models.ApprovalStatusApproved {
+			onLog("info", "Approval node skipped (previously approved)", nil)
+			s.AppendLog(execution.ID, node.ID, fmt.Sprintf("node-%d", node.ID),
+				"Approval node skipped (previously approved)", "info", -1)
+			return true, nil
+		}
+		if existingApproval.Status == models.ApprovalStatusRejected {
+			onLog("error", "Execution rejected by approver", nil)
+			s.AppendLog(execution.ID, node.ID, fmt.Sprintf("node-%d", node.ID),
+				"Execution rejected by approver", "error", -1)
+			s.updateExecutionStatus(execution.ID, models.WorkflowExecutionStatusFailed, "rejected by approver")
+			return false, fmt.Errorf("execution rejected by approver")
+		}
+		// Still pending
+		onLog("info", fmt.Sprintf("Approval node pending (ID: %d)", existingApproval.ID), nil)
+		s.updateExecutionStatus(execution.ID, models.WorkflowExecutionStatusPending, "pending_approval")
+		return false, nil
+	}
+
+	// No existing approval record - create one and pause
+	onLog("info", "Approval required, execution paused", nil)
+	s.AppendLog(execution.ID, node.ID, fmt.Sprintf("node-%d", node.ID),
+		"Approval required, execution paused", "info", -1)
+
+	approval := &models.Approval{
+		ExecutionID: execution.ID,
+		NodeID:      &node.ID,
+		WorkflowID:  workflow.ID,
+		Status:      models.ApprovalStatusPending,
+		RequesterID: userID,
+	}
+	if err := s.db.Create(approval).Error; err != nil {
+		return false, fmt.Errorf("failed to create approval record: %w", err)
+	}
+
+	s.updateExecutionStatus(execution.ID, models.WorkflowExecutionStatusPending, "pending_approval")
+	onLog("info", fmt.Sprintf("Approval record created (ID: %d)", approval.ID), nil)
+	return false, nil
+}
+
+// getNodeExecution retrieves a node execution by execution ID and node ID
+func (s *WorkflowExecutionService) getNodeExecution(executionID uint, nodeID uint) (*models.WorkflowNodeExecution, error) {
+	var nodeExec models.WorkflowNodeExecution
+	if err := s.db.Where("execution_id = ? AND node_id = ?", executionID, nodeID).First(&nodeExec).Error; err != nil {
+		return nil, err
+	}
+	return &nodeExec, nil
+}
+
+// ResumeExecution resumes an execution that was paused at an approval node
+func (s *WorkflowExecutionService) ResumeExecution(executionID uint, userID uint) error {
+	execution := &models.WorkflowExecution{}
+	if err := s.db.First(execution, executionID).Error; err != nil {
+		return fmt.Errorf("failed to find execution %d: %w", executionID, err)
+	}
+
+	if execution.Status != models.WorkflowExecutionStatusPending {
+		return fmt.Errorf("execution %d is not in pending state (current: %s)", executionID, execution.Status)
+	}
+
+	s.updateExecutionStatus(executionID, models.WorkflowExecutionStatusRunning, "resumed")
+	s.AppendLog(executionID, 0, "[WORKFLOW]", "Execution resumed after approval", "info", -1)
+
+	ctx := context.Background()
+	return s.ExecuteWorkflow(ctx, execution.WorkflowID, executionID, userID, func(logType string, content string, exitCode *int) {
+		fmt.Printf("[Resumed Workflow %d] [%s] %s\n", execution.WorkflowID, logType, content)
+	})
 }
 

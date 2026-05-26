@@ -16,7 +16,8 @@ const (
 // Approval represents a workflow execution approval record
 type Approval struct {
 	ID             uint           `gorm:"primaryKey" json:"id"`
-	ExecutionID    uint           `gorm:"uniqueIndex;not null" json:"executionId"`
+	ExecutionID    uint           `gorm:"uniqueIndex:idx_approval_exec_node;not null" json:"executionId"`
+	NodeID         *uint          `json:"nodeId,omitempty"` // NULL = workflow-level approval, non-NULL = node-level approval within a run
 	Execution      *WorkflowExecution `gorm:"foreignKey:ExecutionID" json:"execution,omitempty"`
 	WorkflowID     uint           `gorm:"not null;index" json:"workflowId"`
 	Workflow       *Workflow      `gorm:"foreignKey:WorkflowID" json:"workflow,omitempty"`
@@ -40,6 +41,7 @@ func (Approval) TableName() string {
 type ApprovalResponse struct {
 	ID             uint           `json:"id"`
 	ExecutionID    uint           `json:"executionId"`
+	NodeID         *uint          `json:"nodeId,omitempty"`
 	WorkflowID     uint           `json:"workflowId"`
 	WorkflowName   string         `json:"workflowName,omitempty"`
 	Status         ApprovalStatus `json:"status"`
@@ -57,6 +59,7 @@ func (a *Approval) ToResponse() ApprovalResponse {
 	resp := ApprovalResponse{
 		ID:             a.ID,
 		ExecutionID:    a.ExecutionID,
+		NodeID:         a.NodeID,
 		WorkflowID:     a.WorkflowID,
 		Status:         a.Status,
 		RequesterID:    a.RequesterID,

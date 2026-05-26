@@ -1,4 +1,4 @@
-import { CodeOutlined } from '@ant-design/icons';
+import { CodeOutlined, ShrinkOutlined, ClockCircleOutlined } from '@ant-design/icons';
 
 interface NodeTemplate {
   type: string;
@@ -8,6 +8,8 @@ interface NodeTemplate {
 
 const nodeTemplates: NodeTemplate[] = [
   { type: 'shellScript', label: 'Shell Script', icon: <CodeOutlined /> },
+  { type: 'condition', label: '条件分支', icon: <ShrinkOutlined /> },
+  { type: 'approval', label: '人工审批', icon: <ClockCircleOutlined /> },
 ];
 
 function DraggableNodeTemplate({ type, label, icon }: NodeTemplate) {
