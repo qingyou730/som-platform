@@ -41,6 +41,7 @@ export interface Workflow {
   name: string;
   description?: string;
   status: WorkflowStatus;
+  requiresApproval?: boolean;
   nodes: WorkflowNode[];
   edges: WorkflowEdge[];
   createdAt: string;
@@ -53,6 +54,7 @@ export interface WorkflowListItem {
   name: string;
   description?: string;
   status: WorkflowStatus;
+  requiresApproval?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -67,6 +69,7 @@ export interface UpdateWorkflowRequest {
   name?: string;
   description?: string;
   status?: WorkflowStatus;
+  requiresApproval?: boolean;
 }
 
 // Execution status

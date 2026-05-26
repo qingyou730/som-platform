@@ -21,8 +21,9 @@ type Workflow struct {
 	ID          uint           `gorm:"primaryKey" json:"id"`
 	Name        string         `gorm:"type:varchar(255);uniqueIndex;not null" json:"name"`
 	Description string         `gorm:"type:text" json:"description"`
-	Status      WorkflowStatus `gorm:"type:varchar(20);default:'draft'" json:"status"`
-	CreatedAt   time.Time      `json:"createdAt"`
+	Status           WorkflowStatus `gorm:"type:varchar(20);default:'draft'" json:"status"`
+	RequiresApproval bool           `gorm:"default:false" json:"requiresApproval"`
+	CreatedAt        time.Time      `json:"createdAt"`
 	UpdatedAt   time.Time      `json:"updatedAt"`
 	DeletedAt   gorm.DeletedAt `gorm:"index" json:"-"`
 	// Relations with cascade delete

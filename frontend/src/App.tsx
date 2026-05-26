@@ -26,6 +26,7 @@ import AnnouncementsPage from './pages/Announcements';
 import WorkflowListPage from './pages/WorkflowList';
 import WorkflowEditorPage from './pages/WorkflowEditor';
 import WorkflowExecutionStatusPage from './pages/WorkflowExecutionStatus';
+import ApprovalListPage from './pages/ApprovalList';
 import KubernetesPage from './pages/Kubernetes';
 import ClusterOverviewPage from './pages/Kubernetes/ClusterOverviewPage';
 import PodListPage from './pages/Kubernetes/PodListPage';
@@ -77,6 +78,8 @@ export default function App() {
               <Route path="workflows" element={<WorkflowListPage />} />
               <Route path="workflows/:id" element={<WorkflowEditorPage />} />
               <Route path="workflows/:id/executions/:executionId" element={<WorkflowExecutionStatusPage />} />
+              {/* Approval routes - Phase 35 */}
+              <Route path="approvals" element={<ApprovalListPage />} />
               {/* Kubernetes routes - Phase 7 */}
               <Route path="kubernetes">
                 <Route index element={<KubernetesPage />} />

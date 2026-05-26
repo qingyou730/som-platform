@@ -101,9 +101,10 @@ func (ctrl *WorkflowController) Create(c *gin.Context) {
 
 // UpdateRequest represents the update workflow request body
 type UpdateRequest struct {
-	Name        *string               `json:"name"`
-	Description *string               `json:"description"`
-	Status      *models.WorkflowStatus `json:"status"`
+	Name            *string               `json:"name"`
+	Description     *string               `json:"description"`
+	Status          *models.WorkflowStatus `json:"status"`
+	RequiresApproval *bool                 `json:"requiresApproval"`
 }
 
 // Update updates workflow metadata
@@ -142,6 +143,13 @@ func (ctrl *WorkflowController) Update(c *gin.Context) {
 	}
 	if req.Status != nil {
 		updates["status"] = *req.Status
+	}
+	if req.RequiresApproval != nil {
+		if *req.RequiresApproval {
+			updates["requires_approval"] = true
+		} else {
+			updates["requires_approval"] = false
+		}
 	}
 
 	if err := ctrl.svc.Update(uint(id), updates); err != nil {

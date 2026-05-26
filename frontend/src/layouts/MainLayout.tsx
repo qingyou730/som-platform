@@ -3,7 +3,7 @@ import { Layout, Menu, Avatar, Dropdown, Space } from 'antd';
 import {
   MenuFoldOutlined, MenuUnfoldOutlined, UserOutlined, LogoutOutlined,
   DashboardOutlined, SettingOutlined, LineChartOutlined, AppstoreOutlined,
-  ToolOutlined, CloudOutlined, NotificationOutlined, ShareAltOutlined
+  ToolOutlined, CloudOutlined, NotificationOutlined, ShareAltOutlined, AuditOutlined
 } from '@ant-design/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
@@ -41,6 +41,7 @@ export default function MainLayout() {
           label: '工作流',
           children: [
             { key: '/workflows', label: '工作流列表' },
+            { key: '/approvals', label: '审批管理', icon: <AuditOutlined /> },
           ],
         };
         const operationsMenu = {
@@ -96,6 +97,7 @@ export default function MainLayout() {
           '/kubernetes/workloads/namespaces/:namespace/secrets',
           '/kubernetes/workloads/hpa',
           '/workflows',
+          '/approvals',
         ]);
         const filteredItems = items.filter(item => !hardcodedKeys.has(item.key));
         setMenuItems([...filteredItems, workflowMenu, kubernetesMenu, operationsMenu]);
@@ -149,6 +151,7 @@ export default function MainLayout() {
             label: '工作流',
             children: [
               { key: '/workflows', label: '工作流列表' },
+              { key: '/approvals', label: '审批管理', icon: <AuditOutlined /> },
             ],
           },
           {

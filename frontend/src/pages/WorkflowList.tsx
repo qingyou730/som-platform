@@ -71,6 +71,14 @@ export default function WorkflowListPage() {
       ellipsis: true,
     },
     {
+      title: '审批',
+      dataIndex: 'requiresApproval',
+      key: 'requiresApproval',
+      width: 80,
+      render: (requiresApproval: boolean) =>
+        requiresApproval ? <Tag color="orange">需审批</Tag> : null,
+    },
+    {
       title: '状态',
       dataIndex: 'status',
       key: 'status',

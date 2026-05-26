@@ -39,3 +39,9 @@ redis:
   port: 6379
   password: ""
   db: 0
+
+wecom:
+  webhook_url: ""
+  token: ""
+  encoding_aes_key: ""
+  platform_url: "http://localhost:5173"

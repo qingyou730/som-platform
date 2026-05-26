@@ -16,6 +16,7 @@ type Config struct {
 	Security     SecurityConfig           `mapstructure:"security"`
 	Redis        RedisConfig              `mapstructure:"redis"`
 	RefreshToken RefreshTokenConfig       `mapstructure:"refreshToken"`
+	WeCom        WeComConfig              `mapstructure:"wecom"`
 }
 
 type PrometheusEnv struct {
@@ -66,6 +67,13 @@ type RefreshTokenConfig struct {
 	Secure     bool   `mapstructure:"secure"`      // HTTPS only
 	SameSite   string `mapstructure:"samesite"`   // Strict/Lax/None
 	ExpiryDays int    `mapstructure:"expiryDays"` // 7 days default
+}
+
+type WeComConfig struct {
+	WebhookURL     string `mapstructure:"webhook_url"`
+	Token          string `mapstructure:"token"`
+	EncodingAESKey string `mapstructure:"encoding_aes_key"`
+	PlatformURL    string `mapstructure:"platform_url"`
 }
 
 func Load() *Config {

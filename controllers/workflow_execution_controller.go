@@ -18,12 +18,13 @@ import (
 
 // WorkflowExecutionController handles HTTP requests for workflow execution operations
 type WorkflowExecutionController struct {
-	svc *services.WorkflowExecutionService
+	svc          *services.WorkflowExecutionService
+	approvalSvc  *services.ApprovalService
 }
 
 // NewWorkflowExecutionController creates a new WorkflowExecutionController
-func NewWorkflowExecutionController(svc *services.WorkflowExecutionService) *WorkflowExecutionController {
-	return &WorkflowExecutionController{svc: svc}
+func NewWorkflowExecutionController(svc *services.WorkflowExecutionService, approvalSvc *services.ApprovalService) *WorkflowExecutionController {
+	return &WorkflowExecutionController{svc: svc, approvalSvc: approvalSvc}
 }
 
 // StartExecution starts a workflow execution asynchronously
@@ -52,6 +53,33 @@ func (ctrl *WorkflowExecutionController) StartExecution(c *gin.Context) {
 	if err != nil {
 		response.Error(c, http.StatusInternalServerError, errors.New("ERR_INTERNAL", err.Error(), errors.LayerHandler, requestIDStr))
 		return
+	}
+
+	// Check if workflow requires approval
+	if ctrl.approvalSvc != nil {
+		if wf, err := ctrl.svc.GetWorkflowByID(uint(workflowID)); err == nil && wf.RequiresApproval {
+			// Update execution status to pending approval
+			ctrl.svc.UpdateExecutionStatus(executionID, models.WorkflowExecutionStatusPending, "pending_approval")
+
+			// Create approval record
+			approval, err := ctrl.approvalSvc.CreateApproval(executionID, uint(workflowID), userID)
+			if err != nil {
+				response.Error(c, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "failed to create approval record", errors.LayerHandler, requestIDStr))
+				return
+			}
+
+			// Send approval request notification asynchronously
+			go func() {
+				ctrl.approvalSvc.SendApprovalRequest(approval)
+			}()
+
+			// Return pending_approval status
+			response.Success(c, gin.H{
+				"executionId": executionID,
+				"status":      "pending_approval",
+			})
+			return
+		}
 	}
 
 	// Execute workflow asynchronously

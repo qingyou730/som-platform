@@ -1,10 +1,10 @@
 import { useRef, useCallback, useState, useEffect } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, message, Space, Typography, Spin, Dropdown, Badge } from 'antd';
-import { ArrowLeftOutlined, SaveOutlined, PlayCircleOutlined, HistoryOutlined } from '@ant-design/icons';
+import { Button, message, Space, Typography, Spin, Dropdown, Badge, Switch, Tooltip } from 'antd';
+import { ArrowLeftOutlined, SaveOutlined, PlayCircleOutlined, HistoryOutlined, AuditOutlined } from '@ant-design/icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { WorkflowCanvas } from './WorkflowCanvas/WorkflowCanvas';
-import { useWorkflow, useSaveWorkflowCanvas } from '../hooks/useWorkflows';
+import { useWorkflow, useSaveWorkflowCanvas, useUpdateWorkflow } from '../hooks/useWorkflows';
 import { workflowApi } from '../api/workflow';
 import { NodeLogsViewer } from '../components/workflow/NodeLogsViewer';
 import type { WorkflowNodeExecution, WorkflowNode, WorkflowEdge, WorkflowExecution } from '../types/workflow';
@@ -22,6 +22,17 @@ export default function WorkflowEditorPage() {
 
   const { data: workflow, error, isLoading } = useWorkflow(id);
   const saveCanvasMutation = useSaveWorkflowCanvas();
+  const updateWorkflowMutation = useUpdateWorkflow();
+
+  // requiresApproval state
+  const [requiresApproval, setRequiresApproval] = useState(false);
+
+  // Sync requiresApproval from loaded workflow
+  useEffect(() => {
+    if (workflow) {
+      setRequiresApproval(workflow.requiresApproval ?? false);
+    }
+  }, [workflow]);
 
   // Fetch node executions if executionId is provided
   const { data: nodeExecutions } = useQuery({
@@ -159,6 +170,18 @@ export default function WorkflowEditorPage() {
     }
   }, [id, handleSave, executeMutation, navigate]);
 
+  const handleApprovalToggle = useCallback(async (checked: boolean) => {
+    if (!id) return;
+    setRequiresApproval(checked);
+    try {
+      await updateWorkflowMutation.mutateAsync({ id, data: { requiresApproval: checked } });
+      message.success(checked ? '已启用审批' : '已关闭审批');
+    } catch {
+      message.error('更新审批设置失败');
+      setRequiresApproval(!checked);
+    }
+  }, [id, updateWorkflowMutation]);
+
   // Execution history for dropdown navigation
   const { data: executionsData } = useQuery({
     queryKey: ['workflow-executions-history', id],
@@ -237,6 +260,18 @@ export default function WorkflowEditorPage() {
           >
             保存
           </Button>
+          <Tooltip title={requiresApproval ? '已启用审批，执行需审批' : '未启用审批，可直接执行'}>
+            <Space style={{ color: '#666' }}>
+              <AuditOutlined />
+              <span style={{ fontSize: 13 }}>需审批</span>
+              <Switch
+                size="small"
+                checked={requiresApproval}
+                onChange={handleApprovalToggle}
+                loading={updateWorkflowMutation.isPending}
+              />
+            </Space>
+          </Tooltip>
           <Button
             type="primary"
             icon={<PlayCircleOutlined />}

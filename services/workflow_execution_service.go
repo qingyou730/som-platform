@@ -481,3 +481,12 @@ func (s *WorkflowExecutionService) ExecuteSingleNode(nodeID uint, userID uint) (
 	return execution.ID, nil
 }
 
+// GetWorkflowByID retrieves a workflow by ID
+func (s *WorkflowExecutionService) GetWorkflowByID(id uint) (*models.Workflow, error) {
+	var workflow models.Workflow
+	if err := s.db.First(&workflow, id).Error; err != nil {
+		return nil, err
+	}
+	return &workflow, nil
+}
+

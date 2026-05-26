@@ -158,6 +158,9 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 		workflowSvc := services.NewWorkflowService(db)
 		workflowCtrl := controllers.NewWorkflowController(workflowSvc)
 
+		// Approval service (Phase 35)
+		approvalSvc := services.NewApprovalService(db, cfg.WeCom.WebhookURL, cfg.WeCom.PlatformURL)
+
 		// Workflow execution service and controller (Phase 33) - initialized inside Redis block where snowflake node is available
 
 		// Dashboard routes (Phase 28) - requires Redis for online user tracking
@@ -185,6 +188,7 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 		var execCtrl *controllers.ExecutionController
 		var wsHandler *services.WebSocketHandler
 		var workflowExecCtrl *controllers.WorkflowExecutionController
+		var approvalCtrl *controllers.ApprovalController
 		if cfg.Redis.Host != "" {
 			// Initialize Redis client
 			rdb := redis.NewClient(&redis.Options{
@@ -201,7 +205,10 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 
 			// Workflow execution service and controller (Phase 33) - uses same snowflake node
 			workflowExecSvc := services.NewWorkflowExecutionService(db, sshExecutor, node)
-			workflowExecCtrl = controllers.NewWorkflowExecutionController(workflowExecSvc)
+			workflowExecCtrl = controllers.NewWorkflowExecutionController(workflowExecSvc, approvalSvc)
+
+			// Approval controller (Phase 35) - uses same workflow execution service for triggering approved executions
+			approvalCtrl = controllers.NewApprovalController(approvalSvc, workflowExecSvc, cfg.WeCom.Token, cfg.WeCom.EncodingAESKey)
 
 			// Start execution worker with pub/sub for WebSocket streaming
 			pubsubSvc := services.NewPubSubService(rdb)
@@ -216,6 +223,11 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 		}
 
 		RegisterWorkflowRoutes(v1, jwtMiddleware, workflowCtrl, workflowExecCtrl)
+
+		// Approval routes (Phase 35)
+		if approvalCtrl != nil {
+			RegisterApprovalRoutes(v1, jwtMiddleware, approvalCtrl)
+		}
 
 		RegisterExecutionRoutes(v1, execCtrl, jwtMiddleware, casbinSvc)
 		if wsHandler != nil {
