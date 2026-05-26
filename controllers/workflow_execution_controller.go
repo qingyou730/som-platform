@@ -55,30 +55,43 @@ func (ctrl *WorkflowExecutionController) StartExecution(c *gin.Context) {
 		return
 	}
 
-	// Check if workflow requires approval
+	// Check if workflow requires approval (global flag)
+	// Skip this check if the workflow has approval nodes in the canvas
 	if ctrl.approvalSvc != nil {
 		if wf, err := ctrl.svc.GetWorkflowByID(uint(workflowID)); err == nil && wf.RequiresApproval {
-			// Update execution status to pending approval
-			ctrl.svc.UpdateExecutionStatus(executionID, models.WorkflowExecutionStatusPending, "pending_approval")
-
-			// Create approval record
-			approval, err := ctrl.approvalSvc.CreateApproval(executionID, uint(workflowID), userID)
-			if err != nil {
-				response.Error(c, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "failed to create approval record", errors.LayerHandler, requestIDStr))
-				return
+			// Check if there are approval nodes in the canvas
+			hasApprovalNode := false
+			var fullWorkflow models.Workflow
+			if err := ctrl.svc.LoadFullWorkflow(uint(workflowID), &fullWorkflow); err == nil {
+				for _, node := range fullWorkflow.Nodes {
+					if node.NodeType == "approval" {
+						hasApprovalNode = true
+						break
+					}
+				}
 			}
 
-			// Send approval request notification asynchronously
-			go func() {
-				ctrl.approvalSvc.SendApprovalRequest(approval)
-			}()
+			if !hasApprovalNode {
+				// No approval node in canvas, use global approval check
+				ctrl.svc.UpdateExecutionStatus(executionID, models.WorkflowExecutionStatusPending, "pending_approval")
 
-			// Return pending_approval status
-			response.Success(c, gin.H{
-				"executionId": executionID,
-				"status":      "pending_approval",
-			})
-			return
+				approval, err := ctrl.approvalSvc.CreateApproval(executionID, uint(workflowID), userID)
+				if err != nil {
+					response.Error(c, http.StatusInternalServerError, errors.New("ERR_INTERNAL", "failed to create approval record", errors.LayerHandler, requestIDStr))
+					return
+				}
+
+				go func() {
+					ctrl.approvalSvc.SendApprovalRequest(approval)
+				}()
+
+				response.Success(c, gin.H{
+					"executionId": executionID,
+					"status":      "pending_approval",
+				})
+				return
+			}
+			// Has approval node in canvas - let the execution engine handle it
 		}
 	}
 

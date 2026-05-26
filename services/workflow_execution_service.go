@@ -123,6 +123,18 @@ func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflow
 	// Track which condition evaluations decided the branch
 	conditionDecisions := make(map[uint]string)
 
+	// Check for existing completed node executions (for resume scenarios)
+	existingNodeExecs, _ := s.GetNodeExecutionsByExecution(executionID)
+	for _, ne := range existingNodeExecs {
+		if ne.Status == models.WorkflowNodeExecutionStatusSuccess {
+			// Skip nodes that already completed successfully
+			skippedNodes[ne.NodeID] = true
+		}
+		if ne.Status == models.WorkflowNodeExecutionStatusFailed {
+			// Don't skip failed nodes (they'll be re-executed)
+		}
+	}
+
 	// Iterate through levels
 	for levelIdx, level := range levels {
 		select {
@@ -462,14 +474,16 @@ func (s *WorkflowExecutionService) executeConditionNode(ctx context.Context, nod
 	// Extract the expression from node config
 	exprRaw, ok := configData["expression"]
 	if !ok {
-		onLog("error", "Condition node is missing 'expression' in configuration", nil)
-		return "", fmt.Errorf("condition node missing expression")
+		// No expression configured - default to pass-through (true)
+		onLog("warn", "Condition node has no expression configured, defaulting to pass-through (true)", nil)
+		return "true", nil
 	}
 
 	expression, ok := exprRaw.(string)
 	if !ok || expression == "" {
-		onLog("error", "Condition node has invalid 'expression'", nil)
-		return "", fmt.Errorf("condition node has invalid expression")
+		// Empty expression - default to pass-through (true)
+		onLog("warn", "Condition node has empty expression, defaulting to pass-through (true)", nil)
+		return "true", nil
 	}
 
 	onLog("info", fmt.Sprintf("Evaluating condition: %s", expression), nil)
@@ -835,6 +849,11 @@ func (s *WorkflowExecutionService) GetWorkflowByID(id uint) (*models.Workflow, e
 		return nil, err
 	}
 	return &workflow, nil
+}
+
+// LoadFullWorkflow loads a workflow with its nodes and edges
+func (s *WorkflowExecutionService) LoadFullWorkflow(id uint, workflow *models.Workflow) error {
+	return s.db.Preload("Nodes").Preload("Edges").First(workflow, id).Error
 }
 
 // handleApprovalNode handles execution pause at an approval node
