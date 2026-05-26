@@ -1,4 +1,4 @@
-import { useCallback, useMemo, forwardRef, useImperativeHandle, useEffect, useRef } from 'react';
+import { useCallback, useMemo, forwardRef, useImperativeHandle, useEffect, useRef, useState } from 'react';
 import {
   ReactFlow,
   ReactFlowProvider,
@@ -6,6 +6,7 @@ import {
   addEdge,
   useNodesState,
   useEdgesState,
+  MarkerType,
   type Connection,
   type Edge,
   type Node,
@@ -13,13 +14,11 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { ShellScriptNode } from './nodes/ShellScriptNode';
-import { HttpRequestNode } from './nodes/HttpRequestNode';
 import { NodeLibrary } from './NodeLibrary';
 import { ConfigPanel } from './ConfigPanel';
 
 const nodeTypes = {
   shellScript: ShellScriptNode,
-  httpRequest: HttpRequestNode,
 };
 
 function isValidSerialConnection(connection: Connection | { source?: string; target?: string }): boolean {
@@ -34,37 +33,44 @@ interface WorkflowCanvasInnerProps {
   initialEdges?: Edge[];
   executionId?: number;
   onViewNodeLogs?: (nodeId: string) => void;
+  onExecuteNode?: (nodeId: string) => void;
 }
 
-function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], executionId, onViewNodeLogs }: WorkflowCanvasInnerProps) {
+function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], executionId, onViewNodeLogs, onExecuteNode }: WorkflowCanvasInnerProps) {
   const { screenToFlowPosition } = useReactFlow();
 
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(initialEdges);
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
   useImperativeHandle(ref, () => ({
     getCanvasData: () => ({ nodes, edges }),
   }), [nodes, edges]);
 
   // Sync initialNodes changes to internal state (for execution status updates)
-  const isInitialMount = useRef(true);
+  const prevInitialNodesJson = useRef('');
+  const initialNodesJson = JSON.stringify(
+    initialNodes.map((n) => ({
+      id: n.id,
+      data: n.data,
+      position: n.position,
+    }))
+  );
   useEffect(() => {
-    if (isInitialMount.current) {
-      isInitialMount.current = false;
+    if (prevInitialNodesJson.current === '') {
+      prevInitialNodesJson.current = initialNodesJson;
       return;
     }
-    // Deep compare to detect actual changes
-    const hasChanges = initialNodes.some((n) => {
-      const existingNode = nodes.find(en => en.id === n.id);
-      if (!existingNode) return true;
-      return JSON.stringify(existingNode.data) !== JSON.stringify(n.data) ||
-             existingNode.position.x !== n.position.x ||
-             existingNode.position.y !== n.position.y;
-    });
-    if (hasChanges) {
+    // Only sync when the actual content of initialNodes changes (not just reference)
+    if (initialNodesJson !== prevInitialNodesJson.current) {
+      prevInitialNodesJson.current = initialNodesJson;
       setNodes(initialNodes);
     }
-  }, [initialNodes, nodes, setNodes]);
+    // NOTE: Intentionally NOT including `nodes` in deps — adding it would cause
+    // user edits from ConfigPanel to be reverted when the effect re-runs.
+    // Only sync when initialNodes content actually changes (e.g., execution status updates).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialNodesJson, initialNodes, setNodes]);
 
   const onDragOver = useCallback((event: React.DragEvent) => {
     event.preventDefault();
@@ -90,12 +96,7 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
         position,
         data: {
           label,
-          scriptPath: '',
-          parameters: {},
-          url: '',
-          method: 'GET',
-          headers: {},
-          body: '',
+          parameters: '',
         },
       };
 
@@ -121,18 +122,68 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
     [setEdges]
   );
 
+  const handleNodeClick = useCallback(
+    (_event: React.MouseEvent, node: Node) => {
+      setSelectedNodeId(node.id);
+    },
+    []
+  );
+
+  const handlePaneClick = useCallback(
+    () => {
+      setSelectedNodeId(null);
+    },
+    []
+  );
+
   const defaultEdgeOptions = useMemo(
     () => ({
       type: 'smoothstep',
       animated: true,
+      markerEnd: {
+        type: MarkerType.ArrowClosed,
+        width: 20,
+        height: 20,
+        color: '#b1b1b7',
+      },
+      style: { stroke: '#b1b1b7', strokeWidth: 2 },
+      active: { stroke: '#1677ff', strokeWidth: 2 },
+      selected: { stroke: '#1677ff', strokeWidth: 3 },
     }),
     []
   );
 
   return (
-    <div style={{ display: 'flex', height: 'calc(100vh - 64px)', width: '100%' }}>
+    <>
+      <style>{`
+        .workflow-handle:hover {
+          transform: scale(1.5) !important;
+          box-shadow: 0 0 8px rgba(22, 119, 255, 0.6) !important;
+          z-index: 10 !important;
+        }
+        .workflow-handle {
+          opacity: 0.7;
+        }
+        .workflow-handle:hover,
+        .react-flow__node.selected .workflow-handle {
+          opacity: 1;
+        }
+        .react-flow__edge-path {
+          cursor: pointer;
+        }
+        .react-flow__edge:hover .react-flow__edge-path {
+          stroke: #1677ff !important;
+          stroke-width: 3 !important;
+        }
+        .react-flow__edge.selected .react-flow__edge-path {
+          stroke: #1677ff !important;
+          stroke-width: 3 !important;
+          stroke-dasharray: 5 3;
+        }
+      `}</style>
+      <div style={{ display: 'flex', height: 'calc(100vh - 64px)', width: '100%' }}>
       <NodeLibrary />
-      <div style={{ flex: 1, height: 'calc(100vh - 64px)' }}>
+      <div style={{ flex: 1, height: 'calc(100vh - 64px)', position: 'relative' }}>
         <ReactFlow
           nodes={nodes}
           edges={edges}
@@ -141,22 +192,37 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
           onConnect={onConnect}
           onDragOver={onDragOver}
           onDrop={onDrop}
+          onNodeClick={handleNodeClick}
+          onPaneClick={handlePaneClick}
           nodeTypes={nodeTypes}
           isValidConnection={isValidSerialConnection}
           defaultEdgeOptions={defaultEdgeOptions}
           fitView={false}
+          deleteKeyCode={['Backspace', 'Delete']}
+          multiSelectionKeyCode="Shift"
           style={{ backgroundColor: '#f5f5f5' }}
         />
       </div>
-      <ConfigPanel nodes={nodes} edges={edges} setNodes={setNodes} onEdgesChange={onEdgesChange} executionId={executionId} onViewNodeLogs={onViewNodeLogs} />
+      <ConfigPanel
+        nodes={nodes}
+        edges={edges}
+        setNodes={setNodes}
+        onEdgesChange={onEdgesChange}
+        executionId={executionId}
+        onViewNodeLogs={onViewNodeLogs}
+        onExecuteNode={onExecuteNode}
+        selectedNodeId={selectedNodeId}
+        onNodeSelect={setSelectedNodeId}
+      />
     </div>
+    </>
   );
 }
 
-export const WorkflowCanvas = forwardRef<{ getCanvasData: () => { nodes: any[]; edges: any[] } }, { initialNodes?: Node[]; initialEdges?: Edge[]; executionId?: number; onViewNodeLogs?: (nodeId: string) => void }>((props, ref) => {
+export const WorkflowCanvas = forwardRef<{ getCanvasData: () => { nodes: any[]; edges: any[] } }, { initialNodes?: Node[]; initialEdges?: Edge[]; executionId?: number; onViewNodeLogs?: (nodeId: string) => void; onExecuteNode?: (nodeId: string) => void }>((props, ref) => {
   return (
     <ReactFlowProvider>
-      <WorkflowCanvasInner ref={ref} initialNodes={props.initialNodes} initialEdges={props.initialEdges} executionId={props.executionId} onViewNodeLogs={props.onViewNodeLogs} />
+      <WorkflowCanvasInner ref={ref} initialNodes={props.initialNodes} initialEdges={props.initialEdges} executionId={props.executionId} onViewNodeLogs={props.onViewNodeLogs} onExecuteNode={props.onExecuteNode} />
     </ReactFlowProvider>
   );
 });

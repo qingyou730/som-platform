@@ -57,10 +57,21 @@ func (ctrl *WorkflowExecutionController) StartExecution(c *gin.Context) {
 	// Execute workflow asynchronously
 	ctx := context.Background()
 	go func() {
-		ctrl.svc.ExecuteWorkflow(ctx, uint(workflowID), userID, func(logType string, content string, exitCode *int) {
-			// Log callback - logs are stored via the service
+		defer func() {
+			if r := recover(); r != nil {
+				errMsg := fmt.Sprintf("panic in workflow execution goroutine: %v", r)
+				fmt.Printf("[Workflow %d] %s\n", workflowID, errMsg)
+				ctrl.svc.AppendLog(executionID, 0, "[WORKFLOW ERROR]", errMsg, "error", -1)
+				ctrl.svc.UpdateExecutionStatus(executionID, models.WorkflowExecutionStatusFailed, errMsg)
+			}
+		}()
+
+		err := ctrl.svc.ExecuteWorkflow(ctx, uint(workflowID), executionID, userID, func(logType string, content string, exitCode *int) {
 			fmt.Printf("[Workflow %d] [%s] %s\n", workflowID, logType, content)
 		})
+		if err != nil {
+			fmt.Printf("[Workflow %d] execution failed: %v\n", workflowID, err)
+		}
 	}()
 
 	// Return execution ID immediately (202 Accepted pattern)
@@ -140,7 +151,7 @@ func (ctrl *WorkflowExecutionController) StreamLogs(c *gin.Context) {
 					lastLogID = log.ID
 				}
 			}
-			// Send status update
+	// Send status update
 			c.Writer.Write([]byte(fmt.Sprintf("event: status\ndata: {\"status\":\"%s\",\"currentNodeId\":%v}\n\n",
 				execution.Status,
 				execution.CurrentNodeID)))
@@ -152,6 +163,9 @@ func (ctrl *WorkflowExecutionController) StreamLogs(c *gin.Context) {
 					c.Writer.Write([]byte(fmt.Sprintf("event: result\ndata: {\"result\":\"%s\"}\n\n", execution.Result)))
 					c.Writer.Flush()
 				}
+				// Send complete event so the frontend stops reconnecting
+				c.Writer.Write([]byte(fmt.Sprintf("event: complete\ndata: {\"status\":\"%s\"}\n\n", execution.Status)))
+				c.Writer.Flush()
 				return
 			}
 		}
@@ -181,7 +195,7 @@ func (ctrl *WorkflowExecutionController) GetExecution(c *gin.Context) {
 }
 
 // ListExecutions returns all executions for a workflow
-// GET /workflows/:id/executions
+// GET /workflows/:id/executions?type=full_chain
 func (ctrl *WorkflowExecutionController) ListExecutions(c *gin.Context) {
 	requestID, _ := c.Get("request_id")
 	requestIDStr, _ := requestID.(string)
@@ -193,7 +207,10 @@ func (ctrl *WorkflowExecutionController) ListExecutions(c *gin.Context) {
 		return
 	}
 
-	executions, err := ctrl.svc.ListExecutions(uint(workflowID))
+	// Optional exec_type filter
+	execType := c.Query("type")
+
+	executions, err := ctrl.svc.ListExecutions(uint(workflowID), execType)
 	if err != nil {
 		response.Error(c, http.StatusInternalServerError, errors.New("ERR_INTERNAL", err.Error(), errors.LayerHandler, requestIDStr))
 		return
@@ -294,5 +311,61 @@ func (ctrl *WorkflowExecutionController) GetNodeHistoricalLogs(c *gin.Context) {
 	response.Success(c, gin.H{
 		"list":  logs,
 		"total": len(logs),
+	})
+}
+
+// ExecuteNode executes a single workflow node
+// POST /workflow-nodes/:nodeId/execute
+func (ctrl *WorkflowExecutionController) ExecuteNode(c *gin.Context) {
+	requestID, _ := c.Get("request_id")
+	requestIDStr, _ := requestID.(string)
+
+	// Parse node ID
+	nodeID, err := strconv.ParseUint(c.Param("nodeId"), 10, 32)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, errors.New("ERR_INVALID_PARAM", "invalid node id", errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	// Get user ID from JWT
+	userIDVal, exists := c.Get("userId")
+	if !exists {
+		response.Error(c, http.StatusUnauthorized, errors.New("ERR_UNAUTHORIZED", "user not authenticated", errors.LayerHandler, requestIDStr))
+		return
+	}
+	userID := userIDVal.(uint)
+
+	// Execute single node asynchronously
+	executionID, err := ctrl.svc.ExecuteSingleNode(uint(nodeID), userID)
+	if err != nil {
+		response.Error(c, http.StatusInternalServerError, errors.New("ERR_INTERNAL", err.Error(), errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	response.Success(c, gin.H{
+		"executionId": executionID,
+	})
+}
+
+// GetExecutionLogs returns ALL logs for an execution as JSON (REST fallback for SSE)
+// GET /workflow-executions/:id/all-logs
+func (ctrl *WorkflowExecutionController) GetExecutionLogs(c *gin.Context) {
+	requestID, _ := c.Get("request_id")
+	requestIDStr, _ := requestID.(string)
+
+	executionID, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	if err != nil {
+		response.Error(c, http.StatusBadRequest, errors.New("ERR_INVALID_PARAM", "invalid execution id", errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	execution, err := ctrl.svc.GetExecution(uint(executionID))
+	if err != nil {
+		response.Error(c, http.StatusNotFound, errors.New("ERR_NOT_FOUND", "execution not found", errors.LayerHandler, requestIDStr))
+		return
+	}
+
+	response.Success(c, gin.H{
+		"logs": execution.Logs,
 	})
 }

@@ -15,11 +15,13 @@ export function useWorkflowExecution(options: UseWorkflowExecutionOptions) {
   const [connected, setConnected] = useState(false);
   const eventSourceRef = useRef<EventSource | null>(null);
   const reconnectTimeoutRef = useRef<number | undefined>(undefined);
+  const isTerminalRef = useRef(false);
+  const seenLogIdsRef = useRef(new Set<number | undefined>());
   const { accessToken } = useAuthStore();
 
   // Connect to SSE endpoint
   const connect = useCallback(() => {
-    if (!accessToken || !options.executionId) return;
+    if (!accessToken || !options.executionId || isTerminalRef.current) return;
 
     const url = `/api/v1/workflow-executions/${options.executionId}/logs?token=${accessToken}`;
     const eventSource = new EventSource(url);
@@ -27,11 +29,15 @@ export function useWorkflowExecution(options: UseWorkflowExecutionOptions) {
 
     eventSource.addEventListener('log', (e) => {
       const logEntry: WorkflowExecutionLog = JSON.parse(e.data);
-      setLogs(prev => [...prev, logEntry]);
+      // Deduplicate by log id
+      setLogs(prev => {
+        if (logEntry.id && seenLogIdsRef.current.has(logEntry.id)) return prev;
+        if (logEntry.id) seenLogIdsRef.current.add(logEntry.id);
+        return [...prev, logEntry];
+      });
     });
 
     eventSource.addEventListener('status', (e) => {
-      // {"status": "running", "currentNodeId": 1}
       const data = JSON.parse(e.data);
       setStatus(data.status as WorkflowExecutionStatus);
       if (data.currentNodeId) {
@@ -40,12 +46,16 @@ export function useWorkflowExecution(options: UseWorkflowExecutionOptions) {
     });
 
     eventSource.addEventListener('complete', (e) => {
-      // {"status": "completed", "result": "..."}
       const data = JSON.parse(e.data);
       setStatus(data.status as WorkflowExecutionStatus);
+      isTerminalRef.current = true;
       options.onComplete?.(data.status);
       eventSource.close();
       setConnected(false);
+    });
+
+    eventSource.addEventListener('result', (e) => {
+      // result event is informational, no need for special handling
     });
 
     eventSource.onopen = () => {
@@ -55,12 +65,16 @@ export function useWorkflowExecution(options: UseWorkflowExecutionOptions) {
     eventSource.onerror = () => {
       setConnected(false);
       eventSource.close();
-      // Reconnect after 3 seconds
-      reconnectTimeoutRef.current = window.setTimeout(connect, 3000);
+      // Do NOT reconnect if execution is already terminal
+      if (!isTerminalRef.current) {
+        reconnectTimeoutRef.current = window.setTimeout(connect, 3000);
+      }
     };
   }, [accessToken, options.executionId, options.onComplete]);
 
   useEffect(() => {
+    isTerminalRef.current = false;
+    seenLogIdsRef.current = new Set();
     connect();
     return () => {
       eventSourceRef.current?.close();
@@ -70,9 +84,9 @@ export function useWorkflowExecution(options: UseWorkflowExecutionOptions) {
     };
   }, [connect]);
 
-  // Poll execution status periodically
+  // Poll execution status periodically (fallback if SSE fails)
   useEffect(() => {
-    if (!options.executionId) return;
+    if (!options.executionId || isTerminalRef.current) return;
 
     const pollStatus = async () => {
       try {
@@ -82,6 +96,7 @@ export function useWorkflowExecution(options: UseWorkflowExecutionOptions) {
           setCurrentNodeId(execution.currentNodeId);
         }
         if (execution.status === 'completed' || execution.status === 'failed') {
+          isTerminalRef.current = true;
           options.onComplete?.(execution.status);
         }
       } catch {

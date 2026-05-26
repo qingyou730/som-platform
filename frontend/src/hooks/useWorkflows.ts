@@ -1,6 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { workflowApi } from '../api/workflow';
-import { useWorkflowStore } from '../stores/workflowStore';
 import type {
   Workflow,
   CreateWorkflowRequest,
@@ -77,30 +76,4 @@ export function useSaveWorkflowCanvas() {
       workflowApi.saveCanvas(id, nodes, edges),
     onSuccess: (_, { id }) => queryClient.invalidateQueries({ queryKey: ['workflows', id] }),
   });
-}
-
-// Load workflow into canvas store
-export function useLoadWorkflowToCanvas() {
-      const storeLoadWorkflow = useWorkflowStore((state) => state.loadWorkflow);
-
-  return (workflow: Workflow) => {
-    // Convert API nodes to ReactFlow format
-    const rfNodes = workflow.nodes.map(n => ({
-      id: String(n.id),
-      type: n.nodeType,
-      position: { x: n.positionX, y: n.positionY },
-      data: typeof n.data === 'string' ? JSON.parse(n.data) : n.data,
-    }));
-
-    // Convert API edges to ReactFlow format
-    const rfEdges = workflow.edges.map(e => ({
-      id: String(e.id),
-      source: String(e.sourceNodeId),
-      target: String(e.targetNodeId),
-      type: e.edgeType || 'smoothstep',
-      animated: e.animated,
-    }));
-
-    storeLoadWorkflow(rfNodes as any, rfEdges as any, workflow.id);
-  };
 }

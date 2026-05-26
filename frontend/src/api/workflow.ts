@@ -108,6 +108,12 @@ export const workflowApi = {
     return response.data.data || { list: [] };
   },
 
+  // Get all logs for an execution (REST fallback for SSE)
+  getExecutionLogs: async (executionId: number): Promise<{ logs: WorkflowExecutionLog[] }> => {
+    const response = await apiClient.get(`/workflow-executions/${executionId}/all-logs`);
+    return response.data.data || { logs: [] };
+  },
+
   // Get logs for a specific node execution
   getNodeExecutionLogs: async (executionId: number, nodeId: number): Promise<{ list: WorkflowExecutionLog[] }> => {
     const response = await apiClient.get(`/workflow-executions/${executionId}/nodes/${nodeId}/logs`);
@@ -121,8 +127,18 @@ export const workflowApi = {
   },
 
   // List executions for a workflow
-  listExecutions: async (workflowId: number): Promise<{ list: WorkflowExecution[] }> => {
-    const response = await apiClient.get(`/workflows/${workflowId}/executions`);
+  listExecutions: async (workflowId: number, execType?: string): Promise<{ list: WorkflowExecution[] }> => {
+    const params: Record<string, unknown> = {};
+    if (execType) {
+      params.type = execType;
+    }
+    const response = await apiClient.get(`/workflows/${workflowId}/executions`, { params });
+    return response.data.data || { list: [] };
+  },
+
+  // Execute a single node
+  executeNode: async (nodeId: string): Promise<{ executionId: number }> => {
+    const response = await apiClient.post(`/workflow-nodes/${nodeId}/execute`);
     return response.data.data || { list: [] };
   },
 };

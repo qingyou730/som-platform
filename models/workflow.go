@@ -39,7 +39,7 @@ func (Workflow) TableName() string {
 type WorkflowNode struct {
 	ID         uint      `gorm:"primaryKey" json:"id"`
 	WorkflowID uint      `gorm:"not null;index" json:"workflowId"`
-	NodeType   string    `gorm:"type:varchar(50);not null" json:"nodeType"` // shellScript, httpRequest
+	NodeType   string    `gorm:"type:varchar(50);not null" json:"nodeType"` // shellScript
 	Data       string    `gorm:"type:json;not null" json:"data"`            // JSON storing node config
 	PositionX  float64   `gorm:"type:double" json:"positionX"`
 	PositionY  float64   `gorm:"type:double" json:"positionY"`

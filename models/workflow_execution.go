@@ -19,6 +19,7 @@ type WorkflowExecution struct {
 	ID            uint                      `gorm:"primaryKey" json:"id"`
 	WorkflowID   uint                      `gorm:"not null;index" json:"workflowId"`
 	Status        WorkflowExecutionStatus   `gorm:"type:varchar(20);default:'pending'" json:"status"`
+	ExecType      string                    `gorm:"column:exec_type;type:varchar(20);default:'single_node';index" json:"execType"`
 	CurrentNodeID *uint                     `json:"currentNodeId,omitempty"`
 	StartedAt     *time.Time                `json:"startedAt,omitempty"`
 	CompletedAt   *time.Time                `json:"completedAt,omitempty"`
@@ -58,6 +59,7 @@ type WorkflowExecutionResponse struct {
 	WorkflowID    uint                    `json:"workflowId"`
 	WorkflowName  string                 `json:"workflowName,omitempty"`
 	Status        WorkflowExecutionStatus `json:"status"`
+	ExecType      string                  `json:"execType"`
 	CurrentNodeID *uint                   `json:"currentNodeId,omitempty"`
 	StartedAt     *time.Time              `json:"startedAt,omitempty"`
 	CompletedAt   *time.Time              `json:"completedAt,omitempty"`
@@ -73,6 +75,7 @@ func (e *WorkflowExecution) ToResponse() WorkflowExecutionResponse {
 		ExecutionID:   e.ID,
 		WorkflowID:    e.WorkflowID,
 		Status:        e.Status,
+		ExecType:      e.ExecType,
 		CurrentNodeID: e.CurrentNodeID,
 		StartedAt:     e.StartedAt,
 		CompletedAt:   e.CompletedAt,

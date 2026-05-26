@@ -9,9 +9,9 @@ const { Text } = Typography;
 interface NodeLogsViewerProps {
   open: boolean;
   onClose: () => void;
-  executionId: number;
   nodeId: string;
-  workflowId?: number;
+  /** Optional execution ID — if provided, shows that execution's logs as "current" */
+  executionId?: number;
 }
 
 const logTypeConfig: Record<string, { color: string; icon: React.ReactNode }> = {
@@ -23,75 +23,64 @@ const logTypeConfig: Record<string, { color: string; icon: React.ReactNode }> = 
 
 interface ExecutionGroup {
   executionId: number;
+  startedAt: string;
+  status: string;
   logs: WorkflowExecutionLog[];
-  timestamp: string;
 }
 
-export function NodeLogsViewer({ open, onClose, executionId, nodeId, workflowId }: NodeLogsViewerProps) {
-  const [logs, setLogs] = useState<WorkflowExecutionLog[]>([]);
-  const [historicalLogs, setHistoricalLogs] = useState<ExecutionGroup[]>([]);
+export function NodeLogsViewer({ open, onClose, nodeId, executionId }: NodeLogsViewerProps) {
+  const [allLogs, setAllLogs] = useState<WorkflowExecutionLog[]>([]);
+  const [executionGroups, setExecutionGroups] = useState<ExecutionGroup[]>([]);
   const [loading, setLoading] = useState(false);
-  const [historicalLoading, setHistoricalLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('current');
 
   useEffect(() => {
-    if (open && executionId && nodeId) {
-      loadCurrentLogs();
-      if (workflowId) {
-        loadHistoricalLogs();
-      }
+    if (open && nodeId) {
+      loadLogs();
     }
-  }, [open, executionId, nodeId, workflowId]);
+  }, [open, nodeId]);
 
-  const loadCurrentLogs = async () => {
+  const loadLogs = async () => {
     setLoading(true);
     setError(null);
     try {
       const nodeIdNum = parseInt(nodeId, 10);
-      const result = await workflowApi.getNodeExecutionLogs(executionId, nodeIdNum);
-      setLogs(result?.list || []);
+      const result = await workflowApi.getNodeHistoricalLogs(nodeIdNum);
+      const logs: WorkflowExecutionLog[] = result?.list || [];
+
+      // Group by executionId
+      const groupMap = new Map<number, ExecutionGroup>();
+      for (const log of logs) {
+        const execId = log.executionId ?? 0;
+        if (!groupMap.has(execId)) {
+          groupMap.set(execId, {
+            executionId: execId,
+            startedAt: log.timestamp || '',
+            status: log.exitCode !== undefined && log.exitCode !== null ? (log.exitCode === 0 ? 'success' : 'failed') : 'running',
+            logs: [],
+          });
+        }
+        groupMap.get(execId)!.logs.push(log);
+        if (log.timestamp && log.timestamp < groupMap.get(execId)!.startedAt) {
+          groupMap.get(execId)!.startedAt = log.timestamp;
+        }
+      }
+
+      // Sort by startedAt DESC
+      const groups = Array.from(groupMap.values()).sort(
+        (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()
+      );
+
+      setAllLogs(logs);
+      setExecutionGroups(groups);
     } catch (err: any) {
-      setError(err.message || 'Failed to load logs');
-      setLogs([]);
+      setError(err.message || '加载日志失败');
+      setAllLogs([]);
+      setExecutionGroups([]);
     } finally {
       setLoading(false);
     }
-  };
-
-  const loadHistoricalLogs = async () => {
-    setHistoricalLoading(true);
-    try {
-      const nodeIdNum = parseInt(nodeId, 10);
-      const result = await workflowApi.getNodeHistoricalLogs(nodeIdNum);
-      // Group logs by executionId
-      const grouped = groupLogsByExecution(result?.list || []);
-      setHistoricalLogs(grouped);
-    } catch (err: any) {
-      console.error('Failed to load historical logs:', err);
-      setHistoricalLogs([]);
-    } finally {
-      setHistoricalLoading(false);
-    }
-  };
-
-  const groupLogsByExecution = (allLogs: WorkflowExecutionLog[]): ExecutionGroup[] => {
-    const map = new Map<number, WorkflowExecutionLog[]>();
-    for (const log of allLogs) {
-      const execId = log.executionId ?? 0;
-      if (!map.has(execId)) {
-        map.set(execId, []);
-      }
-      map.get(execId)!.push(log);
-    }
-    const groups: ExecutionGroup[] = [];
-    map.forEach((logs, execId) => {
-      const timestamp = logs[0]?.timestamp || '';
-      groups.push({ executionId: execId, logs, timestamp });
-    });
-    // Sort by timestamp descending
-    groups.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-    return groups;
   };
 
   const formatTimestamp = (timestamp?: string) => {
@@ -109,31 +98,25 @@ export function NodeLogsViewer({ open, onClose, executionId, nodeId, workflowId 
 
   const getLogTypeLabel = (logType: string) => {
     const labels: Record<string, string> = {
-      info: '信息',
-      stdout: '输出',
-      stderr: '错误',
-      error: '错误',
+      info: '信息', stdout: '输出', stderr: '错误', error: '错误',
     };
     return labels[logType] || logType;
   };
 
-  const renderCurrentLogs = () => {
-    if (loading) {
-      return (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 200 }}>
-          <Spin />
-        </div>
-      );
-    }
-    if (error) {
-      return (
-        <div style={{ padding: 24, color: '#ff4d4f' }}>
-          <WarningOutlined /> {error}
-        </div>
-      );
-    }
+  const isCurrentExecution = (group: ExecutionGroup) => {
+    // If executionId is provided by props, match by ID
+    if (executionId) return group.executionId === executionId;
+    // Otherwise, the first group (latest) is current
+    return executionGroups.indexOf(group) === 0;
+  };
+
+  // Current execution = matching executionId or the latest one
+  const currentGroup = executionGroups.find(g => isCurrentExecution(g)) || executionGroups[0];
+  const historicalGroups = executionGroups.filter(g => !isCurrentExecution(g));
+
+  const renderLogEntries = (logs: WorkflowExecutionLog[]) => {
     if (logs.length === 0) {
-      return <Empty description="暂无日志" style={{ marginTop: 80 }} />;
+      return <Empty description="暂无日志" style={{ marginTop: 60 }} />;
     }
     return (
       <div style={{ overflow: 'auto', maxHeight: 'calc(100vh - 220px)', padding: 16 }}>
@@ -163,16 +146,14 @@ export function NodeLogsViewer({ open, onClose, executionId, nodeId, workflowId 
                   </Tag>
                 )}
               </div>
-              <pre
-                style={{
-                  margin: 0,
-                  whiteSpace: 'pre-wrap',
-                  wordBreak: 'break-all',
-                  fontSize: 12,
-                  fontFamily: 'Monaco, Menlo, monospace',
-                  color: log.logType === 'stderr' || log.logType === 'error' ? '#ff4d4f' : '#333',
-                }}
-              >
+              <pre style={{
+                margin: 0,
+                whiteSpace: 'pre-wrap',
+                wordBreak: 'break-all',
+                fontSize: 12,
+                fontFamily: 'Monaco, Menlo, monospace',
+                color: log.logType === 'stderr' || log.logType === 'error' ? '#ff4d4f' : '#333',
+              }}>
                 {log.logContent}
               </pre>
             </div>
@@ -182,26 +163,40 @@ export function NodeLogsViewer({ open, onClose, executionId, nodeId, workflowId 
     );
   };
 
-  const renderHistoricalLogs = () => {
-    if (historicalLoading) {
+  const renderCurrentLogs = () => {
+    if (loading) {
+      return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 200 }}><Spin /></div>;
+    }
+    if (error) {
+      return <div style={{ padding: 24, color: '#ff4d4f' }}><WarningOutlined /> {error}</div>;
+    }
+    if (currentGroup) {
       return (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 200 }}>
-          <Spin />
+        <div>
+          <div style={{ padding: '8px 16px', backgroundColor: '#fafafa', borderBottom: '1px solid #f0f0f0' }}>
+            <Tag color="blue">执行 #{currentGroup.executionId}</Tag>
+            <Text type="secondary" style={{ fontSize: 12, marginLeft: 8 }}>
+              {formatTimestamp(currentGroup.startedAt)}
+            </Text>
+          </div>
+          {renderLogEntries(currentGroup.logs)}
         </div>
       );
     }
-    if (historicalLogs.length === 0) {
-      return <Empty description="暂无历史日志" style={{ marginTop: 80 }} />;
+    return <Empty description="暂无执行记录" style={{ marginTop: 80 }} />;
+  };
+
+  const renderHistoricalLogs = () => {
+    if (loading) {
+      return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 200 }}><Spin /></div>;
     }
-    // Filter out current execution
-    const filteredGroups = historicalLogs.filter(g => g.executionId !== executionId);
-    if (filteredGroups.length === 0) {
-      return <Empty description="暂无其他执行的历史日志" style={{ marginTop: 80 }} />;
+    if (historicalGroups.length === 0) {
+      return <Empty description="暂无历史日志" style={{ marginTop: 80 }} />;
     }
     return (
       <List
         style={{ maxHeight: 'calc(100vh - 220px)', overflow: 'auto', padding: 16 }}
-        dataSource={filteredGroups}
+        dataSource={historicalGroups}
         renderItem={(group) => (
           <List.Item
             key={group.executionId}
@@ -212,11 +207,14 @@ export function NodeLogsViewer({ open, onClose, executionId, nodeId, workflowId 
                 执行 #{group.executionId}
               </Tag>
               <Text type="secondary" style={{ fontSize: 12 }}>
-                {formatTimestamp(group.timestamp)}
+                {formatTimestamp(group.startedAt)}
               </Text>
               <Text type="secondary" style={{ fontSize: 12 }}>
                 ({group.logs.length} 条日志)
               </Text>
+              <Tag color={group.status === 'success' ? 'success' : group.status === 'failed' ? 'error' : 'processing'} style={{ fontSize: 10, lineHeight: '16px' }}>
+                {group.status === 'success' ? '成功' : group.status === 'failed' ? '失败' : '运行中'}
+              </Tag>
             </div>
             <div style={{ backgroundColor: '#f5f5f5', borderRadius: 4, padding: 8, maxHeight: 200, overflow: 'auto' }}>
               {group.logs.slice(0, 50).map((log, index) => {
@@ -229,17 +227,15 @@ export function NodeLogsViewer({ open, onClose, executionId, nodeId, workflowId 
                     <Text style={{ fontSize: 11, marginLeft: 4, color: config.color }}>
                       [{getLogTypeLabel(log.logType)}]
                     </Text>
-                    <pre
-                      style={{
-                        margin: '2px 0 0 0',
-                        whiteSpace: 'pre-wrap',
-                        wordBreak: 'break-all',
-                        fontSize: 11,
-                        fontFamily: 'Monaco, Menlo, monospace',
-                        display: 'inline',
-                        marginLeft: 4,
-                      }}
-                    >
+                    <pre style={{
+                      margin: '2px 0 0 0',
+                      whiteSpace: 'pre-wrap',
+                      wordBreak: 'break-all',
+                      fontSize: 11,
+                      fontFamily: 'Monaco, Menlo, monospace',
+                      display: 'inline',
+                      marginLeft: 4,
+                    }}>
                       {log.logContent.substring(0, 200)}
                       {log.logContent.length > 200 && '...'}
                     </pre>
@@ -265,6 +261,7 @@ export function NodeLogsViewer({ open, onClose, executionId, nodeId, workflowId 
         <span>
           <FileTextOutlined />
           当前执行日志
+          {currentGroup && <Text type="secondary" style={{ fontSize: 11, marginLeft: 4 }}>#{currentGroup.executionId}</Text>}
         </span>
       ),
       children: renderCurrentLogs(),
@@ -274,7 +271,7 @@ export function NodeLogsViewer({ open, onClose, executionId, nodeId, workflowId 
       label: (
         <span>
           <HistoryOutlined />
-          历史日志
+          历史日志 ({historicalGroups.length})
         </span>
       ),
       children: renderHistoricalLogs(),
@@ -290,16 +287,12 @@ export function NodeLogsViewer({ open, onClose, executionId, nodeId, workflowId 
       width={600}
       styles={{ body: { padding: 0 } }}
     >
-      {workflowId ? (
-        <Tabs
-          activeKey={activeTab}
-          onChange={setActiveTab}
-          items={tabItems}
-          style={{ padding: '0 16px' }}
-        />
-      ) : (
-        renderCurrentLogs()
-      )}
+      <Tabs
+        activeKey={activeTab}
+        onChange={setActiveTab}
+        items={tabItems}
+        style={{ padding: '0 16px' }}
+      />
     </Drawer>
   );
 }

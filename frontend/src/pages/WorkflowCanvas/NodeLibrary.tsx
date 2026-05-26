@@ -1,4 +1,4 @@
-import { CodeOutlined, ApiOutlined } from '@ant-design/icons';
+import { CodeOutlined } from '@ant-design/icons';
 
 interface NodeTemplate {
   type: string;
@@ -8,7 +8,6 @@ interface NodeTemplate {
 
 const nodeTemplates: NodeTemplate[] = [
   { type: 'shellScript', label: 'Shell Script', icon: <CodeOutlined /> },
-  { type: 'httpRequest', label: 'HTTP Request', icon: <ApiOutlined /> },
 ];
 
 function DraggableNodeTemplate({ type, label, icon }: NodeTemplate) {

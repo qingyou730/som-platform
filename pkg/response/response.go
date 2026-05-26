@@ -31,6 +31,8 @@ func SuccessResponseMiddleware() gin.HandlerFunc {
 			requestIDStr, _ := requestID.(string)
 			if requestIDStr != "" {
 				capturer.WriteToBody(requestIDStr)
+			} else {
+				capturer.FlushBody()
 			}
 		} else {
 			// Error responses also need to write body
@@ -48,7 +50,11 @@ type responseCapture struct {
 
 // Write only writes to buffer during c.Next(), NOT write-through to original
 // This prevents duplicate responses to clients
+// Bypasses buffering for SSE (text/event-stream) to allow real-time streaming
 func (w *responseCapture) Write(b []byte) (int, error) {
+	if w.ResponseWriter.Header().Get("Content-Type") == "text/event-stream" {
+		return w.ResponseWriter.Write(b)
+	}
 	w.body.Write(b)
 	return len(b), nil
 }

@@ -1,12 +1,9 @@
 package services
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
-	"net/http"
 	"sort"
 	"time"
 
@@ -51,14 +48,6 @@ type ShellScriptConfig struct {
 	HostID   uint   `json:"hostId"`
 }
 
-// HttpRequestConfig represents the configuration for an HTTP request node
-type HttpRequestConfig struct {
-	Method  string            `json:"method"`
-	URL     string            `json:"url"`
-	Headers map[string]string `json:"headers"`
-	Body    string            `json:"body"`
-}
-
 // LogCallback is a callback function for streaming logs via SSE
 type LogCallback func(logType string, content string, exitCode *int)
 
@@ -76,22 +65,24 @@ func (s *WorkflowExecutionService) CreateExecution(workflowID uint, userID uint)
 }
 
 // ExecuteWorkflow loads a workflow and executes its nodes in topological order
-func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflowID uint, userID uint, onLog LogCallback) error {
+// The executionID is pre-created by the caller (controller) to avoid orphaned records.
+func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflowID uint, executionID uint, userID uint, onLog LogCallback) error {
 	// Load workflow with nodes and edges
 	var workflow models.Workflow
 	if err := s.db.Preload("Nodes").Preload("Edges").First(&workflow, workflowID).Error; err != nil {
+		s.updateExecutionStatus(executionID, models.WorkflowExecutionStatusFailed, fmt.Sprintf("failed to load workflow: %v", err))
+		s.AppendLog(executionID, 0, "[WORKFLOW ERROR]", fmt.Sprintf("Failed to load workflow: %v", err), "error", -1)
 		return fmt.Errorf("failed to load workflow: %w", err)
 	}
 
-	// Create execution record
-	execution := &models.WorkflowExecution{
-		WorkflowID: workflowID,
-		Status:     models.WorkflowExecutionStatusRunning,
-		CreatedBy:  userID,
+	// Use the pre-created execution record
+	execution := &models.WorkflowExecution{}
+	if err := s.db.First(execution, executionID).Error; err != nil {
+		return fmt.Errorf("failed to find execution record %d: %w", executionID, err)
 	}
-	if err := s.db.Create(execution).Error; err != nil {
-		return fmt.Errorf("failed to create execution record: %w", err)
-	}
+	execution.WorkflowID = workflowID
+	execution.ExecType = "full_chain"
+	execution.CreatedBy = userID
 
 	// Update current node to first node
 	now := time.Now()
@@ -241,8 +232,6 @@ func (s *WorkflowExecutionService) executeNode(ctx context.Context, node *models
 	switch node.NodeType {
 	case "shellScript":
 		return s.executeShellScriptNode(ctx, node, configData, onLog)
-	case "httpRequest":
-		return s.executeHttpRequestNode(ctx, node, configData, onLog)
 	default:
 		onLog("error", fmt.Sprintf("unknown node type: %s", node.NodeType), nil)
 		return "", fmt.Errorf("unknown node type: %s", node.NodeType)
@@ -299,66 +288,6 @@ func (s *WorkflowExecutionService) executeShellScriptNode(ctx context.Context, n
 	return output, nil
 }
 
-// executeHttpRequestNode executes an HTTP request node
-func (s *WorkflowExecutionService) executeHttpRequestNode(ctx context.Context, node *models.WorkflowNode, configData map[string]interface{}, onLog LogCallback) (string, error) {
-	config, err := parseNodeConfig[HttpRequestConfig](configData)
-	if err != nil {
-		onLog("error", fmt.Sprintf("failed to parse HTTP request config: %v", err), nil)
-		return "", fmt.Errorf("failed to parse HTTP request config: %w", err)
-	}
-
-	// Validate URL is not empty before attempting request
-	if config.URL == "" {
-		onLog("error", "HTTP request failed: URL is empty", nil)
-		return "", fmt.Errorf("URL is empty")
-	}
-
-	onLog("info", fmt.Sprintf("Sending %s request to %s", config.Method, config.URL), nil)
-
-	// Build request
-	var body io.Reader
-	if config.Body != "" {
-		body = bytes.NewBufferString(config.Body)
-	}
-
-	req, err := http.NewRequestWithContext(ctx, config.Method, config.URL, body)
-	if err != nil {
-		onLog("error", fmt.Sprintf("failed to create request: %v", err), nil)
-		return "", fmt.Errorf("failed to create request: %w", err)
-	}
-
-	// Set headers
-	for key, value := range config.Headers {
-		req.Header.Set(key, value)
-	}
-
-	// Execute request with hard timeout
-	client := &http.Client{Timeout: 30 * time.Second}
-	resp, err := client.Do(req)
-	if err != nil {
-		onLog("error", fmt.Sprintf("HTTP request error: %v", err), nil)
-		return "", fmt.Errorf("HTTP request failed: %w", err)
-	}
-	defer resp.Body.Close()
-
-	// Read response body
-	respBody, err := io.ReadAll(resp.Body)
-	if err != nil {
-		onLog("error", fmt.Sprintf("failed to read response body: %v", err), nil)
-		return "", fmt.Errorf("failed to read response body: %w", err)
-	}
-
-	respStr := string(respBody)
-	exitCode := resp.StatusCode
-	if resp.StatusCode >= 400 {
-		onLog("error", fmt.Sprintf("HTTP %d: %s", resp.StatusCode, respStr), &exitCode)
-		return "", fmt.Errorf("HTTP request failed with status %d", resp.StatusCode)
-	}
-
-	onLog("info", fmt.Sprintf("HTTP %d: %s", resp.StatusCode, respStr), &exitCode)
-	return respStr, nil
-}
-
 // StreamLogsSSE streams execution logs via Server-Sent Events
 func (s *WorkflowExecutionService) StreamLogsSSE(ctx context.Context, executionID uint, logChan <-chan models.WorkflowExecutionLog) {
 	// This would be called by the controller to stream logs
@@ -375,11 +304,14 @@ func (s *WorkflowExecutionService) GetExecution(executionID uint) (*models.Workf
 }
 
 // ListExecutions returns all executions for a workflow
-func (s *WorkflowExecutionService) ListExecutions(workflowID uint) ([]models.WorkflowExecution, error) {
+func (s *WorkflowExecutionService) ListExecutions(workflowID uint, execType string) ([]models.WorkflowExecution, error) {
 	var executions []models.WorkflowExecution
 	query := s.db.Model(&models.WorkflowExecution{})
 	if workflowID > 0 {
 		query = query.Where("workflow_id = ?", workflowID)
+	}
+	if execType != "" {
+		query = query.Where("exec_type = ?", execType)
 	}
 	if err := query.Preload("Workflow").Order("created_at DESC").Find(&executions).Error; err != nil {
 		return nil, err
@@ -401,6 +333,11 @@ func (s *WorkflowExecutionService) updateExecutionStatus(executionID uint, statu
 		updates["completed_at"] = &now
 	}
 	s.db.Model(&models.WorkflowExecution{}).Where("id = ?", executionID).Updates(updates)
+}
+
+// UpdateExecutionStatus updates the execution status and result (exported for use by controllers)
+func (s *WorkflowExecutionService) UpdateExecutionStatus(executionID uint, status models.WorkflowExecutionStatus, result string) {
+	s.updateExecutionStatus(executionID, status, result)
 }
 
 // AppendLog appends a log entry to the execution (exported for use by controllers)
@@ -478,5 +415,69 @@ func (s *WorkflowExecutionService) GetNodeHistoricalLogs(nodeID uint) ([]models.
 		return nil, err
 	}
 	return logs, nil
+}
+
+// ExecuteSingleNode executes a single workflow node by ID
+func (s *WorkflowExecutionService) ExecuteSingleNode(nodeID uint, userID uint) (uint, error) {
+	// Load node to get its workflow ID
+	var node models.WorkflowNode
+	if err := s.db.First(&node, nodeID).Error; err != nil {
+		return 0, fmt.Errorf("failed to load node: %w", err)
+	}
+
+	// Create execution record
+	execution := &models.WorkflowExecution{
+		WorkflowID: node.WorkflowID,
+		Status:     models.WorkflowExecutionStatusRunning,
+		ExecType:   "single_node",
+		CreatedBy:  userID,
+	}
+	if err := s.db.Create(execution).Error; err != nil {
+		return 0, fmt.Errorf("failed to create execution record: %w", err)
+	}
+
+	// Update current node
+	now := time.Now()
+	execution.StartedAt = &now
+	execution.CurrentNodeID = &node.ID
+	s.db.Save(execution)
+
+	// Record node start log
+	s.AppendLog(execution.ID, node.ID, fmt.Sprintf("node-%d", node.ID), "Single node execution started", "info", -1)
+
+	// Execute asynchronously
+	go func() {
+		ctx := context.Background()
+
+		// Create node execution record
+		nodeExec, err := s.CreateNodeExecution(execution.ID, node.ID, fmt.Sprintf("node-%d", node.ID))
+		if err != nil {
+			s.updateExecutionStatus(execution.ID, models.WorkflowExecutionStatusFailed, fmt.Sprintf("failed to create node execution record: %v", err))
+			return
+		}
+
+		// Create wrapper callback
+		nodeLogCallback := func(logType string, content string, exitCode *int) {
+			var exitCodeVal int = -1
+			if exitCode != nil {
+				exitCodeVal = *exitCode
+			}
+			s.AppendLog(execution.ID, node.ID, fmt.Sprintf("node-%d", node.ID), content, logType, exitCodeVal)
+		}
+
+		result, err := s.executeNode(ctx, &node, nodeLogCallback)
+		if err != nil {
+			s.UpdateNodeExecutionStatus(nodeExec.ID, models.WorkflowNodeExecutionStatusFailed, nil, err.Error())
+			s.updateExecutionStatus(execution.ID, models.WorkflowExecutionStatusFailed, fmt.Sprintf("node %d failed: %v", node.ID, err))
+			s.AppendLog(execution.ID, node.ID, fmt.Sprintf("node-%d", node.ID), fmt.Sprintf("Node execution failed: %v", err), "error", -1)
+			return
+		}
+
+		s.UpdateNodeExecutionStatus(nodeExec.ID, models.WorkflowNodeExecutionStatusSuccess, nil, "")
+		s.updateExecutionStatus(execution.ID, models.WorkflowExecutionStatusCompleted, result)
+		s.AppendLog(execution.ID, node.ID, fmt.Sprintf("node-%d", node.ID), fmt.Sprintf("Node execution completed: %s", result), "info", 0)
+	}()
+
+	return execution.ID, nil
 }
 

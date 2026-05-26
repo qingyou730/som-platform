@@ -33,7 +33,15 @@ func RegisterWorkflowRoutes(rg *gin.RouterGroup, jwtMW *jwt.GinJWTMiddleware, ct
 	{
 		workflowExecutions.GET("/:id", execCtrl.GetExecution)
 		workflowExecutions.GET("/:id/nodes", execCtrl.GetNodeExecutions)
+		workflowExecutions.GET("/:id/all-logs", execCtrl.GetExecutionLogs)
 		workflowExecutions.GET("/:id/nodes/:nodeId/logs", execCtrl.GetNodeExecutionLogs)
 		workflowExecutions.GET("/:id/logs", execCtrl.StreamLogs)
+	}
+
+	// Single node execution route
+	workflowNodes := rg.Group("/workflow-nodes")
+	workflowNodes.Use(jwtMW.MiddlewareFunc())
+	{
+		workflowNodes.POST("/:nodeId/execute", execCtrl.ExecuteNode)
 	}
 }

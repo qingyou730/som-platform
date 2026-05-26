@@ -1,13 +1,13 @@
 import { useRef, useCallback, useState, useEffect } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, message, Space, Typography, Spin } from 'antd';
-import { ArrowLeftOutlined, SaveOutlined, PlayCircleOutlined } from '@ant-design/icons';
+import { Button, message, Space, Typography, Spin, Dropdown, Badge } from 'antd';
+import { ArrowLeftOutlined, SaveOutlined, PlayCircleOutlined, HistoryOutlined } from '@ant-design/icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { WorkflowCanvas } from './WorkflowCanvas/WorkflowCanvas';
 import { useWorkflow, useSaveWorkflowCanvas } from '../hooks/useWorkflows';
 import { workflowApi } from '../api/workflow';
 import { NodeLogsViewer } from '../components/workflow/NodeLogsViewer';
-import type { WorkflowNodeExecution, WorkflowNode, WorkflowEdge } from '../types/workflow';
+import type { WorkflowNodeExecution, WorkflowNode, WorkflowEdge, WorkflowExecution } from '../types/workflow';
 
 const { Title } = Typography;
 
@@ -95,7 +95,7 @@ export default function WorkflowEditorPage() {
         return {
           id: node.id,
           workflowId: id,
-          nodeType: node.type as 'shellScript' | 'httpRequest',
+          nodeType: node.type as 'shellScript',
           data: typeof nodeDataWithoutStatus === 'string' ? nodeDataWithoutStatus : JSON.stringify(nodeDataWithoutStatus),
           positionX: node.position.x,
           positionY: node.position.y,
@@ -120,6 +120,10 @@ export default function WorkflowEditorPage() {
     }
   }, [id, saveCanvasMutation]);
 
+  const executeNodeMutation = useMutation({
+    mutationFn: (nodeId: string) => workflowApi.executeNode(nodeId),
+  });
+
   const handleExecute = async () => {
     if (!id) return;
     try {
@@ -130,6 +134,63 @@ export default function WorkflowEditorPage() {
       message.error('启动执行失败');
     }
   };
+
+  const handleExecuteNode = useCallback(async (nodeId: string) => {
+    if (!id) return;
+    try {
+      const result = await executeNodeMutation.mutateAsync(nodeId) as { executionId: number };
+      message.success('节点已启动执行');
+      navigate(`/workflows/${id}/executions/${result.executionId}`);
+    } catch {
+      message.error('节点执行失败');
+    }
+  }, [id, executeNodeMutation, navigate]);
+
+  const handleStartAll = useCallback(async () => {
+    if (!id) return;
+    try {
+      // 先保存画布，确保最新数据入库
+      await handleSave();
+      const result = await executeMutation.mutateAsync(id) as { executionId: number };
+      message.success('全链路已启动');
+      navigate(`/workflows/${id}/executions/${result.executionId}`);
+    } catch {
+      message.error('全链路启动失败');
+    }
+  }, [id, handleSave, executeMutation, navigate]);
+
+  // Execution history for dropdown navigation
+  const { data: executionsData } = useQuery({
+    queryKey: ['workflow-executions-history', id],
+    queryFn: async () => {
+      if (!id) return { list: [] };
+      // Only show full_chain executions in workflow history
+      const result = await workflowApi.listExecutions(id, 'full_chain');
+      return result || { list: [] };
+    },
+    enabled: !!id,
+  });
+
+  const executions: WorkflowExecution[] = executionsData?.list || [];
+
+  const executionMenuItems = executions.slice(0, 10).map((exec) => ({
+    key: String(exec.id),
+    label: (
+      <span
+        onClick={() => navigate(`/workflows/${id}/executions/${exec.id}`)}
+        style={{ cursor: 'pointer' }}
+      >
+        <Badge
+          status={exec.status === 'completed' ? 'success' : exec.status === 'failed' ? 'error' : exec.status === 'running' ? 'processing' : 'default'}
+          style={{ marginRight: 8 }}
+        />
+        全链路 #{exec.id}
+        <span style={{ marginLeft: 8, color: '#999', fontSize: 12 }}>
+          {new Date(exec.createdAt).toLocaleString('zh-CN')}
+        </span>
+      </span>
+    ),
+  }));
 
   if (error) {
     return (
@@ -179,11 +240,19 @@ export default function WorkflowEditorPage() {
           <Button
             type="primary"
             icon={<PlayCircleOutlined />}
-            onClick={handleExecute}
+            onClick={handleStartAll}
             loading={executeMutation.isPending}
           >
-            执行
+            全链路运行
           </Button>
+          <Dropdown
+            menu={{ items: executionMenuItems.length > 0 ? executionMenuItems : [{ key: 'empty', label: '暂无执行记录', disabled: true }] }}
+            placement="bottomRight"
+          >
+            <Button icon={<HistoryOutlined />}>
+              执行历史
+            </Button>
+          </Dropdown>
         </Space>
       </div>
       <div style={{ flex: 1 }}>
@@ -191,7 +260,7 @@ export default function WorkflowEditorPage() {
           ref={canvasRef}
           initialNodes={(nodesWithStatus || workflow?.nodes || []).map((n: WorkflowNode) => ({
             id: String(n.id),
-            type: n.nodeType as 'shellScript' | 'httpRequest',
+            type: n.nodeType as 'shellScript',
             position: { x: n.positionX, y: n.positionY },
             data: typeof n.data === 'string' ? JSON.parse(n.data) : n.data,
           }))}
@@ -204,17 +273,17 @@ export default function WorkflowEditorPage() {
           }))}
           executionId={executionId}
           onViewNodeLogs={handleViewNodeLogs}
+          onExecuteNode={handleExecuteNode}
         />
       </div>
 
-      {/* Node logs drawer */}
-      {selectedNodeIdForLogs && executionId && (
+      {/* Node logs viewer (works without executionId — auto-loads latest logs) */}
+      {selectedNodeIdForLogs && (
         <NodeLogsViewer
           open={logsDrawerOpen}
           onClose={() => setLogsDrawerOpen(false)}
-          executionId={executionId}
           nodeId={String(selectedNodeIdForLogs)}
-          workflowId={id ?? undefined}
+          executionId={executionId}
         />
       )}
     </div>

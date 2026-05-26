@@ -1,71 +1,9 @@
-import { useState, useCallback, useMemo } from 'react';
-import { Drawer, Form, Input, Select, Button, Space, Popconfirm, Tag, Divider } from 'antd';
-import { useOnSelectionChange, type Node, type Edge } from '@xyflow/react';
-import { FileTextOutlined, CheckCircleOutlined, CloseCircleOutlined, LoadingOutlined, ClockCircleOutlined } from '@ant-design/icons';
-import type { ShellScriptNodeData, HttpRequestNodeData, WorkflowNodeExecutionStatus } from '../../types/workflow';
-
-const { TextArea } = Input;
-
-interface KeyValuePair {
-  key: string;
-  value: string;
-}
-
-interface KeyValueEditorProps {
-  value?: Record<string, string>;
-  onChange: (val: Record<string, string>) => void;
-}
-
-function KeyValueEditor({ value = {}, onChange }: KeyValueEditorProps) {
-  const pairs: KeyValuePair[] = Object.entries(value || {}).map(([key, val]) => ({ key, value: val }));
-
-  const updatePair = (index: number, field: 'key' | 'value', newVal: string) => {
-    const newPairs = [...pairs];
-    newPairs[index] = { ...newPairs[index], [field]: newVal };
-    const newObj: Record<string, string> = {};
-    newPairs.forEach((p) => {
-      if (p.key) newObj[p.key] = p.value;
-    });
-    onChange(newObj);
-  };
-
-  const addPair = () => {
-    onChange({ ...value, '': '' });
-  };
-
-  const removePair = (key: string) => {
-    const newObj = { ...value };
-    delete newObj[key];
-    onChange(newObj);
-  };
-
-  return (
-    <div>
-      {pairs.map((pair, index) => (
-        <Space key={index} style={{ display: 'flex', marginBottom: 8 }} align="baseline">
-          <Input
-            placeholder="key"
-            value={pair.key}
-            onChange={(e) => updatePair(index, 'key', e.target.value)}
-            style={{ width: 120 }}
-          />
-          <Input
-            placeholder="value"
-            value={pair.value}
-            onChange={(e) => updatePair(index, 'value', e.target.value)}
-            style={{ width: 120 }}
-          />
-          <Button type="text" danger size="small" onClick={() => removePair(pair.key)}>
-            删除
-          </Button>
-        </Space>
-      ))}
-      <Button type="dashed" size="small" onClick={addPair}>
-        + 添加参数
-      </Button>
-    </div>
-  );
-}
+import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
+import { Drawer, Form, Input, Button, Popconfirm, Tag, Divider, message, Spin, Select } from 'antd';
+import { type Node, type Edge } from '@xyflow/react';
+import { FileTextOutlined, CheckCircleOutlined, CloseCircleOutlined, LoadingOutlined, ClockCircleOutlined, PlayCircleOutlined } from '@ant-design/icons';
+import type { ShellScriptNodeData, WorkflowNodeExecutionStatus } from '../../types/workflow';
+import { hostApi, scriptApi, type Host, type Script } from '../../api/operations';
 
 interface ConfigPanelProps {
   nodes: Node[];
@@ -74,6 +12,9 @@ interface ConfigPanelProps {
   onEdgesChange: (changes: any[]) => void;
   executionId?: number;
   onViewNodeLogs?: (nodeId: string) => void;
+  onExecuteNode?: (nodeId: string) => void;
+  selectedNodeId: string | null;
+  onNodeSelect: (nodeId: string | null) => void;
 }
 
 const statusConfig: Record<WorkflowNodeExecutionStatus, { color: string; icon: React.ReactNode; label: string }> = {
@@ -83,21 +24,38 @@ const statusConfig: Record<WorkflowNodeExecutionStatus, { color: string; icon: R
   failed: { color: '#ff4d4f', icon: <CloseCircleOutlined />, label: '失败' },
 };
 
-export function ConfigPanel({ nodes, setNodes, executionId, onViewNodeLogs }: ConfigPanelProps) {
-  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+export function ConfigPanel({ nodes, setNodes, executionId, onViewNodeLogs, onExecuteNode, selectedNodeId, onNodeSelect }: ConfigPanelProps) {
+  const [hosts, setHosts] = useState<Host[]>([]);
+  const [scripts, setScripts] = useState<Script[]>([]);
+  const [loading, setLoading] = useState(false);
+  const selectedNodeIdRef = useRef(selectedNodeId);
 
-  useOnSelectionChange({
-    onChange: useCallback(
-      ({ nodes: selectedNodes }: { nodes: Node[] }) => {
-        if (selectedNodes.length === 1) {
-          setSelectedNodeId(selectedNodes[0].id);
-        } else {
-          setSelectedNodeId(null);
+  // Fetch hosts and scripts when panel opens
+  useEffect(() => {
+    if (selectedNodeId) {
+      const fetchData = async () => {
+        setLoading(true);
+        try {
+          const [hostsRes, scriptsRes] = await Promise.all([
+            hostApi.list(1, 100),
+            scriptApi.list(1, 100),
+          ]);
+          setHosts(hostsRes.items);
+          setScripts(scriptsRes.items);
+        } catch (err) {
+          message.error('Failed to load hosts and scripts');
+        } finally {
+          setLoading(false);
         }
-      },
-      []
-    ),
-  });
+      };
+      fetchData();
+    }
+  }, [selectedNodeId]);
+
+  // Keep ref in sync after each render
+  useEffect(() => {
+    selectedNodeIdRef.current = selectedNodeId;
+  }, [selectedNodeId]);
 
   const selectedNode = useMemo(() => nodes.find((n) => n.id === selectedNodeId), [nodes, selectedNodeId]);
   const selectedNodeData = selectedNode?.data as any;
@@ -114,87 +72,77 @@ export function ConfigPanel({ nodes, setNodes, executionId, onViewNodeLogs }: Co
     [setNodes]
   );
 
-  const handleFieldChange = (field: string, value: unknown) => {
-    if (selectedNodeId) {
-      updateNodeData(selectedNodeId, { [field]: value });
+  const handleFieldChange = useCallback((field: string, value: unknown) => {
+    if (selectedNodeIdRef.current) {
+      updateNodeData(selectedNodeIdRef.current, { [field]: value });
     }
-  };
+  }, [updateNodeData]);
 
   const deleteNode = useCallback(
     (id: string) => {
       setNodes((nds) => nds.filter((n) => n.id !== id));
-      setSelectedNodeId(null);
+      onNodeSelect(null);
     },
-    [setNodes]
+    [setNodes, onNodeSelect]
   );
 
-  const renderShellScriptConfig = () => {
-    const data = selectedNode?.data as unknown as ShellScriptNodeData;
-    return (
-      <Form layout="vertical">
-        <Form.Item label="脚本路径">
-          <Input
-            value={data?.scriptPath || ''}
-            onChange={(e) => handleFieldChange('scriptPath', e.target.value)}
-            placeholder="例如: /scripts/deploy.sh"
-          />
-        </Form.Item>
-        <Form.Item label="参数">
-          <KeyValueEditor
-            value={data?.parameters || {}}
-            onChange={(val) => handleFieldChange('parameters', val)}
-          />
-        </Form.Item>
-      </Form>
-    );
-  };
-
-  const renderHttpRequestConfig = () => {
-    const data = selectedNode?.data as unknown as HttpRequestNodeData;
-    return (
-      <Form layout="vertical">
-        <Form.Item label="URL">
-          <Input
-            value={data?.url || ''}
-            onChange={(e) => handleFieldChange('url', e.target.value)}
-            placeholder="例如: https://api.example.com/endpoint"
-          />
-        </Form.Item>
-        <Form.Item label="Method">
-          <Select
-            value={data?.method || 'GET'}
-            onChange={(val) => handleFieldChange('method', val)}
-          >
-            <Select.Option value="GET">GET</Select.Option>
-            <Select.Option value="POST">POST</Select.Option>
-            <Select.Option value="PUT">PUT</Select.Option>
-            <Select.Option value="DELETE">DELETE</Select.Option>
-            <Select.Option value="PATCH">PATCH</Select.Option>
-          </Select>
-        </Form.Item>
-        <Form.Item label="Headers">
-          <KeyValueEditor
-            value={data?.headers || {}}
-            onChange={(val) => handleFieldChange('headers', val)}
-          />
-        </Form.Item>
-        <Form.Item label="Body">
-          <TextArea
-            value={data?.body || ''}
-            onChange={(e) => handleFieldChange('body', e.target.value)}
-            rows={4}
-            placeholder="请求体内容 (JSON 或纯文本)"
-          />
-        </Form.Item>
-      </Form>
-    );
-  };
+  const shellScriptConfig = (
+    <Form layout="vertical">
+      <Form.Item label="选择主机">
+        <Select
+          showSearch
+          allowClear
+          placeholder="选择主机"
+          value={selectedNodeData?.hostId}
+          onChange={(val) => {
+            const host = hosts.find(h => h.id === val);
+            handleFieldChange('hostId', val);
+            handleFieldChange('hostName', host?.name || '');
+          }}
+          filterOption={(input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())}
+          options={hosts.map(h => ({ value: h.id, label: h.name }))}
+          getPopupContainer={() => document.body}
+        />
+      </Form.Item>
+      <Form.Item label="选择脚本">
+        <Select
+          showSearch
+          allowClear
+          placeholder="选择脚本"
+          value={selectedNodeData?.scriptId}
+          onChange={(val) => {
+            const script = scripts.find(s => s.id === val);
+            handleFieldChange('scriptId', val);
+            handleFieldChange('scriptName', script?.name || '');
+          }}
+          filterOption={(input, option) => (option?.label ?? '').toLowerCase().includes(input.toLowerCase())}
+          options={scripts.map(s => ({ value: s.id, label: s.name }))}
+          getPopupContainer={() => document.body}
+        />
+      </Form.Item>
+      <Form.Item label="参数">
+        <Input
+          value={selectedNodeData?.parameters || ''}
+          onChange={(e) => handleFieldChange('parameters', e.target.value)}
+          placeholder="输入脚本参数，多个参数用空格分隔"
+        />
+      </Form.Item>
+      <Form.Item label="操作">
+        <Button
+          icon={<PlayCircleOutlined />}
+          onClick={() => selectedNodeId && onExecuteNode?.(selectedNodeId)}
+          style={{ marginTop: 8 }}
+        >
+          运行此节点
+        </Button>
+      </Form.Item>
+    </Form>
+  );
 
   const getNodeTypeLabel = () => {
     if (!selectedNode) return '';
     const type = selectedNode.type;
     if (type === 'shellScript') return 'Shell Script';
-    if (type === 'httpRequest') return 'HTTP Request';
     return type || 'Unknown';
   };
 
@@ -203,7 +151,7 @@ export function ConfigPanel({ nodes, setNodes, executionId, onViewNodeLogs }: Co
       title={`配置: ${getNodeTypeLabel()}`}
       placement="right"
       open={!!selectedNodeId}
-      onClose={() => setSelectedNodeId(null)}
+      onClose={() => onNodeSelect(null)}
       getContainer={false}
       styles={{ wrapper: { width: 320 }, body: { padding: 16 } }}
     >
@@ -227,16 +175,14 @@ export function ConfigPanel({ nodes, setNodes, executionId, onViewNodeLogs }: Co
           )}
 
           {selectedNode?.type === 'shellScript' ? (
-            renderShellScriptConfig()
-          ) : selectedNode?.type === 'httpRequest' ? (
-            renderHttpRequestConfig()
+            loading ? <Spin style={{ display: 'block', textAlign: 'center', marginTop: 20 }} /> : shellScriptConfig
           ) : (
             <div style={{ textAlign: 'center', color: '#999', marginTop: 80 }}>
               不支持的节点类型
             </div>
           )}
 
-          {executionId && onViewNodeLogs && (
+          {onViewNodeLogs && (
             <>
               <Divider />
               <Button

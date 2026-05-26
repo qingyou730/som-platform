@@ -1,52 +1,94 @@
-import { useRef, useEffect } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Button, Card, Progress, Badge, Typography, Space } from 'antd';
-import { ArrowLeftOutlined } from '@ant-design/icons';
+import { Button, Card, Progress, Badge, Typography, Space, List, Tag, Tabs, Spin, Empty } from 'antd';
+import { ArrowLeftOutlined, CheckCircleOutlined, CloseCircleOutlined, LoadingOutlined, ClockCircleOutlined, HistoryOutlined, FileTextOutlined, InfoCircleOutlined, WarningOutlined } from '@ant-design/icons';
+import { useQuery } from '@tanstack/react-query';
 import { useWorkflowExecution } from '../hooks/useWorkflowExecution';
-import type { WorkflowExecutionStatus } from '../types/workflow';
+import { workflowApi } from '../api/workflow';
+import type { WorkflowNodeExecution, WorkflowExecutionLog, WorkflowExecutionStatus } from '../types/workflow';
+import { useWorkflow } from '../hooks/useWorkflows';
 
 const { Title, Text } = Typography;
 
-function statusToBadgeStatus(status: WorkflowExecutionStatus): 'success' | 'processing' | 'error' | 'default' {
+// ====== Helper functions ======
+
+function statusIcon(status?: string, size = 16) {
   switch (status) {
-    case 'completed':
-      return 'success';
-    case 'running':
-      return 'processing';
-    case 'failed':
-      return 'error';
-    default:
-      return 'default';
+    case 'success': return <CheckCircleOutlined style={{ color: '#52c41a', fontSize: size }} />;
+    case 'failed': return <CloseCircleOutlined style={{ color: '#ff4d4f', fontSize: size }} />;
+    case 'running': return <LoadingOutlined style={{ color: '#1677ff', fontSize: size }} />;
+    case 'pending': return <ClockCircleOutlined style={{ color: '#d9d9d9', fontSize: size }} />;
+    default: return <ClockCircleOutlined style={{ color: '#d9d9d9', fontSize: size }} />;
   }
 }
 
-function statusToText(status: WorkflowExecutionStatus): string {
+function statusText(status?: string) {
   switch (status) {
-    case 'completed':
-      return '成功';
-    case 'running':
-      return '执行中';
-    case 'failed':
-      return '失败';
-    case 'pending':
-      return '等待中';
-    default:
-      return status;
+    case 'success': return '成功';
+    case 'failed': return '失败';
+    case 'running': return '执行中';
+    case 'pending': return '等待中';
+    default: return status || '未知';
   }
 }
 
-function progressStatus(status: WorkflowExecutionStatus): 'success' | 'exception' | 'active' | 'normal' {
+function statusBadge(status?: string): 'success' | 'error' | 'processing' | 'default' {
   switch (status) {
-    case 'completed':
-      return 'success';
-    case 'failed':
-      return 'exception';
-    case 'running':
-      return 'active';
-    default:
-      return 'normal';
+    case 'success': return 'success';
+    case 'failed': return 'error';
+    case 'running': return 'processing';
+    default: return 'default';
   }
 }
+
+function tagColor(status?: string): string {
+  switch (status) {
+    case 'success': return 'success';
+    case 'failed': return 'error';
+    case 'running': return 'processing';
+    default: return 'default';
+  }
+}
+
+function progressStatus(status?: string): 'success' | 'exception' | 'active' | 'normal' {
+  switch (status) {
+    case 'success': return 'success';
+    case 'failed': return 'exception';
+    case 'running': return 'active';
+    default: return 'normal';
+  }
+}
+
+function formatDuration(startedAt?: string, completedAt?: string) {
+  if (!startedAt) return '-';
+  const start = new Date(startedAt).getTime();
+  const end = completedAt ? new Date(completedAt).getTime() : Date.now();
+  const ms = end - start;
+  if (ms < 1000) return `${ms}ms`;
+  if (ms < 60000) return `${(ms / 1000).toFixed(1)}s`;
+  return `${Math.floor(ms / 60000)}m ${Math.floor((ms % 60000) / 1000)}s`;
+}
+
+// ====== Log type config ======
+
+const logTypeConfig: Record<string, { color: string; icon: React.ReactNode }> = {
+  info: { color: '#1677ff', icon: <InfoCircleOutlined /> },
+  stdout: { color: '#52c41a', icon: <CheckCircleOutlined /> },
+  stderr: { color: '#ff4d4f', icon: <WarningOutlined /> },
+  error: { color: '#ff4d4f', icon: <WarningOutlined /> },
+};
+
+function logTypeLabel(logType: string) {
+  const labels: Record<string, string> = { info: '信息', stdout: '输出', stderr: '错误', error: '错误' };
+  return labels[logType] || logType;
+}
+
+function formatTS(timestamp?: string) {
+  if (!timestamp) return '';
+  return new Date(timestamp).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+// ====== Main Component ======
 
 export default function WorkflowExecutionStatus() {
   const navigate = useNavigate();
@@ -54,33 +96,334 @@ export default function WorkflowExecutionStatus() {
   const executionId = params.executionId ? parseInt(params.executionId, 10) : null;
   const workflowId = params.id ? parseInt(params.id, 10) : null;
 
+  // Execution SSE + polling
   const { logs, status, currentNodeId, connected } = useWorkflowExecution({ executionId });
+
+  // Workflow data (for node display names)
+  const { data: workflow } = useWorkflow(workflowId);
+
+  // Node executions list (polled every 2s to catch async goroutine updates)
+  const { data: nodeExecutionsData, isLoading: nodeExecsLoading } = useQuery({
+    queryKey: ['workflow-executions', executionId, 'nodes'],
+    queryFn: async () => {
+      const result = await workflowApi.getNodeExecutions(executionId!);
+      return result || { list: [] };
+    },
+    enabled: !!executionId,
+    refetchInterval: (query) => {
+      // Stop polling once all nodes are terminal
+      const data = query.state.data;
+      if (data?.list?.length) {
+        const allDone = data.list.every(
+          (n: any) => n.status === 'success' || n.status === 'failed'
+        );
+        if (allDone) return false; // stop polling
+      }
+      return 2000; // poll every 2s
+    },
+  });
+
+  const nodeExecutions: WorkflowNodeExecution[] = nodeExecutionsData?.list || [];
+
+  // Load ALL logs for this execution via REST (baseline; SSE provides real-time updates)
+  const { data: executionLogsData } = useQuery({
+    queryKey: ['workflow-execution-all-logs', executionId],
+    queryFn: async () => {
+      const result = await workflowApi.getExecutionLogs(executionId!);
+      return result?.logs || [];
+    },
+    enabled: !!executionId,
+  });
+
+  // Historical logs for selected node
+  const [historicalLogs, setHistoricalLogs] = useState<WorkflowExecutionLog[]>([]);
+  const [historicalLoading, setHistoricalLoading] = useState(false);
+
+  // Selected node state
+  const [selectedNodeId, setSelectedNodeId] = useState<number | null>(
+    currentNodeId || (nodeExecutions.length > 0 ? nodeExecutions[0].nodeId : null)
+  );
+  const [activeLogTab, setActiveLogTab] = useState('current');
+
+  // Update selected node when currentNodeId changes during execution
+  useEffect(() => {
+    if (currentNodeId && !selectedNodeId) {
+      setSelectedNodeId(currentNodeId);
+    }
+  }, [currentNodeId, selectedNodeId]);
+
+  // Auto-select first node when node executions list loads
+  useEffect(() => {
+    if (!selectedNodeId && nodeExecutions.length > 0) {
+      setSelectedNodeId(nodeExecutions[0].nodeId);
+    }
+  }, [nodeExecutions, selectedNodeId]);
+
+  // Load historical logs when a node is selected
+  useEffect(() => {
+    if (selectedNodeId) {
+      loadHistoricalLogs(selectedNodeId);
+    }
+  }, [selectedNodeId]);
+
+  const loadHistoricalLogs = async (nodeId: number) => {
+    setHistoricalLoading(true);
+    try {
+      const result = await workflowApi.getNodeHistoricalLogs(nodeId);
+      setHistoricalLogs(result?.list || []);
+    } catch {
+      setHistoricalLogs([]);
+    } finally {
+      setHistoricalLoading(false);
+    }
+  };
+
+  // Merge REST logs (baseline) with SSE logs (real-time, dedup by id)
+  const allLogs = useMemo(() => {
+    const seen = new Set<number | undefined>();
+    const merged = [...(executionLogsData || [])];
+    merged.forEach(l => seen.add(l.id));
+    for (const l of logs) {
+      if (!seen.has(l.id)) {
+        merged.push(l);
+        seen.add(l.id);
+      }
+    }
+    return merged;
+  }, [executionLogsData, logs]);
+
+  // Filter logs by selected node
+  const filteredLogs = selectedNodeId
+    ? allLogs.filter(l => l.nodeId === selectedNodeId)
+    : allLogs;
+
   const logContainerRef = useRef<HTMLDivElement>(null);
 
-  // Auto-scroll on new logs
+  // Auto-scroll
   useEffect(() => {
     logContainerRef.current?.scrollTo({ top: logContainerRef.current.scrollHeight, behavior: 'smooth' });
-  }, [logs]);
+  }, [filteredLogs]);
 
-  // Calculate progress based on logs (completed nodes / total unique nodes seen)
-  const uniqueNodes = new Set(logs.map(l => l.nodeId));
-  const completedNodes = logs.filter(l => l.exitCode !== undefined && l.exitCode !== null).length;
-  const totalUniqueNodes = uniqueNodes.size;
-  const progressPercent = totalUniqueNodes > 0 ? Math.round((completedNodes / totalUniqueNodes) * 100) : (status === 'completed' ? 100 : 0);
+  // Progress calculation (based on node execution statuses, not log entries)
+  const completedCount = nodeExecutions.filter(n => n.status === 'success' || n.status === 'failed').length;
+  const progressPercent = nodeExecutions.length > 0
+    ? Math.round((completedCount / nodeExecutions.length) * 100)
+    : (status === 'completed' ? 100 : 0);
+
+  // Build node display map: nodeId → { scriptName, hostName }
+  const nodeInfoMap = new Map<number, { name: string }>();
+  workflow?.nodes?.forEach((n: any) => {
+    const nodeId = parseInt(String(n.id), 10);
+    const data = typeof n.data === 'string' ? JSON.parse(n.data) : n.data;
+    nodeInfoMap.set(nodeId, {
+      name: data?.scriptName || data?.label || `Node ${nodeId}`,
+    });
+  });
+
+  // ====== Renderers ======
+
+  const renderNodeList = () => {
+    if (nodeExecsLoading) {
+      return (
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 200 }}>
+          <Spin />
+        </div>
+      );
+    }
+    if (nodeExecutions.length === 0) {
+      return <Empty description="暂无节点执行记录" style={{ marginTop: 40 }} />;
+    }
+    return (
+      <List
+        dataSource={nodeExecutions}
+        renderItem={(nodeExec) => {
+          const info = nodeInfoMap.get(nodeExec.nodeId);
+          const isSelected = selectedNodeId === nodeExec.nodeId;
+          const isCurrent = currentNodeId === nodeExec.nodeId;
+          return (
+            <List.Item
+              onClick={() => setSelectedNodeId(nodeExec.nodeId)}
+              style={{
+                cursor: 'pointer',
+                padding: '10px 12px',
+                borderRadius: 6,
+                marginBottom: 4,
+                backgroundColor: isSelected ? '#e6f4ff' : isCurrent && !isSelected ? '#f0f5ff' : '#fff',
+                border: isSelected ? '1px solid #1677ff' : '1px solid transparent',
+                transition: 'all 0.15s',
+              }}
+              onMouseEnter={(e) => { if (!isSelected) e.currentTarget.style.backgroundColor = '#fafafa'; }}
+              onMouseLeave={(e) => { if (!isSelected) e.currentTarget.style.backgroundColor = '#fff'; }}
+            >
+              <div style={{ width: '100%' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                  {statusIcon(nodeExec.status)}
+                  <Text strong style={{ fontSize: 13, flex: 1 }}>
+                    {info?.name || nodeExec.nodeName || `节点 #${nodeExec.nodeId}`}
+                  </Text>
+                  <Tag
+                    color={tagColor(nodeExec.status)}
+                    style={{ margin: 0, fontSize: 11, lineHeight: '18px' }}
+                  >
+                    {statusText(nodeExec.status)}
+                  </Tag>
+                  {isCurrent && (
+                    <Tag color="processing" style={{ margin: 0, fontSize: 10, lineHeight: '16px' }}>
+                      当前
+                    </Tag>
+                  )}
+                </div>
+                <div style={{ fontSize: 11, color: '#999', display: 'flex', gap: 16 }}>
+                  <span>耗时: {formatDuration(nodeExec.startedAt, nodeExec.completedAt)}</span>
+                  {nodeExec.exitCode !== undefined && nodeExec.exitCode !== null && (
+                    <span>退出码: {nodeExec.exitCode}</span>
+                  )}
+                  {nodeExec.error && (
+                    <span style={{ color: '#ff4d4f' }}>错误: {nodeExec.error}</span>
+                  )}
+                </div>
+              </div>
+            </List.Item>
+          );
+        }}
+      />
+    );
+  };
+
+  const renderLogs = () => {
+    if (filteredLogs.length === 0) {
+      return <Empty description={selectedNodeId ? `${selectedNodeId} 节点暂无日志` : '暂无日志'} style={{ marginTop: 60 }} />;
+    }
+    return (
+      <div>
+        {filteredLogs.map((log, index) => {
+          const config = logTypeConfig[log.logType] || logTypeConfig.info;
+          return (
+            <div
+              key={log.id || index}
+              style={{
+                marginBottom: 8,
+                padding: '6px 10px',
+                backgroundColor: '#f5f5f5',
+                borderRadius: 4,
+                borderLeft: `3px solid ${config.color}`,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+                <Tag color={config.color} icon={config.icon} style={{ margin: 0, fontSize: 10, lineHeight: '16px' }}>
+                  {logTypeLabel(log.logType)}
+                </Tag>
+                <Text type="secondary" style={{ fontSize: 10 }}>{formatTS(log.timestamp)}</Text>
+                {log.exitCode !== undefined && log.exitCode !== null && (
+                  <Tag color={log.exitCode === 0 ? 'success' : 'error'} style={{ margin: 0, fontSize: 10, lineHeight: '16px' }}>
+                    退出码: {log.exitCode}
+                  </Tag>
+                )}
+              </div>
+              <pre style={{
+                margin: 0,
+                whiteSpace: 'pre-wrap',
+                wordBreak: 'break-all',
+                fontSize: 12,
+                fontFamily: 'Monaco, Menlo, monospace',
+                color: log.logType === 'stderr' || log.logType === 'error' ? '#ff4d4f' : '#333',
+              }}>
+                {log.logContent}
+              </pre>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const renderHistoricalLogs = () => {
+    if (historicalLoading) {
+      return (
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 200 }}>
+          <Spin tip="加载历史日志..." />
+        </div>
+      );
+    }
+    // Exclude current execution's logs from history (they're shown in the "current" tab)
+    const filtered = (selectedNodeId
+      ? historicalLogs.filter(l => l.nodeId === selectedNodeId)
+      : historicalLogs
+    ).filter(l => l.executionId !== executionId);
+    if (filtered.length === 0) {
+      return <Empty description="暂无历史日志（来自其他执行）" style={{ marginTop: 60 }} />;
+    }
+    return (
+      <div>
+        {filtered.map((log, index) => {
+          const config = logTypeConfig[log.logType] || logTypeConfig.info;
+          return (
+            <div
+              key={log.id || index}
+              style={{
+                marginBottom: 8,
+                padding: '6px 10px',
+                backgroundColor: '#fafafa',
+                borderRadius: 4,
+                borderLeft: `3px solid ${config.color}`,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+                <Tag color={config.color} icon={config.icon} style={{ margin: 0, fontSize: 10, lineHeight: '16px' }}>
+                  {logTypeLabel(log.logType)}
+                </Tag>
+                <Text type="secondary" style={{ fontSize: 10 }}>{formatTS(log.timestamp)}</Text>
+                <Tag color="default" style={{ margin: 0, fontSize: 10, lineHeight: '16px' }}>
+                  执行 #{log.executionId}
+                </Tag>
+              </div>
+              <pre style={{
+                margin: 0,
+                whiteSpace: 'pre-wrap',
+                wordBreak: 'break-all',
+                fontSize: 12,
+                fontFamily: 'Monaco, Menlo, monospace',
+                color: '#555',
+              }}>
+                {log.logContent}
+              </pre>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const tabItems = [
+    {
+      key: 'current',
+      label: (
+        <span><FileTextOutlined /> 当前执行日志</span>
+      ),
+      children: renderLogs(),
+    },
+    {
+      key: 'history',
+      label: (
+        <span><HistoryOutlined /> 历史日志 ({selectedNodeId ? '' : '全部'})</span>
+      ),
+      children: renderHistoricalLogs(),
+    },
+  ];
+
+  // ====== Main Render ======
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
       {/* Header */}
-      <div
-        style={{
-          padding: '12px 24px',
-          borderBottom: '1px solid #f0f0f0',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          background: '#fff',
-        }}
-      >
+      <div style={{
+        padding: '12px 24px',
+        borderBottom: '1px solid #f0f0f0',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        background: '#fff',
+      }}>
         <Space>
           <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(`/workflows/${workflowId}`)}>
             返回
@@ -88,65 +431,64 @@ export default function WorkflowExecutionStatus() {
           <Title level={4} style={{ margin: 0 }}>
             工作流执行详情
           </Title>
+          {workflow?.name && (
+            <Text type="secondary" style={{ fontSize: 13 }}>— {workflow.name}</Text>
+          )}
         </Space>
         <Space>
-          <Badge status={connected ? 'success' : 'default'} text={connected ? '已连接' : '未连接'} />
-          <Badge status={statusToBadgeStatus(status)} text={statusToText(status)} />
+          <Badge
+            status={status === 'completed' || status === 'failed' ? 'success' : connected ? 'success' : 'default'}
+            text={status === 'completed' || status === 'failed' ? '执行完毕' : connected ? '已连接' : '未连接'}
+          />
+          <Badge status={statusBadge(status)} text={statusText(status)} />
         </Space>
       </div>
 
       {/* Progress */}
-      <Card style={{ margin: 16 }}>
-        <Progress percent={progressPercent} status={progressStatus(status)} format={(percent) => `${percent}%`} />
-        {currentNodeId && (
-          <Text type="secondary" style={{ display: 'block', marginTop: 8 }}>
-            当前节点 ID: {currentNodeId}
-          </Text>
-        )}
-      </Card>
-
-      {/* Log Viewer */}
-      <Card
-        style={{ flex: 1, margin: '0 16 16 16', overflow: 'hidden' }}
-        bodyStyle={{ height: '100%', padding: 0 }}
-      >
-        <div
-          ref={logContainerRef}
-          style={{
-            height: '100%',
-            overflow: 'auto',
-            background: '#1e1e1e',
-            padding: 12,
-            fontFamily: 'monospace',
-            fontSize: 13,
-            lineHeight: 1.5,
-          }}
-        >
-          {logs.length === 0 && (
-            <div style={{ color: '#888', padding: '20px 0', textAlign: 'center' }}>
-              等待日志输出...
-            </div>
+      <Card style={{ margin: '12px 16px 0 16px' }} size="small">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+          <div style={{ flex: 1 }}>
+            <Progress
+              percent={progressPercent}
+              status={progressStatus(status)}
+              format={(pct) => `${pct}% (${completedCount}/${nodeExecutions.length} 节点)`}
+            />
+          </div>
+          {currentNodeId && (
+            <Text type="secondary" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
+              当前节点: #{currentNodeId}
+            </Text>
           )}
-          {logs.map((log, i) => (
-            <div
-              key={i}
-              style={{
-                color: log.logType === 'error' ? '#f48771' : log.logType === 'info' ? '#4fc3f7' : '#d4d4d4',
-                marginBottom: 4,
-                wordBreak: 'break-all',
-              }}
-            >
-              <span style={{ color: '#6a9955' }}>[{log.nodeName || 'unknown'}]</span>{' '}
-              <span style={{ color: '#858585' }}>{log.logContent}</span>
-              {log.exitCode !== undefined && log.exitCode !== null && (
-                <span style={{ color: log.exitCode === 0 ? '#4ec9b0' : '#f48771', marginLeft: 8 }}>
-                  (exit: {log.exitCode})
-                </span>
-              )}
-            </div>
-          ))}
         </div>
       </Card>
+
+      {/* Main Content: Node List + Log Viewer */}
+      <div style={{ display: 'flex', flex: 1, overflow: 'hidden', padding: '0 16px 16px 16px' }}>
+        {/* Left: Node Execution List */}
+        <Card
+          title={<span style={{ fontSize: 14 }}>节点执行状态</span>}
+          size="small"
+          style={{ width: 320, marginRight: 12, overflow: 'auto', flexShrink: 0 }}
+          styles={{ body: { padding: '8px 12px', overflow: 'auto', height: 'calc(100% - 38px)' } }}
+        >
+          {renderNodeList()}
+        </Card>
+
+        {/* Right: Log Viewer */}
+        <Card
+          size="small"
+          style={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
+          styles={{ body: { padding: 0, overflow: 'auto', flex: 1 } }}
+        >
+          <Tabs
+            activeKey={activeLogTab}
+            onChange={setActiveLogTab}
+            items={tabItems}
+            style={{ padding: '0 16px' }}
+            size="small"
+          />
+        </Card>
+      </div>
     </div>
   );
 }

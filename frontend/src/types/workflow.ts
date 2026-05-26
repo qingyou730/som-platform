@@ -5,17 +5,9 @@ export type { Node, Edge, NodeChange, EdgeChange, Handle, Position, NodeProps };
 // Node data interfaces for custom nodes
 export interface ShellScriptNodeData {
   label: string;
-  scriptPath: string;
-  parameters: Record<string, string>;
-  executionStatus?: WorkflowNodeExecutionStatus;
-}
-
-export interface HttpRequestNodeData {
-  label: string;
-  url: string;
-  method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
-  headers: Record<string, string>;
-  body: string;
+  hostId?: number;
+  scriptId?: number;
+  parameters: string;
   executionStatus?: WorkflowNodeExecutionStatus;
 }
 
@@ -26,7 +18,7 @@ export type WorkflowStatus = 'draft' | 'running' | 'completed' | 'failed';
 export interface WorkflowNode {
   id: string;
   workflowId?: number;
-  nodeType: 'shellScript' | 'httpRequest';
+  nodeType: 'shellScript';
   data: any; // Will be JSON string in API, object in ReactFlow
   positionX: number;
   positionY: number;
@@ -83,8 +75,10 @@ export type WorkflowExecutionStatus = 'pending' | 'running' | 'completed' | 'fai
 // Workflow execution model (mirrors backend)
 export interface WorkflowExecution {
   id: number;
+  executionId: number;
   workflowId: number;
   status: WorkflowExecutionStatus;
+  execType: string;
   currentNodeId?: number;
   startedAt?: string;
   completedAt?: string;
@@ -101,6 +95,7 @@ export interface WorkflowNodeExecution {
   id: number;
   executionId: number;
   nodeId: number;
+  nodeName?: string;
   status: WorkflowNodeExecutionStatus;
   startedAt?: string;
   completedAt?: string;
