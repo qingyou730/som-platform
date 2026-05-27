@@ -143,25 +143,10 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
     [setEdges]
   );
 
-  // ReactFlow fires onEdgesChange BEFORE onReconnect when reconnecting,
-  // so the old edge has already been removed from useEdgesState.
-  // We just need to add the reconnected edge with addEdge.
-  // The save-read issue is fixed by getCanvasData using getEdges().
-  const onReconnect = useCallback(
-    (oldEdge: Edge, newConnection: Connection) => {
-      setEdges((eds) =>
-        addEdge(
-          {
-            ...newConnection,
-            type: 'smoothstep',
-            animated: true,
-          },
-          eds
-        )
-      );
-    },
-    [setEdges]
-  );
+  // ReactFlow handles reconnection internally when reconnectable=true.
+  // onReconnect must be present to enable the feature, but we let ReactFlow
+  // update both its internal store and useEdgesState.
+  const onReconnect = useCallback(() => {}, []);
 
   const handleNodeClick = useCallback(
     (_event: React.MouseEvent, node: Node) => {
