@@ -14,11 +14,14 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { ShellScriptNode } from './nodes/ShellScriptNode';
-import { NodeLibrary } from './NodeLibrary';
+import { ConditionNode } from './nodes/ConditionNode';
+import { ApprovalNode } from './nodes/ApprovalNode';
 import { ConfigPanel } from './ConfigPanel';
 
 const nodeTypes = {
   shellScript: ShellScriptNode,
+  condition: ConditionNode,
+  approval: ApprovalNode,
 };
 
 function isValidSerialConnection(connection: Connection | { source?: string; target?: string }): boolean {
