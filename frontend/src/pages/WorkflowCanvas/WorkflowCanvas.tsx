@@ -70,6 +70,7 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
   }, []);
 
   const onEdgesChange = useCallback((changes: any[]) => {
+    console.log('[onEdgesChange]', JSON.stringify(changes.map((c: any) => ({type: c.type, id: c.id}))));
     setEdges((eds) => applyEdgeChanges(changes, eds));
   }, []);
 
