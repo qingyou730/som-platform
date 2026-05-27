@@ -50,8 +50,8 @@ export function ApprovalNode({ data, selected }: NodeProps<ApprovalNodeType>) {
     <div
       style={{
         position: 'relative',
-        width: 180,
-        minHeight: 90,
+        width: 130,
+        minHeight: 70,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -82,16 +82,16 @@ export function ApprovalNode({ data, selected }: NodeProps<ApprovalNodeType>) {
           style={{
             position: 'absolute',
             top: 2,
-            right: 10,
-            width: 20,
-            height: 20,
+            right: 6,
+            width: 16,
+            height: 16,
             borderRadius: '50%',
             background: statusStyle.color,
             color: '#fff',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: 12,
+            fontSize: 10,
             zIndex: 2,
           }}
         >
@@ -108,27 +108,27 @@ export function ApprovalNode({ data, selected }: NodeProps<ApprovalNodeType>) {
           flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
-          padding: '16px 12px',
-          gap: 6,
+          padding: '12px 8px',
+          gap: 4,
         }}
       >
         <div
           style={{
-            width: 32,
-            height: 32,
-            borderRadius: 8,
+            width: 24,
+            height: 24,
+            borderRadius: 6,
             background: '#fff0f6',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <PauseCircleOutlined style={{ fontSize: 18, color: '#eb2f96' }} />
+          <PauseCircleOutlined style={{ fontSize: 14, color: '#eb2f96' }} />
         </div>
-        <div style={{ fontWeight: 600, fontSize: 13, lineHeight: 1.3, textAlign: 'center' }}>
+        <div style={{ fontWeight: 600, fontSize: 11, lineHeight: 1.2, textAlign: 'center' }}>
           {data.label || '审批'}
         </div>
-        <Tag color="purple" style={{ fontSize: 10, lineHeight: '16px', padding: '0 6px' }}>
+        <Tag color="purple" style={{ fontSize: 9, lineHeight: '14px', padding: '0 4px' }}>
           人工审批
         </Tag>
       </div>

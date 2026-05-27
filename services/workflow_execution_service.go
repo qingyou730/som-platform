@@ -511,14 +511,13 @@ func (s *WorkflowExecutionService) executeConditionNode(ctx context.Context, nod
 
 // evaluateSimpleExpression handles basic condition expression patterns
 func (s *WorkflowExecutionService) evaluateSimpleExpression(expression string) bool {
-	// Trim whitespace
 	expr := strings.TrimSpace(expression)
 
-	// Handle literal "true" / "false"
-	if expr == "true" {
+	// Handle literal values (English + Chinese matches with handle labels)
+	if expr == "true" || expr == "是" {
 		return true
 	}
-	if expr == "false" {
+	if expr == "false" || expr == "否" {
 		return false
 	}
 

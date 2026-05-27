@@ -165,6 +165,7 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
     () => ({
       type: 'smoothstep',
       animated: true,
+      interactionWidth: 20,
       markerEnd: {
         type: MarkerType.ArrowClosed,
         width: 20,
