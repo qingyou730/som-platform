@@ -3,7 +3,8 @@ import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, message, Space, Typography, Spin, Dropdown, Badge, Switch, Tooltip } from 'antd';
 import { ArrowLeftOutlined, SaveOutlined, PlayCircleOutlined, HistoryOutlined, AuditOutlined } from '@ant-design/icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { WorkflowCanvas } from './WorkflowCanvas/WorkflowCanvas';
+import { readCanvasData } from './WorkflowCanvas/WorkflowCanvas';
+import WorkflowCanvas from './WorkflowCanvas/WorkflowCanvas';
 import { useWorkflow, useSaveWorkflowCanvas, useUpdateWorkflow } from '../hooks/useWorkflows';
 import { workflowApi } from '../api/workflow';
 import { NodeLogsViewer } from '../components/workflow/NodeLogsViewer';
@@ -18,7 +19,6 @@ export default function WorkflowEditorPage() {
   const id = params.id ? parseInt(params.id, 10) : null;
   const executionIdParam = searchParams.get('executionId');
   const executionId = executionIdParam ? parseInt(executionIdParam, 10) : undefined;
-  const canvasRef = useRef<{ getCanvasData: () => { nodes: any[]; edges: any[] } }>(null);
 
   const { data: workflow, error, isLoading } = useWorkflow(id);
   const saveCanvasMutation = useSaveWorkflowCanvas();
@@ -90,7 +90,7 @@ export default function WorkflowEditorPage() {
       // Wait for React to finish state updates after user interaction
       await new Promise(resolve => setTimeout(resolve, 50));
 
-      const canvasData = canvasRef.current?.getCanvasData();
+      const canvasData = readCanvasData();
       if (!canvasData) {
         message.error('无法获取画布数据');
         return;
@@ -293,7 +293,6 @@ export default function WorkflowEditorPage() {
       </div>
       <div style={{ flex: 1 }}>
         <WorkflowCanvas
-          ref={canvasRef}
           initialNodes={(nodesWithStatus || workflow?.nodes || []).map((n: WorkflowNode) => ({
             id: String(n.id),
             type: n.nodeType,
