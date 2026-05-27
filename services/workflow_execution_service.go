@@ -183,6 +183,16 @@ func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflow
 		// Execute special node types (condition / approval) regardless of level size
 		// Condition node: evaluate first, then route downstream
 		if hasCondition {
+			// Create node execution record for condition node
+			nodeExec, _ := s.getNodeExecution(execution.ID, conditionNodeID)
+			if nodeExec == nil {
+				nodeExec, err = s.CreateNodeExecution(execution.ID, conditionNodeID, fmt.Sprintf("condition-%d", conditionNodeID))
+				if err != nil {
+					s.AppendLog(execution.ID, conditionNodeID, fmt.Sprintf("condition-%d", conditionNodeID),
+						fmt.Sprintf("Failed to create node execution record: %v", err), "error", -1)
+				}
+			}
+
 			node := nodeMap[conditionNodeID]
 			result, err := s.executeNodeWithRetry(ctx, &node, execution.ID, func(logType, content string, exitCode *int) {
 				onLog(logType, content, exitCode)
@@ -190,18 +200,24 @@ func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflow
 				if exitCode != nil {
 					ev = *exitCode
 				}
-				s.AppendLog(execution.ID, node.ID, fmt.Sprintf("node-%d", node.ID), content, logType, ev)
+				s.AppendLog(execution.ID, node.ID, fmt.Sprintf("condition-%d", node.ID), content, logType, ev)
 			})
 			if err != nil {
-				s.AppendLog(execution.ID, conditionNodeID, fmt.Sprintf("node-%d", conditionNodeID),
+				s.AppendLog(execution.ID, conditionNodeID, fmt.Sprintf("condition-%d", conditionNodeID),
 					fmt.Sprintf("Condition evaluation failed: %v", err), "error", -1)
+				if nodeExec != nil {
+					s.UpdateNodeExecutionStatus(nodeExec.ID, models.WorkflowNodeExecutionStatusFailed, nil, err.Error())
+				}
 				// Mark all downstream nodes as skipped
 				for _, edge := range edgeMap[conditionNodeID] {
 					skippedNodes[edge.TargetNodeID] = true
 				}
-				s.AppendLog(execution.ID, conditionNodeID, fmt.Sprintf("node-%d", conditionNodeID),
+				s.AppendLog(execution.ID, conditionNodeID, fmt.Sprintf("condition-%d", conditionNodeID),
 					"Condition node failed, skipping all downstream branches", "warn", -1)
 			} else {
+				if nodeExec != nil {
+					s.UpdateNodeExecutionStatus(nodeExec.ID, models.WorkflowNodeExecutionStatusSuccess, nil, "")
+				}
 				conditionDecisions[conditionNodeID] = result
 				// Apply branch routing: mark unreachable nodes as skipped
 				for _, edge := range edgeMap[conditionNodeID] {
@@ -222,6 +238,12 @@ func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflow
 
 		// Approval node: pause execution at this node
 		if hasApproval && !hasCondition {
+			// Create node execution record for approval node
+			nodeExec, _ := s.getNodeExecution(execution.ID, approvalNodeID)
+			if nodeExec == nil {
+				nodeExec, _ = s.CreateNodeExecution(execution.ID, approvalNodeID, fmt.Sprintf("approval-%d", approvalNodeID))
+			}
+
 			node := nodeMap[approvalNodeID]
 			proceed, err := s.handleApprovalNode(ctx, &workflow, &node, execution, userID, onLog)
 			if err != nil || !proceed {
