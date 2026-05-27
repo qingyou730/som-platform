@@ -164,7 +164,8 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
           onPaneClick={handlePaneClick}
           nodeTypes={nodeTypes}
           edgesReconnectable={true}
-          connectionRadius={30}
+          connectionRadius={60}
+          connectionMode="loose"
           defaultEdgeOptions={defaultEdgeOptions}
           fitView={false}
           deleteKeyCode={['Backspace', 'Delete']}
