@@ -75,7 +75,7 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
   // sync initialEdges after save (backend delete+recreate gives new IDs)
   const prevInitialEdgesJson = useRef('');
   const initialEdgesJson = JSON.stringify(
-    initialEdges.map((e) => ({ id: e.id, source: e.source, target: e.target, sourceHandle: e.sourceHandle }))
+    initialEdges.map((e) => ({ id: e.id, source: e.source, target: e.target, sourceHandle: e.sourceHandle, reconnectable: e.reconnectable }))
   );
   useEffect(() => {
     if (prevInitialEdgesJson.current === '') {
@@ -175,6 +175,7 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
           onPaneClick={handlePaneClick}
           nodeTypes={nodeTypes}
           isValidConnection={isValidSerialConnection}
+          edgesReconnectable={true}
           defaultEdgeOptions={defaultEdgeOptions}
           fitView={false}
           deleteKeyCode={['Backspace', 'Delete']}
