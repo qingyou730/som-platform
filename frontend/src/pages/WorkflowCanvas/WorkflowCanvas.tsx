@@ -166,7 +166,7 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
           nodeTypes={nodeTypes}
           edgesReconnectable={true}
           connectionRadius={60}
-          reconnectRadius={50}
+          reconnectRadius={5}
           connectionMode={ConnectionMode.Loose}
           defaultEdgeOptions={defaultEdgeOptions}
           fitView={false}
