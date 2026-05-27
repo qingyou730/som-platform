@@ -5,13 +5,12 @@ import {
   useReactFlow,
   addEdge,
   reconnectEdge,
-  useNodesState,
-  useEdgesState,
+  applyEdgeChanges,
+  applyNodeChanges,
   MarkerType,
   type Connection,
   type Edge,
   type Node,
-  type OnConnect,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { ShellScriptNode } from './nodes/ShellScriptNode';
@@ -36,13 +35,13 @@ interface WorkflowCanvasInnerProps {
 }
 
 function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], executionId, onViewNodeLogs, onExecuteNode }: WorkflowCanvasInnerProps) {
-  const { screenToFlowPosition, getNodes } = useReactFlow();
+  const { screenToFlowPosition, getNodes, getEdges } = useReactFlow();
 
-  const [nodes, setNodes, onNodesChange] = useNodesState<Node>(initialNodes);
-  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(initialEdges);
+  // plain React state instead of useNodesState/useEdgesState to avoid batch queue conflicts
+  const [nodes, setNodes] = useState(initialNodes);
+  const [edges, setEdges] = useState(initialEdges);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
-  // edgesRef is updated synchronously in onReconnect, so getCanvasData always has the latest
   const edgesRef = useRef(edges);
   useEffect(() => { edgesRef.current = edges; }, [edges]);
 
@@ -51,39 +50,23 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), []);
 
-  // sync initialNodes for execution-status updates
-  const prevInitialNodesJson = useRef('');
-  const initialNodesJson = JSON.stringify(
-    initialNodes.map((n) => ({ id: n.id, data: n.data, position: n.position }))
-  );
+  // sync initialNodes on workflow load
   useEffect(() => {
-    if (prevInitialNodesJson.current === '') {
-      prevInitialNodesJson.current = initialNodesJson;
-      return;
-    }
-    if (initialNodesJson !== prevInitialNodesJson.current) {
-      prevInitialNodesJson.current = initialNodesJson;
-      setNodes(initialNodes);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialNodesJson, initialNodes, setNodes]);
+    setNodes(initialNodes);
+  }, [initialNodes]);
 
-  // sync initialEdges after save (backend delete+recreate gives new IDs)
-  const prevInitialEdgesJson = useRef('');
-  const initialEdgesJson = JSON.stringify(
-    initialEdges.map((e) => ({ id: e.id, source: e.source, target: e.target, sourceHandle: e.sourceHandle }))
-  );
+  // sync initialEdges on workflow load, preserving reconnectable
   useEffect(() => {
-    if (prevInitialEdgesJson.current === '') {
-      prevInitialEdgesJson.current = initialEdgesJson;
-      return;
-    }
-    if (initialEdgesJson !== prevInitialEdgesJson.current) {
-      prevInitialEdgesJson.current = initialEdgesJson;
-      setEdges(initialEdges.map(e => ({ ...e, reconnectable: true })));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialEdgesJson, initialEdges, setEdges]);
+    setEdges(initialEdges.map(e => ({ ...e, reconnectable: true })));
+  }, [initialEdges]);
+
+  const onNodesChange = useCallback((changes: any[]) => {
+    setNodes((nds) => applyNodeChanges(changes, nds));
+  }, []);
+
+  const onEdgesChange = useCallback((changes: any[]) => {
+    setEdges((eds) => applyEdgeChanges(changes, eds));
+  }, []);
 
   const onDragOver = useCallback((event: React.DragEvent) => {
     event.preventDefault();
@@ -108,26 +91,19 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
     [screenToFlowPosition, setNodes]
   );
 
-  const onConnect: OnConnect = useCallback(
+  const onConnect = useCallback(
     (connection: Connection) => {
-      setEdges((eds) =>
-        addEdge({ ...connection, type: 'smoothstep', animated: true }, eds)
-      );
+      setEdges((eds) => addEdge({ ...connection, type: 'smoothstep', animated: true }, eds));
     },
-    [setEdges]
+    []
   );
 
-  // Official pattern: onReconnect → setEdges → reconnectEdge
-  // https://reactflow.dev/examples/edges/reconnect-edge
+  // Official pattern: https://reactflow.dev/examples/edges/reconnect-edge
   const onReconnect = useCallback(
     (oldEdge: Edge, newConnection: Connection) => {
-      console.log('[RF reconnect]', JSON.stringify({
-        id: oldEdge.id, oldSt: oldEdge.source, oldTg: oldEdge.target, oldSH: oldEdge.sourceHandle,
-        newSt: newConnection.source, newTg: newConnection.target, newSH: newConnection.sourceHandle
-      }));
       setEdges((els) => reconnectEdge(oldEdge, newConnection, els));
     },
-    [setEdges],
+    []
   );
 
   const handleNodeClick = useCallback(
@@ -145,8 +121,6 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
       interactionWidth: 20,
       markerEnd: { type: MarkerType.ArrowClosed, width: 20, height: 20, color: '#b1b1b7' },
       style: { stroke: '#b1b1b7', strokeWidth: 2 },
-      active: { stroke: '#1677ff', strokeWidth: 2 },
-      selected: { stroke: '#1677ff', strokeWidth: 3 },
     }),
     []
   );
