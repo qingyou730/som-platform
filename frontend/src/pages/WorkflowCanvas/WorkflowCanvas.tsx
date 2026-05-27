@@ -6,6 +6,7 @@ import {
   addEdge,
   applyEdgeChanges,
   applyNodeChanges,
+  ConnectionMode,
   MarkerType,
   type Connection,
   type Edge,
@@ -165,7 +166,8 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
           nodeTypes={nodeTypes}
           edgesReconnectable={true}
           connectionRadius={60}
-          connectionMode="loose"
+          reconnectRadius={50}
+          connectionMode={ConnectionMode.Loose}
           defaultEdgeOptions={defaultEdgeOptions}
           fitView={false}
           deleteKeyCode={['Backspace', 'Delete']}
