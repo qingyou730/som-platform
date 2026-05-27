@@ -16,6 +16,7 @@ import '@xyflow/react/dist/style.css';
 import { ShellScriptNode } from './nodes/ShellScriptNode';
 import { ConditionNode } from './nodes/ConditionNode';
 import { ApprovalNode } from './nodes/ApprovalNode';
+import { NodeLibrary } from './NodeLibrary';
 import { ConfigPanel } from './ConfigPanel';
 
 const nodeTypes = {
