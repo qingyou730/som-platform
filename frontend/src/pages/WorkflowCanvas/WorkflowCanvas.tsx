@@ -4,6 +4,7 @@ import {
   ReactFlowProvider,
   useReactFlow,
   addEdge,
+  reconnectEdge,
   useNodesState,
   useEdgesState,
   MarkerType,
@@ -143,10 +144,13 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
     [setEdges]
   );
 
-  // ReactFlow handles reconnection internally when reconnectable=true.
-  // onReconnect must be present to enable the feature, but we let ReactFlow
-  // update both its internal store and useEdgesState.
-  const onReconnect = useCallback(() => {}, []);
+  // ReactFlow官方示例: onReconnect必须存在,用reconnectEdge更新边状态
+  // https://reactflow.dev/examples/edges/reconnect-edge
+  const onReconnect = useCallback(
+    (oldEdge: Edge, newConnection: Connection) =>
+      setEdges((els) => reconnectEdge(oldEdge, newConnection, els)),
+    [],
+  );
 
   const handleNodeClick = useCallback(
     (_event: React.MouseEvent, node: Node) => {
