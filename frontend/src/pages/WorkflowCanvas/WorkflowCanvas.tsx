@@ -41,27 +41,22 @@ interface WorkflowCanvasInnerProps {
 }
 
 function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], executionId, onViewNodeLogs, onExecuteNode }: WorkflowCanvasInnerProps) {
-  const { screenToFlowPosition, getNodes, getEdges, setEdges: setStoreEdges } = useReactFlow();
+  const { screenToFlowPosition, getNodes, getEdges } = useReactFlow();
 
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(initialEdges);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
-  // getCanvasData reads directly from ReactFlow's internal store via getNodes()/getEdges().
-  // This is always up-to-date regardless of React batching, so drag-reconnect → save always gets the latest.
+  // read directly from ReactFlow's internal store — always current, no React batching delay
   useImperativeHandle(ref, () => ({
     getCanvasData: () => ({ nodes: getNodes(), edges: getEdges() }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), []);
 
-  // Sync initialNodes changes to internal state (for execution status updates)
+  // sync initialNodes for execution-status updates
   const prevInitialNodesJson = useRef('');
   const initialNodesJson = JSON.stringify(
-    initialNodes.map((n) => ({
-      id: n.id,
-      data: n.data,
-      position: n.position,
-    }))
+    initialNodes.map((n) => ({ id: n.id, data: n.data, position: n.position }))
   );
   useEffect(() => {
     if (prevInitialNodesJson.current === '') {
@@ -75,15 +70,10 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialNodesJson, initialNodes, setNodes]);
 
-  // Sync initialEdges when node IDs change after save (delete+recreate in backend)
+  // sync initialEdges after save (backend delete+recreate gives new IDs)
   const prevInitialEdgesJson = useRef('');
   const initialEdgesJson = JSON.stringify(
-    initialEdges.map((e) => ({
-      id: e.id,
-      source: e.source,
-      target: e.target,
-      sourceHandle: e.sourceHandle,
-    }))
+    initialEdges.map((e) => ({ id: e.id, source: e.source, target: e.target, sourceHandle: e.sourceHandle }))
   );
   useEffect(() => {
     if (prevInitialEdgesJson.current === '') {
@@ -105,23 +95,16 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
   const onDrop = useCallback(
     (event: React.DragEvent) => {
       event.preventDefault();
-
       const data = event.dataTransfer.getData('application/reactflow');
       if (!data) return;
-
       const { type, label } = JSON.parse(data);
-      const position = screenToFlowPosition({
-        x: event.clientX,
-        y: event.clientY,
-      });
-
+      const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
       const newNode: Node = {
         id: `node_${Date.now()}`,
         type,
         position,
         data: { label, ...(type === 'condition' ? { expression: '' } : {}) },
       };
-
       setNodes((nds) => nds.concat(newNode));
     },
     [screenToFlowPosition, setNodes]
@@ -130,62 +113,29 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
   const onConnect: OnConnect = useCallback(
     (connection: Connection) => {
       setEdges((eds) =>
-        addEdge(
-          {
-            ...connection,
-            type: 'smoothstep',
-            animated: true,
-          },
-          eds
-        )
+        addEdge({ ...connection, type: 'smoothstep', animated: true }, eds)
       );
     },
     [setEdges]
   );
 
-  // ReactFlow 重连时 onEdgesChange 已先删掉旧边，onReconnect 直接 addEdge 即可。
-  // 两条路(setEdges/setStoreEdges)实际走同一批量队列，这里用 setStoreEdges 保持一致。
-  const onReconnect = useCallback(
-    (oldEdge: Edge, newConnection: Connection) =>
-      setStoreEdges((eds) =>
-        addEdge(
-          {
-            ...newConnection,
-            type: 'smoothstep' as const,
-            animated: true,
-          },
-          eds
-        )
-      ),
-    [],
-  );
+  // NO-OP — ReactFlow handles internal store updates. This must exist to enable drag-reconnect.
+  const onReconnect = useCallback(() => {}, []);
 
   const handleNodeClick = useCallback(
-    (_event: React.MouseEvent, node: Node) => {
-      setSelectedNodeId(node.id);
-    },
+    (_event: React.MouseEvent, node: Node) => { setSelectedNodeId(node.id); },
     []
   );
 
-  const handlePaneClick = useCallback(
-    () => {
-      setSelectedNodeId(null);
-    },
-    []
-  );
+  const handlePaneClick = useCallback(() => { setSelectedNodeId(null); }, []);
 
   const defaultEdgeOptions = useMemo(
     () => ({
       type: 'smoothstep',
       animated: true,
-      reconnectable: true,     // enables drag-to-reconnect on edges
-      interactionWidth: 20,    // clickable area for edge selection
-      markerEnd: {
-        type: MarkerType.ArrowClosed,
-        width: 20,
-        height: 20,
-        color: '#b1b1b7',
-      },
+      reconnectable: true,
+      interactionWidth: 20,
+      markerEnd: { type: MarkerType.ArrowClosed, width: 20, height: 20, color: '#b1b1b7' },
       style: { stroke: '#b1b1b7', strokeWidth: 2 },
       active: { stroke: '#1677ff', strokeWidth: 2 },
       selected: { stroke: '#1677ff', strokeWidth: 3 },
