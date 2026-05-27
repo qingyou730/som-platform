@@ -3,6 +3,7 @@ import {
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
+  useStoreApi,
   addEdge,
   useNodesState,
   useEdgesState,
@@ -42,6 +43,7 @@ interface WorkflowCanvasInnerProps {
 
 function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], executionId, onViewNodeLogs, onExecuteNode }: WorkflowCanvasInnerProps) {
   const { screenToFlowPosition, getNodes } = useReactFlow();
+  const store = useStoreApi();
 
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(initialEdges);
@@ -122,41 +124,21 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
     [setEdges]
   );
 
-  // ReactFlow fires onEdgesChange (remove old edge) before onReconnect.
-  // We handle both cases: old edge still present → update in place; removed → add.
-  // edgesRef is synced immediately so getCanvasData has the correct data.
+  // ReactFlow fires onEdgesChange before onReconnect.
+  // Avoid the zustand batch queue entirely — use store.setState which is synchronous.
+  // This guarantees the edge is updated in the store immediately, and getCanvasData
+  // (via edgesRef.current) picks up the correct data on the next render.
   const onReconnect = useCallback(
     (oldEdge: Edge, newConnection: Connection) => {
-      setEdges((prev) => {
-        const idx = prev.findIndex((e) => e.id === oldEdge.id);
-        let next: Edge[];
-        if (idx >= 0) {
-          next = [...prev];
-          next[idx] = {
-            ...next[idx],
-            source: newConnection.source!,
-            target: newConnection.target!,
-            sourceHandle: newConnection.sourceHandle,
-            targetHandle: newConnection.targetHandle,
-          };
-        } else {
-          // old edge already removed by onEdgesChange — add it back with new connection
-          next = [
-            ...prev,
-            {
-              ...oldEdge,
-              source: newConnection.source!,
-              target: newConnection.target!,
-              sourceHandle: newConnection.sourceHandle,
-              targetHandle: newConnection.targetHandle,
-            },
-          ];
-        }
-        edgesRef.current = next;
-        return next;
-      });
+      store.setState((s: any) => ({
+        edges: s.edges.map((e: Edge) =>
+          e.id === oldEdge.id
+            ? { ...e, source: newConnection.source!, target: newConnection.target! }
+            : e,
+        ),
+      }));
     },
-    [setEdges]
+    [store],
   );
 
   const handleNodeClick = useCallback(
