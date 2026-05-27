@@ -122,6 +122,7 @@ export default function WorkflowEditorPage() {
         targetNodeId: edge.target,
         edgeType: edge.type || 'smoothstep',
         animated: edge.animated,
+        sourceHandle: edge.sourceHandle || '',
       }));
 
       await saveCanvasMutation.mutateAsync({ id, nodes: apiNodes, edges: apiEdges });
@@ -295,7 +296,7 @@ export default function WorkflowEditorPage() {
           ref={canvasRef}
           initialNodes={(nodesWithStatus || workflow?.nodes || []).map((n: WorkflowNode) => ({
             id: String(n.id),
-            type: n.nodeType as 'shellScript',
+            type: n.nodeType,
             position: { x: n.positionX, y: n.positionY },
             data: typeof n.data === 'string' ? JSON.parse(n.data) : n.data,
           }))}
@@ -305,6 +306,7 @@ export default function WorkflowEditorPage() {
             target: String(e.targetNodeId),
             type: e.edgeType || 'smoothstep',
             animated: e.animated,
+            sourceHandle: e.sourceHandle || undefined,
           }))}
           executionId={executionId}
           onViewNodeLogs={handleViewNodeLogs}

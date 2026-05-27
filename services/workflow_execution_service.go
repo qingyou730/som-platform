@@ -180,11 +180,9 @@ func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflow
 			}
 		}
 
-		// Execute nodes in this level
-		if hasCondition && len(activeNodes) > 1 {
-			// Condition node executes first, then other nodes in the same level
-			// (edge case: other non-dependent nodes in same level)
-			// For simplicity, execute condition synchronously then parallelize the rest
+		// Execute special node types (condition / approval) regardless of level size
+		// Condition node: evaluate first, then route downstream
+		if hasCondition {
 			node := nodeMap[conditionNodeID]
 			result, err := s.executeNodeWithRetry(ctx, &node, execution.ID, func(logType, content string, exitCode *int) {
 				onLog(logType, content, exitCode)
@@ -197,11 +195,10 @@ func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflow
 			if err != nil {
 				s.AppendLog(execution.ID, conditionNodeID, fmt.Sprintf("node-%d", conditionNodeID),
 					fmt.Sprintf("Condition evaluation failed: %v", err), "error", -1)
-				// Mark all downstream nodes as skipped since condition evaluation failed
+				// Mark all downstream nodes as skipped
 				for _, edge := range edgeMap[conditionNodeID] {
 					skippedNodes[edge.TargetNodeID] = true
 				}
-				// Continue - don't fail the entire workflow because a condition is just a routing decision
 				s.AppendLog(execution.ID, conditionNodeID, fmt.Sprintf("node-%d", conditionNodeID),
 					"Condition node failed, skipping all downstream branches", "warn", -1)
 			} else {
@@ -213,8 +210,7 @@ func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflow
 					}
 				}
 			}
-
-			// Remove condition node from active nodes and re-filter
+			// Remove condition node from active nodes
 			var remainingNodes []uint
 			for _, nid := range activeNodes {
 				if nid != conditionNodeID && !skippedNodes[nid] {
@@ -222,16 +218,16 @@ func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflow
 				}
 			}
 			activeNodes = remainingNodes
-		} else if hasApproval && len(activeNodes) > 1 {
-			// Approval node also needs to be handled separately
-			// (mixed with non-dependent nodes in the same level)
-			// Process approval first, then run the rest
+		}
+
+		// Approval node: pause execution at this node
+		if hasApproval && !hasCondition {
 			node := nodeMap[approvalNodeID]
 			proceed, err := s.handleApprovalNode(ctx, &workflow, &node, execution, userID, onLog)
 			if err != nil || !proceed {
 				return err
 			}
-
+			// Remove approval node from active nodes (approved and continuing)
 			var remainingNodes []uint
 			for _, nid := range activeNodes {
 				if nid != approvalNodeID && !skippedNodes[nid] {
@@ -506,13 +502,16 @@ func (s *WorkflowExecutionService) executeConditionNode(ctx context.Context, nod
 
 // evaluateSimpleExpression handles basic condition expression patterns
 func (s *WorkflowExecutionService) evaluateSimpleExpression(expression string) bool {
-	// Pattern: {{ something }} == 0 (true when exitCode=0)
-	// or {{ something }} != 0 (true when exitCode!=0)
-	// For the MVP, condition nodes without upstream node results
-	// default to "true" for the "== 0" pattern
-
 	// Trim whitespace
 	expr := strings.TrimSpace(expression)
+
+	// Handle literal "true" / "false"
+	if expr == "true" {
+		return true
+	}
+	if expr == "false" {
+		return false
+	}
 
 	// Check for != 0 pattern
 	if strings.HasSuffix(expr, "!= 0") || strings.HasSuffix(expr, "!=0") {
@@ -524,8 +523,8 @@ func (s *WorkflowExecutionService) evaluateSimpleExpression(expression string) b
 		return true
 	}
 
-	// Default to true for unrecognized patterns
-	return true
+	// Unknown pattern — default to false (safe default: block downstream)
+	return false
 }
 
 // levelTopologicalSort returns nodes grouped by dependency level

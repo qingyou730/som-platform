@@ -29,6 +29,7 @@ export function workflowToApi(workflow: Workflow) {
       targetNodeId: e.targetNodeId,
       edgeType: e.edgeType || 'smoothstep',
       animated: e.animated !== false,
+      sourceHandle: e.sourceHandle || '',
     })),
   };
 }

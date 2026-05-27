@@ -227,12 +227,13 @@ type canvasNode struct {
 
 // canvasEdge represents an edge from the frontend with string IDs
 type canvasEdge struct {
-	ID         interface{} `json:"id"`
-	WorkflowID uint        `json:"workflowId"`
-	SourceNode string      `json:"sourceNodeId"`
-	TargetNode string      `json:"targetNodeId"`
-	EdgeType   string      `json:"edgeType"`
-	Animated   bool        `json:"animated"`
+	ID           interface{} `json:"id"`
+	WorkflowID   uint        `json:"workflowId"`
+	SourceNode   string      `json:"sourceNodeId"`
+	TargetNode   string      `json:"targetNodeId"`
+	EdgeType     string      `json:"edgeType"`
+	Animated     bool        `json:"animated"`
+	SourceHandle string      `json:"sourceHandle"`
 }
 
 // SaveCanvas saves nodes and edges for a workflow
@@ -287,9 +288,10 @@ func (ctrl *WorkflowController) SaveCanvas(c *gin.Context) {
 	edgeTargetIDs := make([]string, len(canvasEdges))
 	for i, ce := range canvasEdges {
 		edges[i] = models.WorkflowEdge{
-			WorkflowID: uint(id),
-			EdgeType:   ce.EdgeType,
-			Animated:   ce.Animated,
+			WorkflowID:   uint(id),
+			EdgeType:     ce.EdgeType,
+			Animated:     ce.Animated,
+			SourceHandle: ce.SourceHandle,
 		}
 		edgeSourceIDs[i] = ce.SourceNode
 		edgeTargetIDs[i] = ce.TargetNode
@@ -338,10 +340,11 @@ func (ctrl *WorkflowController) GetCanvas(c *gin.Context) {
 	canvasEdges := make([]canvasEdge, len(workflow.Edges))
 	for i, e := range workflow.Edges {
 		canvasEdges[i] = canvasEdge{
-			SourceNode: fmt.Sprintf("%d", e.SourceNodeID),
-			TargetNode: fmt.Sprintf("%d", e.TargetNodeID),
-			EdgeType:   e.EdgeType,
-			Animated:   e.Animated,
+			SourceNode:   fmt.Sprintf("%d", e.SourceNodeID),
+			TargetNode:   fmt.Sprintf("%d", e.TargetNodeID),
+			EdgeType:     e.EdgeType,
+			Animated:     e.Animated,
+			SourceHandle: e.SourceHandle,
 		}
 	}
 
