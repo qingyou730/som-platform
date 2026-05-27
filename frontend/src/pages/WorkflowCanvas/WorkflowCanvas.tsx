@@ -4,6 +4,7 @@ import {
   ReactFlowProvider,
   useReactFlow,
   addEdge,
+  reconnectEdge,
   useNodesState,
   useEdgesState,
   MarkerType,
@@ -145,20 +146,10 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
 
   // ReactFlow fires onEdgesChange BEFORE onReconnect when reconnecting,
   // so the old edge may have already been removed from useEdgesState.
-  // Using filter + addEdge handles both cases (edge exists vs already removed).
+  // reconnectEdge is the official @xyflow/react API that handles this correctly.
   const onReconnect = useCallback(
     (oldEdge: Edge, newConnection: Connection) => {
-      setEdges((eds) => {
-        const next = eds.filter((e) => e.id !== oldEdge.id);
-        return addEdge(
-          {
-            ...newConnection,
-            type: 'smoothstep',
-            animated: true,
-          },
-          next
-        );
-      });
+      setEdges((eds) => reconnectEdge(oldEdge, newConnection, eds));
     },
     [setEdges]
   );
