@@ -46,9 +46,10 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
 
   useImperativeHandle(ref, () => ({
     getCanvasData: () => {
-      const d = { nodes: getNodes(), edges: edgesRef.current };
-      console.log('[getCanvasData] edges count:', d.edges.length, 'ids:', d.edges.map((e:any) => e.id).join(','));
-      return d;
+      const data = { nodes: getNodes(), edges: edgesRef.current };
+      const edgeInfo = data.edges.map((e: any) => `${e.id}:${e.source}→${e.target}${e.sourceHandle ? '('+e.sourceHandle+')' : ''}`);
+      console.log('[getCanvasData]', edgeInfo.join(', '));
+      return data;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), []);
