@@ -102,10 +102,12 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
     []
   );
 
-  // manually update edges — reconnectEdge can't find the old edge
-  // because onEdgesChange already removed it from the state.
   const onReconnect = useCallback(
     (oldEdge: Edge, newConnection: Connection) => {
+      console.log('[onReconnect] filter+add', JSON.stringify({
+        oldId: oldEdge.id, oldSrc: oldEdge.source, oldTgt: oldEdge.target, oldSH: oldEdge.sourceHandle,
+        newSrc: newConnection.source, newTgt: newConnection.target, newSH: newConnection.sourceHandle
+      }));
       setEdges((prev) => {
         const next = [
           ...prev.filter((e) => e.id !== oldEdge.id),
@@ -117,7 +119,8 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
             targetHandle: newConnection.targetHandle ?? null,
           },
         ];
-        edgesRef.current = next; // sync ref immediately (before React commits)
+        edgesRef.current = next;
+        console.log('[edgesRef] synced to', next.map((e:any) => `${e.id}:${e.source}→${e.target}`).join(', '));
         return next;
       });
     },
