@@ -116,7 +116,7 @@ export function ConditionNode({ data, selected }: NodeProps<ConditionNodeType>) 
         id="true"
         style={{ ...handleStyle.source, left: '25%', bottom: -5 }}
         className={multiHandleClassName}
-        title="true"
+        title="✅ 是 (true): 条件成立时走此分支"
       />
       <div
         style={{
@@ -130,7 +130,7 @@ export function ConditionNode({ data, selected }: NodeProps<ConditionNodeType>) 
           pointerEvents: 'none',
         }}
       >
-        <RightOutlined /> Y
+        <RightOutlined /> 是
       </div>
 
       {/* ===== Source handles (outputs) - Bottom right (false) ===== */}
@@ -140,7 +140,7 @@ export function ConditionNode({ data, selected }: NodeProps<ConditionNodeType>) 
         id="false"
         style={{ ...handleStyle.source, left: '75%', bottom: -5 }}
         className={multiHandleClassName}
-        title="false"
+        title="❌ 否 (false): 条件不成立时走此分支"
       />
       <div
         style={{
@@ -154,7 +154,7 @@ export function ConditionNode({ data, selected }: NodeProps<ConditionNodeType>) 
           pointerEvents: 'none',
         }}
       >
-        <DownOutlined /> N
+        <DownOutlined /> 否
       </div>
     </div>
   );
