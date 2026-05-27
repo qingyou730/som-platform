@@ -124,19 +124,20 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
     [setEdges]
   );
 
-  // ReactFlow fires onEdgesChange before onReconnect.
-  // Avoid the zustand batch queue entirely — use store.setState which is synchronous.
-  // This guarantees the edge is updated in the store immediately, and getCanvasData
-  // (via edgesRef.current) picks up the correct data on the next render.
+  // ReactFlow fires onEdgesChange (async batch queue) before onReconnect.
+  // The batch queue flushes AFTER our synchronous store.setState, overwriting it.
+  // Using setTimeout(0) ensures our update runs after the batch queue has flushed.
   const onReconnect = useCallback(
     (oldEdge: Edge, newConnection: Connection) => {
-      store.setState((s: any) => ({
-        edges: s.edges.map((e: Edge) =>
-          e.id === oldEdge.id
-            ? { ...e, source: newConnection.source!, target: newConnection.target! }
-            : e,
-        ),
-      }));
+      setTimeout(() => {
+        store.setState((s: any) => ({
+          edges: s.edges.map((e: Edge) =>
+            e.id === oldEdge.id
+              ? { ...e, source: newConnection.source!, target: newConnection.target! }
+              : e,
+          ),
+        }));
+      }, 0);
     },
     [store],
   );
