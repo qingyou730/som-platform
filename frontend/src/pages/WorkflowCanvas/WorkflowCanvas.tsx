@@ -122,8 +122,8 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
   const onReconnect = useCallback(
     (oldEdge: Edge, newConnection: Connection) => {
       console.log('[RF reconnect]', JSON.stringify({
-        id: oldEdge.id, oldSt: oldEdge.source, oldTg: oldEdge.target,
-        newSt: newConnection.source, newTg: newConnection.target
+        id: oldEdge.id, oldSt: oldEdge.source, oldTg: oldEdge.target, oldSH: oldEdge.sourceHandle,
+        newSt: newConnection.source, newTg: newConnection.target, newSH: newConnection.sourceHandle
       }));
       setEdges((els) => reconnectEdge(oldEdge, newConnection, els));
     },
