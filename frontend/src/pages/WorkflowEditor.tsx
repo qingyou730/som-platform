@@ -306,7 +306,6 @@ export default function WorkflowEditorPage() {
             target: String(e.targetNodeId),
             type: e.edgeType || 'smoothstep',
             animated: e.animated,
-            sourceHandle: e.sourceHandle || undefined,
             reconnectable: true,
           }))}
           executionId={executionId}
