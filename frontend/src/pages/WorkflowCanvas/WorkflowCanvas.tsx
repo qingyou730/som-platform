@@ -72,6 +72,27 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialNodesJson, initialNodes, setNodes]);
 
+  // Sync initialEdges changes to internal state (for canvas save-refresh cycle)
+  const prevInitialEdgesJson = useRef('');
+  const initialEdgesJson = JSON.stringify(
+    initialEdges.map((e) => ({
+      id: e.id,
+      source: e.source,
+      target: e.target,
+      sourceHandle: e.sourceHandle,
+    }))
+  );
+  useEffect(() => {
+    if (prevInitialEdgesJson.current === '') {
+      prevInitialEdgesJson.current = initialEdgesJson;
+      return;
+    }
+    if (initialEdgesJson !== prevInitialEdgesJson.current) {
+      prevInitialEdgesJson.current = initialEdgesJson;
+      setEdges(initialEdges);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialEdgesJson, initialEdges, setEdges]);
   const onDragOver = useCallback((event: React.DragEvent) => {
     event.preventDefault();
     event.dataTransfer.dropEffect = 'move';

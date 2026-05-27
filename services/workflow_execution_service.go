@@ -249,8 +249,7 @@ func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflow
 
 		// Parallel execution of active nodes in this level
 		var wg sync.WaitGroup
-		errChan := make(chan error, len(activeNodes))
-		nodeExecChan := make(chan struct {
+		resultChan := make(chan struct {
 			nodeID   uint
 			nodeExecID uint
 			result   string
@@ -265,7 +264,6 @@ func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflow
 			nodeID := nodeID
 
 			// Create node execution record
-			// For condition and approval nodes, execution records may already exist
 			var nodeExec *models.WorkflowNodeExecution
 			if node.NodeType == "condition" || node.NodeType == "approval" {
 				existing, _ := s.getNodeExecution(execution.ID, node.ID)
@@ -276,7 +274,12 @@ func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflow
 			if nodeExec == nil {
 				nodeExec, err = s.CreateNodeExecution(execution.ID, node.ID, fmt.Sprintf("node-%d", node.ID))
 				if err != nil {
-					errChan <- fmt.Errorf("failed to create node execution record for node %d: %w", nodeID, err)
+					resultChan <- struct {
+						nodeID   uint
+						nodeExecID uint
+						result   string
+						err      error
+					}{nodeID, 0, "", fmt.Errorf("failed to create node execution record for node %d: %w", nodeID, err)}
 					continue
 				}
 			}
@@ -298,7 +301,7 @@ func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflow
 				result, execErr := s.executeNodeWithRetry(ctx, &n, execution.ID, nodeLogCallback)
 				if execErr != nil {
 					s.UpdateNodeExecutionStatus(ne.ID, models.WorkflowNodeExecutionStatusFailed, nil, execErr.Error())
-					nodeExecChan <- struct {
+					resultChan <- struct {
 						nodeID   uint
 						nodeExecID uint
 						result   string
@@ -309,7 +312,7 @@ func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflow
 
 				s.UpdateNodeExecutionStatus(ne.ID, models.WorkflowNodeExecutionStatusSuccess, nil, "")
 				nodeResults[nid] = result
-				nodeExecChan <- struct {
+				resultChan <- struct {
 					nodeID   uint
 					nodeExecID uint
 					result   string
@@ -320,20 +323,26 @@ func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflow
 
 		// Wait for all goroutines in this level to complete
 		wg.Wait()
-		close(errChan)
-		close(nodeExecChan)
+		close(resultChan)
 
-		// Check for errors
+		// Collect all results and check for errors
 		var firstErr error
-		for e := range errChan {
-			if firstErr == nil {
-				firstErr = e
+		var results []struct {
+			nodeID   uint
+			nodeExecID uint
+			result   string
+			err      error
+		}
+		for res := range resultChan {
+			results = append(results, res)
+			if res.err != nil && firstErr == nil {
+				firstErr = res.err
 			}
 		}
 
 		if firstErr != nil {
-			// Collect any successfully completed node results before failing
-			for res := range nodeExecChan {
+			// Collect successful node results before failing
+			for _, res := range results {
 				if res.err == nil {
 					nodeResults[res.nodeID] = res.result
 				}
@@ -343,8 +352,8 @@ func (s *WorkflowExecutionService) ExecuteWorkflow(ctx context.Context, workflow
 			return firstErr
 		}
 
-		// Collect all results
-		for res := range nodeExecChan {
+		// Collect all successful results
+		for _, res := range results {
 			if res.err == nil {
 				nodeResults[res.nodeID] = res.result
 			}
