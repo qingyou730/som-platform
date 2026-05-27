@@ -26,6 +26,7 @@ import AnnouncementsPage from './pages/Announcements';
 import WorkflowListPage from './pages/WorkflowList';
 import WorkflowEditorPage from './pages/WorkflowEditor';
 import WorkflowExecutionStatusPage from './pages/WorkflowExecutionStatus';
+import TestReconnectPage from './pages/TestReconnect';
 import ApprovalListPage from './pages/ApprovalList';
 import SystemSettingsPage from './pages/SystemSettings';
 import KubernetesPage from './pages/Kubernetes';
@@ -83,6 +84,7 @@ export default function App() {
               <Route path="approvals" element={<ApprovalListPage />} />
               {/* System settings */}
               <Route path="settings" element={<SystemSettingsPage />} />
+              <Route path="test-reconnect" element={<TestReconnectPage />} />
               {/* Kubernetes routes - Phase 7 */}
               <Route path="kubernetes">
                 <Route index element={<KubernetesPage />} />
