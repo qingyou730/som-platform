@@ -47,9 +47,16 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(initialEdges);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
+  // Refs that always track latest state — getCanvasData uses these to avoid
+  // reading stale state before React commits a setEdges/setNodes call
+  const latestNodesRef = useRef(nodes);
+  const latestEdgesRef = useRef(edges);
+  latestNodesRef.current = nodes;
+  latestEdgesRef.current = edges;
+
   useImperativeHandle(ref, () => ({
-    getCanvasData: () => ({ nodes, edges }),
-  }), [nodes, edges]);
+    getCanvasData: () => ({ nodes: latestNodesRef.current, edges: latestEdgesRef.current }),
+  }), [latestNodesRef, latestEdgesRef]);
 
   // Sync initialNodes changes to internal state (for execution status updates)
   const prevInitialNodesJson = useRef('');
@@ -65,13 +72,35 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
       prevInitialNodesJson.current = initialNodesJson;
       return;
     }
-    // Only sync when the actual content of initialNodes changes (not just reference)
     if (initialNodesJson !== prevInitialNodesJson.current) {
       prevInitialNodesJson.current = initialNodesJson;
       setNodes(initialNodes);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialNodesJson, initialNodes, setNodes]);
+
+  // Sync initialEdges when node IDs change after save (delete+recreate in backend)
+  // Does NOT overwrite user reconnections because getCanvasData now uses refs
+  const prevInitialEdgesJson = useRef('');
+  const initialEdgesJson = JSON.stringify(
+    initialEdges.map((e) => ({
+      id: e.id,
+      source: e.source,
+      target: e.target,
+      sourceHandle: e.sourceHandle,
+    }))
+  );
+  useEffect(() => {
+    if (prevInitialEdgesJson.current === '') {
+      prevInitialEdgesJson.current = initialEdgesJson;
+      return;
+    }
+    if (initialEdgesJson !== prevInitialEdgesJson.current) {
+      prevInitialEdgesJson.current = initialEdgesJson;
+      setEdges(initialEdges);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialEdgesJson, initialEdges, setEdges]);
 
   const onDragOver = useCallback((event: React.DragEvent) => {
     event.preventDefault();
