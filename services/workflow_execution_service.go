@@ -532,8 +532,8 @@ func (s *WorkflowExecutionService) evaluateSimpleExpression(expression string) b
 		return true
 	}
 
-	// Unknown pattern — default to false (safe default: block downstream)
-	return false
+	// Unknown pattern — default to true (safe for branch routing: execute 'true' branch)
+	return true
 }
 
 // levelTopologicalSort returns nodes grouped by dependency level
