@@ -70,33 +70,9 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
       prevInitialNodesJson.current = initialNodesJson;
       setNodes(initialNodes);
     }
-    // NOTE: Intentionally NOT including `nodes` in deps — adding it would cause
-    // user edits from ConfigPanel to be reverted when the effect re-runs.
-    // Only sync when initialNodes content actually changes (e.g., execution status updates).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialNodesJson, initialNodes, setNodes]);
 
-  // Sync initialEdges changes to internal state (for canvas save-refresh cycle)
-  const prevInitialEdgesJson = useRef('');
-  const initialEdgesJson = JSON.stringify(
-    initialEdges.map((e) => ({
-      id: e.id,
-      source: e.source,
-      target: e.target,
-      sourceHandle: e.sourceHandle,
-    }))
-  );
-  useEffect(() => {
-    if (prevInitialEdgesJson.current === '') {
-      prevInitialEdgesJson.current = initialEdgesJson;
-      return;
-    }
-    if (initialEdgesJson !== prevInitialEdgesJson.current) {
-      prevInitialEdgesJson.current = initialEdgesJson;
-      setEdges(initialEdges);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialEdgesJson, initialEdges, setEdges]);
   const onDragOver = useCallback((event: React.DragEvent) => {
     event.preventDefault();
     event.dataTransfer.dropEffect = 'move';
