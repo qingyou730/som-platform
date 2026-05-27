@@ -4,7 +4,6 @@ import {
   ReactFlowProvider,
   useReactFlow,
   addEdge,
-  reconnectEdge,
   applyEdgeChanges,
   applyNodeChanges,
   MarkerType,
@@ -35,7 +34,7 @@ interface WorkflowCanvasInnerProps {
 }
 
 function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], executionId, onViewNodeLogs, onExecuteNode }: WorkflowCanvasInnerProps) {
-  const { screenToFlowPosition, getNodes, getEdges } = useReactFlow();
+  const { screenToFlowPosition, getNodes } = useReactFlow();
 
   // plain React state instead of useNodesState/useEdgesState to avoid batch queue conflicts
   const [nodes, setNodes] = useState(initialNodes);
@@ -98,12 +97,22 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
     []
   );
 
-  // Official pattern: https://reactflow.dev/examples/edges/reconnect-edge
+  // manually update edges — reconnectEdge can't find the old edge
+  // because onEdgesChange already removed it from the state.
   const onReconnect = useCallback(
     (oldEdge: Edge, newConnection: Connection) => {
-      setEdges((els) => reconnectEdge(oldEdge, newConnection, els));
+      setEdges((prev) => [
+        ...prev.filter((e) => e.id !== oldEdge.id),
+        {
+          ...oldEdge,
+          source: newConnection.source!,
+          target: newConnection.target!,
+          sourceHandle: newConnection.sourceHandle ?? null,
+          targetHandle: newConnection.targetHandle ?? null,
+        },
+      ]);
     },
-    []
+    [],
   );
 
   const handleNodeClick = useCallback(
