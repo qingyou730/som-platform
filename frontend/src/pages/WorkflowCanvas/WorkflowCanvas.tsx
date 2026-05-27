@@ -84,7 +84,7 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
     }
     if (initialEdgesJson !== prevInitialEdgesJson.current) {
       prevInitialEdgesJson.current = initialEdgesJson;
-      setEdges(initialEdges);
+      setEdges(initialEdges.map(e => ({ ...e, reconnectable: true })));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialEdgesJson, initialEdges, setEdges]);
