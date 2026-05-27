@@ -42,7 +42,7 @@ interface WorkflowCanvasInnerProps {
 }
 
 function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], executionId, onViewNodeLogs, onExecuteNode }: WorkflowCanvasInnerProps) {
-  const { screenToFlowPosition, getNodes, getEdges } = useReactFlow();
+  const { screenToFlowPosition, getNodes, getEdges, setEdges: setStoreEdges } = useReactFlow();
 
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(initialEdges);
@@ -145,10 +145,11 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
   );
 
   // 官方推荐: onReconnect用reconnectEdge更新边状态
+  // 使用useReactFlow().setEdges直接更新内部store,使渲染和getEdges()读同一数据源
   // https://reactflow.dev/examples/edges/reconnect-edge
   const onReconnect = useCallback(
     (oldEdge: Edge, newConnection: Connection) =>
-      setEdges((els) => reconnectEdge(oldEdge, newConnection, els)),
+      setStoreEdges((els) => reconnectEdge(oldEdge, newConnection, els)),
     [],
   );
 
