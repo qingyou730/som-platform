@@ -4,7 +4,6 @@ import {
   ReactFlowProvider,
   useReactFlow,
   addEdge,
-  reconnectEdge,
   useNodesState,
   useEdgesState,
   MarkerType,
@@ -144,12 +143,20 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
     [setEdges]
   );
 
-  // 官方推荐: onReconnect用reconnectEdge更新边状态
-  // 使用useReactFlow().setEdges直接更新内部store,使渲染和getEdges()读同一数据源
-  // https://reactflow.dev/examples/edges/reconnect-edge
+  // ReactFlow 重连时 onEdgesChange 已先删掉旧边，onReconnect 直接 addEdge 即可。
+  // 两条路(setEdges/setStoreEdges)实际走同一批量队列，这里用 setStoreEdges 保持一致。
   const onReconnect = useCallback(
     (oldEdge: Edge, newConnection: Connection) =>
-      setStoreEdges((els) => reconnectEdge(oldEdge, newConnection, els)),
+      setStoreEdges((eds) =>
+        addEdge(
+          {
+            ...newConnection,
+            type: 'smoothstep' as const,
+            animated: true,
+          },
+          eds
+        )
+      ),
     [],
   );
 
