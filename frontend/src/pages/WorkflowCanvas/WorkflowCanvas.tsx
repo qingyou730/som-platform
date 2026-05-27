@@ -3,7 +3,6 @@ import {
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
-  useStoreApi,
   addEdge,
   useNodesState,
   useEdgesState,
@@ -37,7 +36,6 @@ interface WorkflowCanvasInnerProps {
 
 function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], executionId, onViewNodeLogs, onExecuteNode }: WorkflowCanvasInnerProps) {
   const { screenToFlowPosition, getNodes } = useReactFlow();
-  const store = useStoreApi();
 
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(initialEdges);
@@ -121,26 +119,9 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
   // ReactFlow fires onEdgesChange (async batch queue) before onReconnect.
   // The batch queue flushes AFTER our synchronous store.setState, overwriting it.
   // Using setTimeout(0) ensures our update runs after the batch queue has flushed.
-  const onReconnect = useCallback(
-    (oldEdge: Edge, newConnection: Connection) => {
-      console.log('[onReconnect]', JSON.stringify({
-        oldId: oldEdge.id, oldSrc: oldEdge.source, oldTgt: oldEdge.target,
-        oldSH: oldEdge.sourceHandle,
-        newSrc: newConnection.source, newTgt: newConnection.target,
-        newSH: newConnection.sourceHandle
-      }));
-      setTimeout(() => {
-        store.setState((s: any) => ({
-          edges: s.edges.map((e: Edge) =>
-            e.id === oldEdge.id
-              ? { ...e, source: newConnection.source!, target: newConnection.target!, sourceHandle: newConnection.sourceHandle ?? null }
-              : e,
-          ),
-        }));
-      }, 0);
-    },
-    [store],
-  );
+  const onReconnect = useCallback(() => {
+    // ReactFlow handles reconnection internally — this just enables the feature.
+  }, []);
 
   const handleNodeClick = useCallback(
     (_event: React.MouseEvent, node: Node) => { setSelectedNodeId(node.id); },
