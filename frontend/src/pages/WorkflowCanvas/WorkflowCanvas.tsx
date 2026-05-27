@@ -1,12 +1,12 @@
-import { useCallback, useMemo, forwardRef, useImperativeHandle, useEffect, useRef, useState } from 'react';
+import { useCallback, useMemo, forwardRef, useImperativeHandle, useEffect, useState, useRef } from 'react';
 import {
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
   addEdge,
-  applyEdgeChanges,
-  applyNodeChanges,
-  ConnectionMode,
+  reconnectEdge,
+  useNodesState,
+  useEdgesState,
   MarkerType,
   type Connection,
   type Edge,
@@ -35,44 +35,25 @@ interface WorkflowCanvasInnerProps {
 }
 
 function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], executionId, onViewNodeLogs, onExecuteNode }: WorkflowCanvasInnerProps) {
-  const { screenToFlowPosition, getNodes } = useReactFlow();
-
-  // plain React state instead of useNodesState/useEdgesState to avoid batch queue conflicts
-  const [nodes, setNodes] = useState(initialNodes);
-  const [edges, setEdges] = useState(initialEdges);
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node>(initialNodes);
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(initialEdges);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const { screenToFlowPosition } = useReactFlow();
 
+  // ref for save — updated inside setEdges so getCanvasData always has the latest
   const edgesRef = useRef(edges);
   useEffect(() => { edgesRef.current = edges; }, [edges]);
 
   useImperativeHandle(ref, () => ({
-    getCanvasData: () => {
-      const data = { nodes: getNodes(), edges: edgesRef.current };
-      const edgeInfo = data.edges.map((e: any) => `${e.id}:${e.source}→${e.target}${e.sourceHandle ? '('+e.sourceHandle+')' : ''}`);
-      console.log('[getCanvasData]', edgeInfo.join(', '));
-      return data;
-    },
+    getCanvasData: () => ({ nodes, edges: edgesRef.current }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), []);
 
-  // sync initialNodes on workflow load
-  useEffect(() => {
-    setNodes(initialNodes);
-  }, [initialNodes]);
-
-  // sync initialEdges on workflow load, preserving reconnectable
+  // sync initialEdges after save (backend delete+recreate)
   useEffect(() => {
     setEdges(initialEdges.map(e => ({ ...e, reconnectable: true })));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialEdges]);
-
-  const onNodesChange = useCallback((changes: any[]) => {
-    setNodes((nds) => applyNodeChanges(changes, nds));
-  }, []);
-
-  const onEdgesChange = useCallback((changes: any[]) => {
-    console.log('[onEdgesChange]', JSON.stringify(changes.map((c: any) => ({type: c.type, id: c.id}))));
-    setEdges((eds) => applyEdgeChanges(changes, eds));
-  }, []);
 
   const onDragOver = useCallback((event: React.DragEvent) => {
     event.preventDefault();
@@ -94,39 +75,27 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
       };
       setNodes((nds) => nds.concat(newNode));
     },
-    [screenToFlowPosition, setNodes]
+    [setNodes]
   );
 
   const onConnect = useCallback(
     (connection: Connection) => {
       setEdges((eds) => addEdge({ ...connection, type: 'smoothstep', animated: true }, eds));
     },
-    []
+    [setEdges]
   );
 
+  // Official reconnectEdge pattern (reactflow.dev/examples/edges/reconnect-edge)
+  // plus sync edgesRef for getCanvasData
   const onReconnect = useCallback(
     (oldEdge: Edge, newConnection: Connection) => {
-      console.log('[onReconnect] filter+add', JSON.stringify({
-        oldId: oldEdge.id, oldSrc: oldEdge.source, oldTgt: oldEdge.target, oldSH: oldEdge.sourceHandle,
-        newSrc: newConnection.source, newTgt: newConnection.target, newSH: newConnection.sourceHandle
-      }));
-      setEdges((prev) => {
-        const next = [
-          ...prev.filter((e) => e.id !== oldEdge.id),
-          {
-            ...oldEdge,
-            source: newConnection.source!,
-            target: newConnection.target!,
-            sourceHandle: newConnection.sourceHandle ?? null,
-            targetHandle: newConnection.targetHandle ?? null,
-          },
-        ];
+      setEdges((els) => {
+        const next = reconnectEdge(oldEdge, newConnection, els);
         edgesRef.current = next;
-        console.log('[edgesRef] synced to', next.map((e:any) => `${e.id}:${e.source}→${e.target}`).join(', '));
         return next;
       });
     },
-    [],
+    [setEdges]
   );
 
   const handleNodeClick = useCallback(
@@ -134,7 +103,9 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
     []
   );
 
-  const handlePaneClick = useCallback(() => { setSelectedNodeId(null); }, []);
+  const handlePaneClick = useCallback(() => {
+    setSelectedNodeId(null);
+  }, []);
 
   const defaultEdgeOptions = useMemo(
     () => ({
@@ -166,9 +137,6 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
           onPaneClick={handlePaneClick}
           nodeTypes={nodeTypes}
           edgesReconnectable={true}
-          connectionRadius={60}
-          reconnectRadius={5}
-          connectionMode={ConnectionMode.Loose}
           defaultEdgeOptions={defaultEdgeOptions}
           fitView={false}
           deleteKeyCode={['Backspace', 'Delete']}
