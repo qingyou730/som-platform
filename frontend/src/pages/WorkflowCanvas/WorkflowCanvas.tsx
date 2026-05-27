@@ -105,16 +105,20 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
   // because onEdgesChange already removed it from the state.
   const onReconnect = useCallback(
     (oldEdge: Edge, newConnection: Connection) => {
-      setEdges((prev) => [
-        ...prev.filter((e) => e.id !== oldEdge.id),
-        {
-          ...oldEdge,
-          source: newConnection.source!,
-          target: newConnection.target!,
-          sourceHandle: newConnection.sourceHandle ?? null,
-          targetHandle: newConnection.targetHandle ?? null,
-        },
-      ]);
+      setEdges((prev) => {
+        const next = [
+          ...prev.filter((e) => e.id !== oldEdge.id),
+          {
+            ...oldEdge,
+            source: newConnection.source!,
+            target: newConnection.target!,
+            sourceHandle: newConnection.sourceHandle ?? null,
+            targetHandle: newConnection.targetHandle ?? null,
+          },
+        ];
+        edgesRef.current = next; // sync ref immediately (before React commits)
+        return next;
+      });
     },
     [],
   );
