@@ -3,8 +3,8 @@ import {
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
-  useStoreApi,
   addEdge,
+  reconnectEdge,
   useNodesState,
   useEdgesState,
   MarkerType,
@@ -43,7 +43,6 @@ interface WorkflowCanvasInnerProps {
 
 function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], executionId, onViewNodeLogs, onExecuteNode }: WorkflowCanvasInnerProps) {
   const { screenToFlowPosition, getNodes, getEdges } = useReactFlow();
-  const store = useStoreApi();
 
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(initialEdges);
@@ -123,17 +122,9 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
 
   // NO-OP — ReactFlow handles internal store updates. This must exist to enable drag-reconnect.
   const onReconnect = useCallback(
-    (oldEdge: Edge, newConnection: Connection) => {
-      // bypass zustand batch queue — directly update store so getEdges() returns correct state
-      store.setState((s: any) => ({
-        edges: s.edges.map((e: Edge) =>
-          e.id === oldEdge.id
-            ? { ...e, source: newConnection.source!, target: newConnection.target!, sourceHandle: newConnection.sourceHandle, targetHandle: newConnection.targetHandle }
-            : e
-        ),
-      }));
-    },
-    [store]
+    (oldEdge: Edge, newConnection: Connection) =>
+      setEdges((els) => reconnectEdge(oldEdge, newConnection, els)),
+    [],
   );
 
   const handleNodeClick = useCallback(
@@ -176,6 +167,7 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
           nodeTypes={nodeTypes}
           isValidConnection={isValidSerialConnection}
           edgesReconnectable={true}
+          connectionRadius={30}
           defaultEdgeOptions={defaultEdgeOptions}
           fitView={false}
           deleteKeyCode={['Backspace', 'Delete']}
