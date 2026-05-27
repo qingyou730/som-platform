@@ -41,22 +41,18 @@ interface WorkflowCanvasInnerProps {
 }
 
 function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], executionId, onViewNodeLogs, onExecuteNode }: WorkflowCanvasInnerProps) {
-  const { screenToFlowPosition } = useReactFlow();
+  const { screenToFlowPosition, getNodes, getEdges } = useReactFlow();
 
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(initialEdges);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
-  // Refs that always track latest state — getCanvasData uses these to avoid
-  // reading stale state before React commits a setEdges/setNodes call
-  const latestNodesRef = useRef(nodes);
-  const latestEdgesRef = useRef(edges);
-  latestNodesRef.current = nodes;
-  latestEdgesRef.current = edges;
-
+  // getCanvasData reads directly from ReactFlow's internal store via getNodes()/getEdges().
+  // This is always up-to-date regardless of React batching, so drag-reconnect → save always gets the latest.
   useImperativeHandle(ref, () => ({
-    getCanvasData: () => ({ nodes: latestNodesRef.current, edges: latestEdgesRef.current }),
-  }), [latestNodesRef, latestEdgesRef]);
+    getCanvasData: () => ({ nodes: getNodes(), edges: getEdges() }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), []);
 
   // Sync initialNodes changes to internal state (for execution status updates)
   const prevInitialNodesJson = useRef('');
@@ -80,7 +76,6 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
   }, [initialNodesJson, initialNodes, setNodes]);
 
   // Sync initialEdges when node IDs change after save (delete+recreate in backend)
-  // Does NOT overwrite user reconnections because getCanvasData now uses refs
   const prevInitialEdgesJson = useRef('');
   const initialEdgesJson = JSON.stringify(
     initialEdges.map((e) => ({
@@ -121,17 +116,13 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
       });
 
       const newNode: Node = {
-        id: `node-${Date.now()}`,
+        id: `node_${Date.now()}`,
         type,
         position,
-        data: {
-          label,
-          parameters: '',
-        },
+        data: { label, ...(type === 'condition' ? { expression: '' } : {}) },
       };
 
-      // Add node via setNodes - this is ReactFlow's state management
-      setNodes((nds) => [...nds, newNode]);
+      setNodes((nds) => nds.concat(newNode));
     },
     [screenToFlowPosition, setNodes]
   );
@@ -147,26 +138,6 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
           },
           eds
         )
-      );
-    },
-    [setEdges]
-  );
-
-  const onReconnect = useCallback(
-    (oldEdge: Edge, newConnection: Connection) => {
-      setEdges((eds) =>
-        eds.map((edge) => {
-          if (edge.id === oldEdge.id) {
-            return {
-              ...edge,
-              source: newConnection.source,
-              target: newConnection.target,
-              sourceHandle: newConnection.sourceHandle,
-              targetHandle: newConnection.targetHandle,
-            };
-          }
-          return edge;
-        })
       );
     },
     [setEdges]
@@ -190,8 +161,8 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
     () => ({
       type: 'smoothstep',
       animated: true,
-      reconnectable: true,
-      interactionWidth: 20,
+      reconnectable: true,     // enables drag-to-reconnect on edges
+      interactionWidth: 20,    // clickable area for edge selection
       markerEnd: {
         type: MarkerType.ArrowClosed,
         width: 20,
@@ -207,33 +178,7 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
 
   return (
     <>
-      <style>{`
-        .workflow-handle:hover {
-          transform: scale(1.5) !important;
-          box-shadow: 0 0 8px rgba(22, 119, 255, 0.6) !important;
-          z-index: 10 !important;
-        }
-        .workflow-handle {
-          opacity: 0.7;
-        }
-        .workflow-handle:hover,
-        .react-flow__node.selected .workflow-handle {
-          opacity: 1;
-        }
-        .react-flow__edge-path {
-          cursor: pointer;
-        }
-        .react-flow__edge:hover .react-flow__edge-path {
-          stroke: #1677ff !important;
-          stroke-width: 3 !important;
-        }
-        .react-flow__edge.selected .react-flow__edge-path {
-          stroke: #1677ff !important;
-          stroke-width: 3 !important;
-          stroke-dasharray: 5 3;
-        }
-      `}</style>
-      <div style={{ display: 'flex', height: 'calc(100vh - 64px)', width: '100%' }}>
+    <div style={{ display: 'flex', flexDirection: 'row', height: '100%' }}>
       <NodeLibrary />
       <div style={{ flex: 1, height: 'calc(100vh - 64px)', position: 'relative' }}>
         <ReactFlow
@@ -242,7 +187,6 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           onConnect={onConnect}
-          onReconnect={onReconnect}
           onDragOver={onDragOver}
           onDrop={onDrop}
           onNodeClick={handleNodeClick}
@@ -279,5 +223,3 @@ export const WorkflowCanvas = forwardRef<{ getCanvasData: () => { nodes: any[]; 
     </ReactFlowProvider>
   );
 });
-
-WorkflowCanvas.displayName = 'WorkflowCanvas';
