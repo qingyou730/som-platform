@@ -119,8 +119,11 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
   // ReactFlow fires onEdgesChange (async batch queue) before onReconnect.
   // The batch queue flushes AFTER our synchronous store.setState, overwriting it.
   // Using setTimeout(0) ensures our update runs after the batch queue has flushed.
-  const onReconnect = useCallback(() => {
-    // ReactFlow handles reconnection internally — this just enables the feature.
+  const onReconnect = useCallback((oldEdge: Edge, newConnection: Connection) => {
+    console.log('[RF reconnect]', JSON.stringify({
+      id: oldEdge.id, oldSt: oldEdge.source, oldTg: oldEdge.target, oldSH: oldEdge.sourceHandle,
+      newSt: newConnection.source, newTg: newConnection.target, newSH: newConnection.sourceHandle
+    }));
   }, []);
 
   const handleNodeClick = useCallback(
