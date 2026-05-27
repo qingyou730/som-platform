@@ -26,12 +26,6 @@ const nodeTypes = {
   approval: ApprovalNode,
 };
 
-function isValidSerialConnection(connection: Connection | { source?: string; target?: string }): boolean {
-  if (!connection.source || !connection.target) return false;
-  if (connection.source === connection.target) return false;
-  return true;
-}
-
 interface WorkflowCanvasInnerProps {
   ref: any;
   initialNodes?: Node[];
@@ -180,7 +174,6 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
           onNodeClick={handleNodeClick}
           onPaneClick={handlePaneClick}
           nodeTypes={nodeTypes}
-          isValidConnection={isValidSerialConnection}
           edgesReconnectable={true}
           connectionRadius={30}
           defaultEdgeOptions={defaultEdgeOptions}
