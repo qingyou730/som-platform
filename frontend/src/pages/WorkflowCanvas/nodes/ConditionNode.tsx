@@ -109,53 +109,15 @@ export function ConditionNode({ data, selected }: NodeProps<ConditionNodeType>) 
         title="输入"
       />
 
-      {/* ===== Source handles (outputs) - Bottom left (true) ===== */}
+      {/* ===== Source handle (output) - Bottom center ===== */}
       <Handle
         type="source"
         position={Position.Bottom}
-        id="true"
-        style={{ ...handleStyle.source, left: '25%', bottom: -5 }}
+        id="output"
+        style={{ ...handleStyle.source, left: '50%', bottom: -5 }}
         className={multiHandleClassName}
-        title="✅ 是 (true): 条件成立时走此分支"
+        title="输出 (分支路由由表达式决定)"
       />
-      <div
-        style={{
-          position: 'absolute',
-          bottom: 20,
-          left: '10%',
-          fontSize: 10,
-          color: '#52c41a',
-          fontWeight: 600,
-          zIndex: 2,
-          pointerEvents: 'none',
-        }}
-      >
-        <RightOutlined /> 是
-      </div>
-
-      {/* ===== Source handles (outputs) - Bottom right (false) ===== */}
-      <Handle
-        type="source"
-        position={Position.Bottom}
-        id="false"
-        style={{ ...handleStyle.source, left: '75%', bottom: -5 }}
-        className={multiHandleClassName}
-        title="❌ 否 (false): 条件不成立时走此分支"
-      />
-      <div
-        style={{
-          position: 'absolute',
-          bottom: 20,
-          right: '10%',
-          fontSize: 10,
-          color: '#ff4d4f',
-          fontWeight: 600,
-          zIndex: 2,
-          pointerEvents: 'none',
-        }}
-      >
-        <DownOutlined /> 否
-      </div>
     </div>
   );
 }
