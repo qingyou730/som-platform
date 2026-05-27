@@ -152,24 +152,6 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
     [setEdges]
   );
 
-  const onReconnect = useCallback(
-    (oldEdge: Edge, newConnection: Connection) => {
-      setEdges((eds) => {
-        const next = eds.filter((e) => e.id !== oldEdge.id);
-        return addEdge(
-          {
-            ...newConnection,
-            type: oldEdge.type || 'smoothstep',
-            animated: oldEdge.animated,
-            style: oldEdge.style,
-          },
-          next
-        );
-      });
-    },
-    [setEdges]
-  );
-
   const handleNodeClick = useCallback(
     (_event: React.MouseEvent, node: Node) => {
       setSelectedNodeId(node.id);
@@ -240,7 +222,6 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           onConnect={onConnect}
-          onReconnect={onReconnect}
           onDragOver={onDragOver}
           onDrop={onDrop}
           onNodeClick={handleNodeClick}
