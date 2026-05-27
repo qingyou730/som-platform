@@ -123,12 +123,17 @@ function WorkflowCanvasInner({ ref, initialNodes = [], initialEdges = [], execut
   // Using setTimeout(0) ensures our update runs after the batch queue has flushed.
   const onReconnect = useCallback(
     (oldEdge: Edge, newConnection: Connection) => {
-      console.log('[onReconnect]', JSON.stringify({oldId: oldEdge.id, oldSrc: oldEdge.source, oldTgt: oldEdge.target, newSrc: newConnection.source, newTgt: newConnection.target}));
+      console.log('[onReconnect]', JSON.stringify({
+        oldId: oldEdge.id, oldSrc: oldEdge.source, oldTgt: oldEdge.target,
+        oldSH: oldEdge.sourceHandle,
+        newSrc: newConnection.source, newTgt: newConnection.target,
+        newSH: newConnection.sourceHandle
+      }));
       setTimeout(() => {
         store.setState((s: any) => ({
           edges: s.edges.map((e: Edge) =>
             e.id === oldEdge.id
-              ? { ...e, source: newConnection.source!, target: newConnection.target! }
+              ? { ...e, source: newConnection.source!, target: newConnection.target!, sourceHandle: newConnection.sourceHandle ?? null }
               : e,
           ),
         }));
