@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ReactFlow,
+  ReactFlowProvider,
   useReactFlow,
   addEdge,
   applyEdgeChanges,
@@ -23,7 +24,15 @@ const nodeTypes = {
 let _getCanvasData: (() => { nodes: any[]; edges: any[] }) | null = null;
 export function readCanvasData() { return _getCanvasData?.(); }
 
-export default function WorkflowCanvas({ initialNodes = [], initialEdges = [], executionId, onViewNodeLogs, onExecuteNode }: any) {
+export default function WorkflowCanvas(props: any) {
+  return (
+    <ReactFlowProvider>
+      <WorkflowCanvasInner {...props} />
+    </ReactFlowProvider>
+  );
+}
+
+function WorkflowCanvasInner({ initialNodes = [], initialEdges = [], executionId, onViewNodeLogs, onExecuteNode }: any) {
   const { screenToFlowPosition } = useReactFlow();
 
   const [nodes, setNodes] = useState(initialNodes);
