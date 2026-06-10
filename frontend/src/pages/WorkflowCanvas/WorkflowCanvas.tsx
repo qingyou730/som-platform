@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ReactFlow,
   addEdge,
@@ -23,9 +23,6 @@ export function readCanvasData() { return _getCanvasData?.(); }
 export default function WorkflowCanvas({ initialNodes = [], initialEdges = [], executionId, onViewNodeLogs, onExecuteNode }: any) {
   const [nodes, setNodes] = useState(initialNodes);
   const [edges, setEdges] = useState(initialEdges);
-  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-
-  // edgesRef is updated synchronously via setEdges — NO useEffect needed
   const edgesRef = useRef(edges);
   edgesRef.current = edges;
 
@@ -53,10 +50,12 @@ export default function WorkflowCanvas({ initialNodes = [], initialEdges = [], e
   const onReconnect = useCallback((oldEdge: any, newConnection: any) => {
     setEdges((prev: any[]) => {
       const withoutOld = prev.filter((e: any) => e.id !== oldEdge.id);
-      return addEdge(
+      const next = addEdge(
         { ...newConnection, type: 'smoothstep', animated: true, reconnectable: true },
         withoutOld,
       );
+      edgesRef.current = next;
+      return next;
     });
   }, []);
 
