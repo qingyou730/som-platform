@@ -86,6 +86,7 @@ export default function WorkflowCanvas({ initialNodes = [], initialEdges = [], e
         onReconnect={onReconnect}
         nodeTypes={nodeTypes}
         edgesReconnectable={true}
+        connectionMode="loose"
         defaultEdgeOptions={defaultEdgeOptions}
         fitView={false}
         deleteKeyCode={['Backspace', 'Delete']}
