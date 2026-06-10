@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ReactFlow,
+  useReactFlow,
   addEdge,
   applyEdgeChanges,
   applyNodeChanges,
@@ -10,6 +11,8 @@ import '@xyflow/react/dist/style.css';
 import { ShellScriptNode } from './nodes/ShellScriptNode';
 import { ConditionNode } from './nodes/ConditionNode';
 import { ApprovalNode } from './nodes/ApprovalNode';
+import { NodeLibrary } from './NodeLibrary';
+import { ConfigPanel } from './ConfigPanel';
 
 const nodeTypes = {
   shellScript: ShellScriptNode,
@@ -21,19 +24,21 @@ let _getCanvasData: (() => { nodes: any[]; edges: any[] }) | null = null;
 export function readCanvasData() { return _getCanvasData?.(); }
 
 export default function WorkflowCanvas({ initialNodes = [], initialEdges = [], executionId, onViewNodeLogs, onExecuteNode }: any) {
+  const { screenToFlowPosition } = useReactFlow();
+
   const [nodes, setNodes] = useState(initialNodes);
   const [edges, setEdges] = useState(initialEdges);
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const edgesRef = useRef(edges);
   edgesRef.current = edges;
 
-  _getCanvasData = useCallback(() => {
-    const data = { nodes, edges: edgesRef.current };
-    console.log('[savedata]', JSON.stringify(data.edges.map((e: any) => `${e.id}:${e.source}→${e.target}`)));
-    return data;
-  }, []);
+  _getCanvasData = useCallback(() => ({ nodes, edges: edgesRef.current }), []);
 
-  // sync initialEdges after save
+  // sync initialEdges after save — but skip empty arrays (refetch loading state)
+  const prevEdgesLen = useRef(0);
   useEffect(() => {
+    if (initialEdges.length === 0 && prevEdgesLen.current > 0) return; // refetch loading
+    prevEdgesLen.current = initialEdges.length;
     setEdges(initialEdges.map((e: any) => ({ ...e, reconnectable: true })));
   }, [initialEdges]);
 
@@ -42,38 +47,53 @@ export default function WorkflowCanvas({ initialNodes = [], initialEdges = [], e
   }, []);
 
   const onEdgesChange = useCallback((changes: any) => {
-    console.log('[edgesChange]', JSON.stringify(changes.map((c: any) => ({type: c.type, id: c.id, item: c.item ? {src: c.item.source, tgt: c.item.target} : undefined}))));
     setEdges((eds: any) => applyEdgeChanges(changes, eds));
   }, []);
+
+  const onDragOver = useCallback((event: React.DragEvent) => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'move';
+  }, []);
+
+  const onDrop = useCallback(
+    (event: React.DragEvent) => {
+      event.preventDefault();
+      const data = event.dataTransfer.getData('application/reactflow');
+      if (!data || !screenToFlowPosition) return;
+      const { type, label } = JSON.parse(data);
+      const position = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+      setNodes((nds: any) => nds.concat([{
+        id: `node_${Date.now()}`,
+        type,
+        position,
+        data: { label, ...(type === 'condition' ? { expression: '' } : {}) },
+      }]));
+    },
+    [screenToFlowPosition, setNodes]
+  );
 
   const onConnect = useCallback((connection: any) => {
     setEdges((eds: any) => addEdge({ ...connection, type: 'smoothstep', animated: true }, eds));
   }, []);
 
   const onReconnect = useCallback((oldEdge: any, newConnection: any) => {
-    console.log('[reconnect]', JSON.stringify({
-      oldId: oldEdge.id, oldSrc: oldEdge.source, oldTgt: oldEdge.target, oldSH: oldEdge.sourceHandle,
-      newSrc: newConnection.source, newTgt: newConnection.target, newSH: newConnection.sourceHandle,
-    }));
     setEdges((prev: any[]) => {
       const withoutOld = prev.filter((e: any) => e.id !== oldEdge.id);
       const next = addEdge(
         { ...newConnection, type: 'smoothstep', animated: true, reconnectable: true },
         withoutOld,
       );
-      console.log('[reconnect->done]', JSON.stringify(next.map((e: any) => `${e.id}:${e.source}→${e.target}`)));
       edgesRef.current = next;
       return next;
     });
   }, []);
 
-  const onReconnectStart = useCallback((_event: any, _edge: any, handleType: any) => {
-    console.log('[reconnectStart]', JSON.stringify({edgeId: _edge?.id, handleType}));
-  }, []);
+  const handleNodeClick = useCallback(
+    (_event: React.MouseEvent, node: any) => { setSelectedNodeId(node.id); },
+    []
+  );
 
-  const onReconnectEnd = useCallback((_event: any, _edge: any, handleType: any, connectionState: any) => {
-    console.log('[reconnectEnd]', JSON.stringify({edgeId: _edge?.id, handleType, state: connectionState ? 'valid' : 'invalid'}));
-  }, []);
+  const handlePaneClick = useCallback(() => { setSelectedNodeId(null); }, []);
 
   const defaultEdgeOptions = {
     type: 'smoothstep',
@@ -85,27 +105,42 @@ export default function WorkflowCanvas({ initialNodes = [], initialEdges = [], e
   };
 
   return (
-    <div style={{ width: '100%', height: '100%' }}>
-      <ReactFlow
+    <>
+    <div style={{ display: 'flex', flexDirection: 'row', height: '100%' }}>
+      <NodeLibrary />
+      <div style={{ flex: 1, height: 'calc(100vh - 64px)', position: 'relative' }}>
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          onConnect={onConnect}
+          onReconnect={onReconnect}
+          onDragOver={onDragOver}
+          onDrop={onDrop}
+          onNodeClick={handleNodeClick}
+          onPaneClick={handlePaneClick}
+          nodeTypes={nodeTypes}
+          edgesReconnectable={true}
+          defaultEdgeOptions={defaultEdgeOptions}
+          fitView={false}
+          deleteKeyCode={['Backspace', 'Delete']}
+          multiSelectionKeyCode="Shift"
+          style={{ backgroundColor: '#f5f5f5' }}
+        />
+      </div>
+      <ConfigPanel
         nodes={nodes}
         edges={edges}
-        onNodesChange={onNodesChange}
+        setNodes={setNodes}
         onEdgesChange={onEdgesChange}
-        onConnect={onConnect}
-        onReconnect={onReconnect}
-        onReconnectStart={onReconnectStart}
-        onReconnectEnd={onReconnectEnd}
-        nodeTypes={nodeTypes}
-        edgesReconnectable={true}
-        connectionMode="loose"
-        reconnectRadius={100}
-        connectionRadius={60}
-        defaultEdgeOptions={defaultEdgeOptions}
-        fitView={false}
-        deleteKeyCode={['Backspace', 'Delete']}
-        multiSelectionKeyCode="Shift"
-        style={{ backgroundColor: '#f5f5f5' }}
+        executionId={executionId}
+        onViewNodeLogs={onViewNodeLogs}
+        onExecuteNode={onExecuteNode}
+        selectedNodeId={selectedNodeId}
+        onNodeSelect={setSelectedNodeId}
       />
     </div>
+    </>
   );
 }
