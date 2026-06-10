@@ -52,6 +52,7 @@ export function apiToWorkflow(data: any): Workflow {
       targetNodeId: String(e.targetNodeId),
       edgeType: e.edgeType,
       animated: e.animated,
+      sourceHandle: e.sourceHandle || '',
     })) || [],
   };
 }
