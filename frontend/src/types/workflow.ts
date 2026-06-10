@@ -34,6 +34,7 @@ export interface WorkflowEdge {
   edgeType?: string;
   animated?: boolean;
   sourceHandle?: string;
+  targetHandle?: string;
 }
 
 // Full workflow with nodes and edges

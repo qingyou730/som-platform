@@ -123,6 +123,7 @@ export default function WorkflowEditorPage() {
         edgeType: edge.type || 'smoothstep',
         animated: edge.animated,
         sourceHandle: edge.sourceHandle || '',
+        targetHandle: edge.targetHandle || '',
       }));
 
       await saveCanvasMutation.mutateAsync({ id, nodes: apiNodes, edges: apiEdges });
@@ -303,6 +304,8 @@ export default function WorkflowEditorPage() {
             id: String(e.id),
             source: String(e.sourceNodeId),
             target: String(e.targetNodeId),
+            sourceHandle: e.sourceHandle || null,
+            targetHandle: e.targetHandle || null,
             type: e.edgeType || 'smoothstep',
             animated: e.animated,
             reconnectable: true,

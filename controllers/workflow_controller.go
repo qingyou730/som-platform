@@ -233,7 +233,8 @@ type canvasEdge struct {
 	TargetNode   string      `json:"targetNodeId"`
 	EdgeType     string      `json:"edgeType"`
 	Animated     bool        `json:"animated"`
-	SourceHandle string      `json:"sourceHandle"`
+	SourceHandle  string      `json:"sourceHandle"`
+	TargetHandle string      `json:"targetHandle"`
 }
 
 // SaveCanvas saves nodes and edges for a workflow
@@ -292,6 +293,7 @@ func (ctrl *WorkflowController) SaveCanvas(c *gin.Context) {
 			EdgeType:     ce.EdgeType,
 			Animated:     ce.Animated,
 			SourceHandle: ce.SourceHandle,
+			TargetHandle: ce.TargetHandle,
 		}
 		edgeSourceIDs[i] = ce.SourceNode
 		edgeTargetIDs[i] = ce.TargetNode
@@ -345,6 +347,7 @@ func (ctrl *WorkflowController) GetCanvas(c *gin.Context) {
 			EdgeType:     e.EdgeType,
 			Animated:     e.Animated,
 			SourceHandle: e.SourceHandle,
+			TargetHandle: e.TargetHandle,
 		}
 	}
 

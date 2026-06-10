@@ -1,12 +1,13 @@
 import React, { useCallback, useMemo, useEffect, useRef } from 'react';
 import {
   ReactFlow,
-  ReactFlowProvider,
   addEdge,
-  reconnectEdge,
   useNodesState,
   useEdgesState,
   MarkerType,
+  applyEdgeChanges,
+  type EdgeChange,
+  type Connection,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { ShellScriptNode } from './nodes/ShellScriptNode';
@@ -37,26 +38,95 @@ export default function WorkflowCanvas({ initialNodes = [], initialEdges = [], e
   const edgesRef = useRef(edges);
   useEffect(() => { edgesRef.current = edges; }, [edges]);
 
-  // sync initialEdges after save
-  useEffect(() => {
-    setEdges(initialEdges.map((e: any) => ({ ...e, reconnectable: true })));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialEdges]);
+  // Track reconnection state to prevent onConnect from creating duplicate edges
+  const pendingReconnectEdgeIdRef = useRef<string | null>(null);
+  const isReconnectingRef = useRef(false);
 
+  // Assign imperative getter so parent can read canvas state
   _getCanvasData = useCallback(() => ({ nodes, edges: edgesRef.current }), [nodes]);
 
   const onConnect = useCallback(
-    (connection: any) => setEdges((els: any) => addEdge({ ...connection, type: 'smoothstep', animated: true }, els)),
+    (connection: any) => {
+      // Skip if this is a reconnection — onReconnect will handle it
+      if (isReconnectingRef.current) return;
+
+      setEdges((eds) => addEdge({ ...connection, type: 'smoothstep', animated: true }, eds));
+    },
     [setEdges],
   );
 
+  const onReconnectStart = useCallback(
+    (_event: any, _edge: any, _handleType: any) => {
+      isReconnectingRef.current = true;
+    },
+    [],
+  );
+
   const onReconnect = useCallback(
-    (oldEdge: any, newConnection: any) => {
-      setEdges((els: any) => {
-        const next = reconnectEdge(oldEdge, newConnection, els);
+    (_oldEdge: any, newConnection: any) => {
+      // _oldEdge.id 是原始边的 ID，直接用（无需等待 handleEdgesChange）
+      if (!_oldEdge?.id) return;
+      const oldEdgeId = _oldEdge.id;
+      isReconnectingRef.current = false;
+
+      setEdges((eds) => {
+        // Remove orphan edges (source=0 or target=0) created by ReactFlow during drag
+        const withoutOrphans = eds.filter((e) => e.source !== '0' && e.target !== '0');
+        // Remove the original edge
+        const withoutOld = withoutOrphans.filter((e) => e.id !== oldEdgeId);
+        // Add new edge with original ID, preserving source/target handles
+        const next = addEdge(
+          {
+            ...newConnection,
+            id: oldEdgeId,
+            type: 'smoothstep',
+            animated: true,
+            sourceHandle: newConnection.sourceHandle ?? _oldEdge.sourceHandle,
+            targetHandle: newConnection.targetHandle ?? _oldEdge.targetHandle,
+          },
+          withoutOld,
+        );
         edgesRef.current = next;
+        pendingReconnectEdgeIdRef.current = null;
         return next;
       });
+    },
+    [setEdges],
+  );
+
+  const onReconnectEnd = useCallback(
+    (_event: any, _edge: any, _handleType: any, _connectionState: any) => {
+      isReconnectingRef.current = false;
+    },
+    [],
+  );
+
+  // handleEdgesChange: intercept 'remove' changes (orphaned edge with source=0 or target=0).
+  // onReconnect handles the actual reconnection; we just capture the orphan edge ID here.
+  const handleEdgesChange = useCallback(
+    (changes: EdgeChange[]) => {
+      const removeChange = changes.find((c) => c.type === 'remove');
+      if (removeChange) {
+        const orphanEdgeId = (removeChange as any).id;
+        setEdges((eds) => {
+          const orphan = eds.find((e) => e.id === orphanEdgeId);
+          if (!orphan) return eds;
+
+          const isOrphan = orphan.source === '0' || orphan.target === '0';
+          if (!isOrphan) {
+            // Real delete — apply normally
+            return applyEdgeChanges(changes, eds);
+          }
+
+          // Orphan: capture its ID for onReconnect, skip remove
+          pendingReconnectEdgeIdRef.current = orphanEdgeId;
+          const otherChanges = changes.filter((c) => c.type !== 'remove');
+          return otherChanges.length > 0 ? applyEdgeChanges(otherChanges, eds) : eds;
+        });
+        return;
+      }
+
+      setEdges((eds) => applyEdgeChanges(changes, eds));
     },
     [setEdges],
   );
@@ -79,9 +149,11 @@ export default function WorkflowCanvas({ initialNodes = [], initialEdges = [], e
         nodes={nodes}
         edges={edges}
         onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
+        onEdgesChange={handleEdgesChange}
         onConnect={onConnect}
         onReconnect={onReconnect}
+        onReconnectStart={onReconnectStart}
+        onReconnectEnd={onReconnectEnd}
         nodeTypes={nodeTypes}
         edgesReconnectable={true}
         defaultEdgeOptions={defaultEdgeOptions}
