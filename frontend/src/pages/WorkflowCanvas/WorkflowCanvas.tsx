@@ -43,13 +43,14 @@ function WorkflowCanvasInner({ initialNodes = [], initialEdges = [], executionId
 
   _getCanvasData = useCallback(() => ({ nodes, edges: edgesRef.current }), []);
 
-  // sync initialEdges after save — but skip empty arrays (refetch loading state)
+  // sync initialNodes + initialEdges after save (backend delete+recreate gives new IDs)
   const prevEdgesLen = useRef(0);
   useEffect(() => {
     if (initialEdges.length === 0 && prevEdgesLen.current > 0) return; // refetch loading
     prevEdgesLen.current = initialEdges.length;
+    setNodes(initialNodes);
     setEdges(initialEdges.map((e: any) => ({ ...e, reconnectable: true })));
-  }, [initialEdges]);
+  }, [initialEdges, initialNodes]);
 
   const onNodesChange = useCallback((changes: any) => {
     setNodes((nds: any) => applyNodeChanges(changes, nds));
