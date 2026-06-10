@@ -52,8 +52,8 @@ export default function WorkflowCanvas({ initialNodes = [], initialEdges = [], e
 
   const onReconnect = useCallback((oldEdge: any, newConnection: any) => {
     console.log('[reconnect]', JSON.stringify({
-      oldId: oldEdge.id, oldSrc: oldEdge.source, oldTgt: oldEdge.target,
-      newSrc: newConnection.source, newTgt: newConnection.target,
+      oldId: oldEdge.id, oldSrc: oldEdge.source, oldTgt: oldEdge.target, oldSH: oldEdge.sourceHandle,
+      newSrc: newConnection.source, newTgt: newConnection.target, newSH: newConnection.sourceHandle,
     }));
     setEdges((prev: any[]) => {
       const withoutOld = prev.filter((e: any) => e.id !== oldEdge.id);
@@ -65,6 +65,14 @@ export default function WorkflowCanvas({ initialNodes = [], initialEdges = [], e
       edgesRef.current = next;
       return next;
     });
+  }, []);
+
+  const onReconnectStart = useCallback((_event: any, _edge: any, handleType: any) => {
+    console.log('[reconnectStart]', JSON.stringify({edgeId: _edge?.id, handleType}));
+  }, []);
+
+  const onReconnectEnd = useCallback((_event: any, _edge: any, handleType: any, connectionState: any) => {
+    console.log('[reconnectEnd]', JSON.stringify({edgeId: _edge?.id, handleType, state: connectionState ? 'valid' : 'invalid'}));
   }, []);
 
   const defaultEdgeOptions = {
@@ -85,6 +93,8 @@ export default function WorkflowCanvas({ initialNodes = [], initialEdges = [], e
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}
         onReconnect={onReconnect}
+        onReconnectStart={onReconnectStart}
+        onReconnectEnd={onReconnectEnd}
         nodeTypes={nodeTypes}
         edgesReconnectable={true}
         connectionMode="loose"
