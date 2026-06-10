@@ -42,6 +42,7 @@ export default function WorkflowCanvas({ initialNodes = [], initialEdges = [], e
   }, []);
 
   const onEdgesChange = useCallback((changes: any) => {
+    console.log('[edgesChange]', JSON.stringify(changes.map((c: any) => ({type: c.type, id: c.id, item: c.item ? {src: c.item.source, tgt: c.item.target} : undefined}))));
     setEdges((eds: any) => applyEdgeChanges(changes, eds));
   }, []);
 
