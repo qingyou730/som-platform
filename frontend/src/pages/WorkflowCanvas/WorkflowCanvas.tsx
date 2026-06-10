@@ -26,7 +26,11 @@ export default function WorkflowCanvas({ initialNodes = [], initialEdges = [], e
   const edgesRef = useRef(edges);
   edgesRef.current = edges;
 
-  _getCanvasData = useCallback(() => ({ nodes, edges: edgesRef.current }), []);
+  _getCanvasData = useCallback(() => {
+    const data = { nodes, edges: edgesRef.current };
+    console.log('[savedata]', JSON.stringify(data.edges.map((e: any) => `${e.id}:${e.source}→${e.target}`)));
+    return data;
+  }, []);
 
   // sync initialEdges after save
   useEffect(() => {
@@ -45,15 +49,18 @@ export default function WorkflowCanvas({ initialNodes = [], initialEdges = [], e
     setEdges((eds: any) => addEdge({ ...connection, type: 'smoothstep', animated: true }, eds));
   }, []);
 
-  // Use plain useState — setEdges is SYNCHRONOUS, no batch queue
-  // edgesRef is the useState value itself (updated immediately on next render)
   const onReconnect = useCallback((oldEdge: any, newConnection: any) => {
+    console.log('[reconnect]', JSON.stringify({
+      oldId: oldEdge.id, oldSrc: oldEdge.source, oldTgt: oldEdge.target,
+      newSrc: newConnection.source, newTgt: newConnection.target,
+    }));
     setEdges((prev: any[]) => {
       const withoutOld = prev.filter((e: any) => e.id !== oldEdge.id);
       const next = addEdge(
         { ...newConnection, type: 'smoothstep', animated: true, reconnectable: true },
         withoutOld,
       );
+      console.log('[reconnect->done]', JSON.stringify(next.map((e: any) => `${e.id}:${e.source}→${e.target}`)));
       edgesRef.current = next;
       return next;
     });
