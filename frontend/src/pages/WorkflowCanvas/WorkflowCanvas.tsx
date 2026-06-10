@@ -41,7 +41,7 @@ function WorkflowCanvasInner({ initialNodes = [], initialEdges = [], executionId
   const edgesRef = useRef(edges);
   edgesRef.current = edges;
 
-  _getCanvasData = useCallback(() => ({ nodes, edges: edgesRef.current }), []);
+  _getCanvasData = useCallback(() => ({ nodes, edges: edgesRef.current }), [nodes]);
 
   // sync initialNodes + initialEdges after save (backend delete+recreate gives new IDs)
   const prevEdgesLen = useRef(0);
