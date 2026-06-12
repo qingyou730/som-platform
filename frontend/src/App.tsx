@@ -15,6 +15,18 @@ import AlertRulesPage from './pages/AlertRules';
 import AlertRuleCreatePage from './pages/AlertRules/AlertRuleCreatePage';
 import AlertRuleEditPage from './pages/AlertRules/AlertRuleEditPage';
 import AssetOverview from './pages/Assets';
+import CMDBModelManage from './pages/CMDB/ModelManage';
+import CMDBInstanceList from './pages/CMDB/InstanceList';
+import CMDBInstanceDetail from './pages/CMDB/InstanceDetail';
+import CMDBTopologyManage from './pages/CMDB/TopologyManage';
+import CMDBDataMigration from './pages/CMDB/DataMigration';
+import CMDBSearchPage from './pages/CMDB/SearchPage';
+import CMDBTopologyGraph from './pages/CMDB/TopologyGraph';
+import CMDBDiscoveryManage from './pages/CMDB/DiscoveryManage';
+import CMDBChangeRecordsPage from './pages/CMDB/ChangeRecordsPage';
+import CMDBChangeRecordDetail from './pages/CMDB/ChangeRecordDetail';
+import TestReactFlow from './pages/CMDB/TestReactFlow';
+import CMDBReports from './pages/CMDB/CMDBReports';
 import CredentialsPage from './pages/Operations/CredentialsPage';
 import HostsPage from './pages/Operations/HostsPage';
 import ScriptsPage from './pages/Operations/ScriptsPage';
@@ -63,6 +75,18 @@ export default function App() {
               <Route path="alerts/new" element={<AlertRuleCreatePage />} />
               <Route path="alerts/:id/edit" element={<AlertRuleEditPage />} />
               <Route path="monitoring/configs" element={<PrometheusConfigPage />} />
+              {/* CMDB routes - Phase 1a */}
+              <Route path="cmdb/models" element={<CMDBModelManage />} />
+              <Route path="cmdb/instances" element={<CMDBInstanceList />} />
+              <Route path="cmdb/instances/:id" element={<CMDBInstanceDetail />} />
+              <Route path="cmdb/topology" element={<CMDBTopologyManage />} />
+              <Route path="cmdb/migrate" element={<CMDBDataMigration />} />
+              <Route path="cmdb/test-rf" element={<TestReactFlow />} />
+              <Route path="cmdb/graph" element={<CMDBTopologyGraph />} />
+              <Route path="cmdb/graph/:id" element={<CMDBTopologyGraph />} />
+              <Route path="cmdb/search" element={<CMDBSearchPage />} />
+              <Route path="cmdb/discovery" element={<CMDBDiscoveryManage />} />
+              <Route path="cmdb/reports" element={<CMDBReports />} />
               <Route path="assets" element={<AssetOverview />} />
               <Route path="assets/servers" element={<AssetOverview />} />
               <Route path="assets/services" element={<AssetOverview />} />

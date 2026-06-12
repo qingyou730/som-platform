@@ -5,6 +5,7 @@ import (
 	"log"
 
 	"som-platform/config"
+	cmdb "som-platform/models/cmdb"
 	"som-platform/pkg/logger"
 
 	"gorm.io/driver/mysql"
@@ -34,6 +35,16 @@ func InitDB(cfg config.DatabaseConfig) (*gorm.DB, error) {
 		&WorkflowExecution{}, &WorkflowExecutionLog{}, // Phase 33: Workflow execution
 	); err != nil {
 		log.Printf("warning: AutoMigrate failed: %v", err)
+	}
+
+	// CMDB tables AutoMigrate (Phase 1a)
+	if err := cmdb.AutoMigrate(db); err != nil {
+		log.Printf("warning: CMDB AutoMigrate failed: %v", err)
+	}
+
+	// Seed built-in CMDB models
+	if err := cmdb.SeedBuiltinModels(db); err != nil {
+		log.Printf("warning: CMDB seed failed: %v", err)
 	}
 
 	// Custom migrations for schema changes that AutoMigrate can't handle
