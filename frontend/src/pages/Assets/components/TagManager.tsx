@@ -3,7 +3,7 @@ import { Table, Tag, Button, Space, Modal, Form, Input, Popconfirm, message } fr
 import { DeleteOutlined } from '@ant-design/icons';
 import { useTags } from '../hooks/useAssets';
 
-const PRESET_COLORS = ['#1890ff', '#52c41a', '#faad14', '#f5222d', '#722ed1', '#13c2c2'];
+const PRESET_COLORS = ['#1890ff', '#16a34a', '#f59e0b', '#f5222d', '#722ed1', '#13c2c2'];
 
 export function TagManager() {
   const { tags, isLoading, create, delete: deleteTag, isCreating } = useTags();
@@ -48,7 +48,7 @@ export function TagManager() {
             height: 24,
             borderRadius: 4,
             backgroundColor: color,
-            border: '1px solid #d9d9d9',
+            border: '1px solid #e6eaf0',
           }}
         />
       ),
@@ -110,7 +110,7 @@ export function TagManager() {
                     borderRadius: 4,
                     backgroundColor: color,
                     cursor: 'pointer',
-                    border: form.getFieldValue('color') === color ? '2px solid #000' : '1px solid #d9d9d9',
+                    border: form.getFieldValue('color') === color ? '2px solid #000' : '1px solid #e6eaf0',
                   }}
                   onClick={() => form.setFieldValue('color', color)}
                 />

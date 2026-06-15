@@ -30,7 +30,7 @@ function InlineFallback({ message, onReset }: { message: string; onReset: () => 
     <div
       style={{
         background: '#ffffff',
-        border: '1px solid #f0f0f0',
+        border: '1px solid #e6eaf0',
         borderRadius: '8px',
         padding: '16px',
         margin: '16px 0',
@@ -39,7 +39,7 @@ function InlineFallback({ message, onReset }: { message: string; onReset: () => 
     >
       <div
         style={{
-          color: '#ff4d4f',
+          color: '#ef4444',
           fontSize: '16px',
           fontWeight: 600,
           marginBottom: '8px',
@@ -49,7 +49,7 @@ function InlineFallback({ message, onReset }: { message: string; onReset: () => 
       </div>
       <div
         style={{
-          color: '#666',
+          color: '#6b7280',
           fontSize: '14px',
           marginBottom: '16px',
         }}

@@ -76,7 +76,7 @@ export default function DataMigration() {
                   title="已迁移"
                   value={result.servers}
                   suffix="台服务器"
-                  valueStyle={{ color: '#3f8600' }}
+                  valueStyle={{ color: '#16a34a' }}
                 />
               )}
             </Space>
@@ -105,7 +105,7 @@ export default function DataMigration() {
                   title="已迁移"
                   value={result.services}
                   suffix="个服务"
-                  valueStyle={{ color: '#3f8600' }}
+                  valueStyle={{ color: '#16a34a' }}
                 />
               )}
             </Space>

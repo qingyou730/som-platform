@@ -108,10 +108,10 @@ export default function MainLayout() {
             { key: '/settings', label: '系统设置' },
           ],
         };
-        setMenuItems([...filteredItems, workflowMenu, kubernetesMenu, operationsMenu, systemManagementMenu]);
+        setMenuItems(buildSidebarGroups(filteredItems, [workflowMenu, kubernetesMenu, operationsMenu], [systemManagementMenu]));
       })
       .catch(() => {
-        setMenuItems([
+        const fallbackOverviewItems = [
           { key: '/', icon: <DashboardOutlined />, label: '仪表盘' },
           {
             key: 'monitoring',
@@ -132,6 +132,8 @@ export default function MainLayout() {
               { key: '/assets', label: '资产概览' },
             ],
           },
+        ];
+        const fallbackWorkspaceItems = [
           {
             key: 'kubernetes',
             icon: <CloudOutlined />,
@@ -176,6 +178,8 @@ export default function MainLayout() {
               { key: '/announcements', label: '系统公告' },
             ],
           },
+        ];
+        const fallbackSystemItems = [
           {
             key: 'system',
             icon: <SettingOutlined />,
@@ -184,9 +188,18 @@ export default function MainLayout() {
               { key: '/settings', label: '系统设置' },
             ],
           },
-        ]);
+        ];
+        setMenuItems(buildSidebarGroups(fallbackOverviewItems, fallbackWorkspaceItems, fallbackSystemItems));
       });
   }, []);
+
+  function buildSidebarGroups(overviewItems: any[], workspaceItems: any[], systemItems: any[]) {
+    return [
+      { type: 'group', label: '总览', children: overviewItems },
+      { type: 'group', label: '工作区', children: workspaceItems },
+      { type: 'group', label: '系统', children: systemItems },
+    ].filter(group => group.children.length > 0);
+  }
 
   function transformMenuItems(items: ApiMenuItem[]): any[] {
     return items.map(item => ({
@@ -214,11 +227,13 @@ export default function MainLayout() {
       <Sider
         collapsible
         collapsed={collapsed}
+        collapsedWidth={68}
         onCollapse={(val) => setCollapsed(val)}
+        trigger={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
         theme="light"
-        className="app-sider"
-        width={248}
-        style={{ height: '100vh', flexShrink: 0, background: '#fff', borderRight: '1px solid #e6edf5' }}
+        className="app-sider app-sider-raple"
+        width={213}
+        style={{ height: '100vh', flexShrink: 0, background: '#fff', borderRight: '1px solid #e6eaf0' }}
         breakpoint="lg"
         onBreakpoint={(broken) => setCollapsed(broken)}
       >
@@ -244,7 +259,7 @@ export default function MainLayout() {
         />
       </Sider>
       <Layout style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
-        <Header className="app-header" style={{ background: '#fff', padding: '0 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #e6edf5', flexShrink: 0, height: 64 }}>
+        <Header className="app-header" style={{ background: '#fff', padding: '0 28px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #e6eaf0', flexShrink: 0, height: 56 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             {collapsed
               ? <MenuUnfoldOutlined className="app-header-icon" onClick={() => setCollapsed(false)} />
@@ -255,17 +270,17 @@ export default function MainLayout() {
               <span className="app-header-subtitle">统一管理监控、Kubernetes、自动化执行与审批</span>
             </div>
           </div>
-          <Space size={16}>
-            <Tag color="blue" className="app-env-tag">Production Ready</Tag>
+          <Space size={14}>
+            <Tag color="blue" className="app-env-tag">平台在线</Tag>
             <Dropdown menu={userDropdownItems} placement="bottomRight">
               <Space className="app-user-menu">
-                <Avatar icon={<UserOutlined />} style={{ backgroundColor: '#2563eb' }} />
-              <span style={{ color: '#333', fontWeight: 500 }}>{user?.username || user?.email}</span>
+                <Avatar icon={<UserOutlined />} style={{ backgroundColor: '#0f6fff' }} />
+                <span className="app-user-name">{user?.username || user?.email}</span>
               </Space>
             </Dropdown>
           </Space>
         </Header>
-        <Content className="app-content" style={{ flex: 1, padding: 24, background: '#f5f7fb', overflow: 'auto' }}>
+        <Content className="app-content" style={{ flex: 1, padding: 24, background: '#f1f3f6', overflow: 'auto' }}>
           <Outlet />
         </Content>
       </Layout>

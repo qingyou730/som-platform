@@ -15,10 +15,10 @@ export interface ShellScriptNodeData extends Record<string, unknown> {
 export type ShellScriptNodeType = Node<ShellScriptNodeData, 'shellScript'>;
 
 const statusConfig: Record<string, { color: string; icon: React.ReactNode }> = {
-  pending: { color: '#fa8c16', icon: <ClockCircleOutlined /> },
-  running: { color: '#1677ff', icon: <LoadingOutlined /> },
-  success: { color: '#52c41a', icon: <CheckCircleOutlined /> },
-  failed: { color: '#ff4d4f', icon: <CloseCircleOutlined /> },
+  pending: { color: '#f59e0b', icon: <ClockCircleOutlined /> },
+  running: { color: '#0f6fff', icon: <LoadingOutlined /> },
+  success: { color: '#16a34a', icon: <CheckCircleOutlined /> },
+  failed: { color: '#ef4444', icon: <CloseCircleOutlined /> },
 };
 
 /** Border radius for the CSS `border-radius` property */
@@ -29,7 +29,7 @@ const handleStyle = {
   target: {
     width: 10,
     height: 10,
-    background: '#52c41a',
+    background: '#16a34a',
     border: '2px solid #fff',
     transition: 'transform 0.15s, box-shadow 0.15s',
     cursor: 'crosshair',
@@ -37,7 +37,7 @@ const handleStyle = {
   source: {
     width: 10,
     height: 10,
-    background: '#1677ff',
+    background: '#0f6fff',
     border: '2px solid #fff',
     transition: 'transform 0.15s, box-shadow 0.15s',
     cursor: 'crosshair',
@@ -53,14 +53,14 @@ export function ShellScriptNode({ data, selected }: NodeProps<ShellScriptNodeTyp
   return (
     <div
       style={{
-        border: selected ? '2px solid #1677ff' : '1px solid #d9d9d9',
+        border: selected ? '2px solid #0f6fff' : '1px solid #e6eaf0',
         borderRadius: BORDER_RADIUS,
         padding: '14px 16px',
         minWidth: 180,
-        backgroundColor: selected ? '#f0f5ff' : '#fff',
+        backgroundColor: selected ? '#eef5ff' : '#fff',
         boxShadow: selected
-          ? '0 4px 16px rgba(22, 119, 255, 0.25)'
-          : '0 2px 8px rgba(0,0,0,0.08)',
+          ? '0 0 0 3px rgba(15, 111, 255, 0.10)'
+          : '0 4px 16px rgba(17, 24, 39, 0.04)',
         position: 'relative',
         transition: 'box-shadow 0.2s, border-color 0.2s, background-color 0.2s',
       }}
@@ -121,23 +121,23 @@ export function ShellScriptNode({ data, selected }: NodeProps<ShellScriptNodeTyp
             width: 28,
             height: 28,
             borderRadius: 6,
-            background: '#e6f4ff',
+            background: '#eef5ff',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <CodeOutlined style={{ fontSize: 16, color: '#1677ff' }} />
+          <CodeOutlined style={{ fontSize: 16, color: '#0f6fff' }} />
         </div>
         <div>
           <div style={{ fontWeight: 600, fontSize: 13, lineHeight: 1.3 }}>
             {data.label || 'Shell Script'}
           </div>
-          <div style={{ fontSize: 11, color: '#999' }}>shellScript</div>
+          <div style={{ fontSize: 11, color: '#9ca3af' }}>shellScript</div>
         </div>
       </div>
 
-      <div style={{ fontSize: 12, color: '#666', lineHeight: 1.6 }}>
+      <div style={{ fontSize: 12, color: '#6b7280', lineHeight: 1.6 }}>
         {data.scriptName ? (
           <div>脚本: {data.scriptName}</div>
         ) : data.hostId ? (
@@ -146,12 +146,12 @@ export function ShellScriptNode({ data, selected }: NodeProps<ShellScriptNodeTyp
           <div style={{ color: '#bbb', fontStyle: 'italic' }}>未配置</div>
         )}
         {data.hostName && (
-          <div style={{ fontSize: 11, color: '#999' }}>
+          <div style={{ fontSize: 11, color: '#9ca3af' }}>
             主机: {data.hostName}
           </div>
         )}
         {data.parameters && (
-          <div style={{ fontSize: 11, color: '#999' }}>
+          <div style={{ fontSize: 11, color: '#9ca3af' }}>
             参数: {data.parameters}
           </div>
         )}

@@ -21,7 +21,7 @@ export function ClusterSelector({ clusters, selected, onChange, loading }: Clust
         <Select.Option key={c.id} value={c.id}>
           {c.name}
           {c.labels && c.labels.length > 0 && (
-            <span style={{ marginLeft: 8, color: '#999' }}>
+            <span style={{ marginLeft: 8, color: '#9ca3af' }}>
               {c.labels.map((l) => (
                 <Tag key={l} style={{ marginLeft: 4 }}>
                   {l}

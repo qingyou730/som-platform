@@ -16,14 +16,14 @@ const priorityConfig = {
   },
   high: {
     type: 'warning' as const,
-    color: '#faad14',
+    color: '#f59e0b',
     tagColor: 'orange',
     closable: true, // D-03: can be dismissed
     label: '重要',
   },
   urgent: {
     type: 'error' as const,
-    color: '#ff4d4f',
+    color: '#ef4444',
     tagColor: 'red',
     closable: false, // D-04: cannot be closed, but requires Modal acknowledgment
     label: '紧急',
@@ -102,7 +102,7 @@ export function AnnouncementBanner() {
                 >
                   <Tag color={config.tagColor}>{config.label}</Tag>
                   {announcement.title}
-                  <span style={{ marginLeft: 8, fontSize: 12, color: '#ff4d4f' }}>（点击查看）</span>
+                  <span style={{ marginLeft: 8, fontSize: 12, color: '#ef4444' }}>（点击查看）</span>
                 </span>
               }
               description={announcement.content.substring(0, 100)}
@@ -116,7 +116,7 @@ export function AnnouncementBanner() {
       {/* REVIEW FIX (HIGH): Urgent announcement Modal - forced acknowledgment */}
       <Modal
         title={
-          <span style={{ color: '#ff4d4f' }}>
+          <span style={{ color: '#ef4444' }}>
             <NotificationOutlined style={{ marginRight: 8 }} />
             紧急公告
           </span>
@@ -128,7 +128,7 @@ export function AnnouncementBanner() {
             key="acknowledge"
             onClick={handleUrgentConfirm}
             style={{
-              backgroundColor: '#ff4d4f',
+              backgroundColor: '#ef4444',
               color: 'white',
               border: 'none',
               padding: '8px 24px',
@@ -150,14 +150,14 @@ export function AnnouncementBanner() {
             <div
               style={{
                 backgroundColor: '#fff1f0',
-                borderLeft: '4px solid #ff4d4f',
+                borderLeft: '4px solid #ef4444',
                 padding: 16,
                 borderRadius: 4,
               }}
             >
               {urgentModal.content}
             </div>
-            <div style={{ marginTop: 16, fontSize: 12, color: '#999' }}>
+            <div style={{ marginTop: 16, fontSize: 12, color: '#9ca3af' }}>
               发布时间: {new Date(urgentModal.createdAt).toLocaleString('zh-CN')}
             </div>
           </div>

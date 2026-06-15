@@ -9,14 +9,14 @@ import { cmdbApi } from '../../api/cmdb';
 const { Title } = Typography;
 
 function CMDBCustomNode({ data }: any) {
-  const colors: any = { normal: '#52c41a', maintenance: '#faad14', offline: '#d9d9d9' };
+  const colors: any = { normal: '#16a34a', maintenance: '#f59e0b', offline: '#e6eaf0' };
   return (
     <div style={{
-      background: '#fff', border: `2px solid ${colors[data.status] || '#d9d9d9'}`,
-      borderRadius: 8, padding: '10px 16px', minWidth: 140, boxShadow: '0 2px 6px rgba(0,0,0,0.08)',
+      background: '#fff', border: `2px solid ${colors[data.status] || '#e6eaf0'}`,
+      borderRadius: 8, padding: '10px 16px', minWidth: 140, boxShadow: '0 4px 16px rgba(17, 24, 39, 0.04)',
     }}>
       <div style={{ fontWeight: 600, fontSize: 14 }}>{data.label}</div>
-      <div style={{ fontSize: 11, color: '#888' }}>{data.modelName}</div>
+      <div style={{ fontSize: 11, color: '#9ca3af' }}>{data.modelName}</div>
     </div>
   );
 }
@@ -84,7 +84,7 @@ export default function TopologyGraphPage() {
           </Space>
         </div>
       </div>
-      <div style={{ flex: 1, position: 'relative', borderRadius: 8, overflow: 'hidden', background: '#f5f5f5' }}>
+      <div style={{ flex: 1, position: 'relative', borderRadius: 8, overflow: 'hidden', background: '#f8fafc' }}>
         {!selectedId ? <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}><Empty description="请选择实例" /></div>
         : loading ? <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}>加载中...</div>
         : !graphData ? <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100%' }}><Empty description="暂无关联关系" /></div>
@@ -96,7 +96,7 @@ export default function TopologyGraphPage() {
                 edges={graphData.edges}
                 nodeTypes={nodeTypes}
                 fitView fitViewOptions={{ padding: 0.3 }}
-                style={{ background: '#f5f5f5', width: '100%', height: '100%' }}
+                style={{ background: '#f8fafc', width: '100%', height: '100%' }}
               />
             </ReactFlowProvider>
           </div>

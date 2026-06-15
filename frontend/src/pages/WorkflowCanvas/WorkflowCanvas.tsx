@@ -136,7 +136,7 @@ function WorkflowCanvasInner({ initialNodes = [], initialEdges = [], executionId
           fitView={false}
           deleteKeyCode={['Backspace', 'Delete']}
           multiSelectionKeyCode="Shift"
-          style={{ backgroundColor: '#f5f5f5' }}
+          style={{ backgroundColor: '#f8fafc' }}
         />
       </div>
       <ConfigPanel

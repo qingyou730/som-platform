@@ -71,7 +71,7 @@ export default function TopologyManage() {
       key: String(n.id),
       title: (
         <span>
-          <FolderOutlined style={{ marginRight: 6, color: '#1677ff' }} />
+          <FolderOutlined style={{ marginRight: 6, color: '#0f6fff' }} />
           {n.name}
           <Text type="secondary" style={{ fontSize: 11, marginLeft: 6 }}>
             ({LEVEL_OPTIONS.find(l => l.value === n.level)?.label || n.level})

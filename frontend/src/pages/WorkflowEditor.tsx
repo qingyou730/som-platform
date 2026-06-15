@@ -210,7 +210,7 @@ export default function WorkflowEditorPage() {
           style={{ marginRight: 8 }}
         />
         全链路 #{exec.id}
-        <span style={{ marginLeft: 8, color: '#999', fontSize: 12 }}>
+        <span style={{ marginLeft: 8, color: '#9ca3af', fontSize: 12 }}>
           {new Date(exec.createdAt).toLocaleString('zh-CN')}
         </span>
       </span>
@@ -238,7 +238,7 @@ export default function WorkflowEditorPage() {
       <div
         style={{
           padding: '12px 24px',
-          borderBottom: '1px solid #f0f0f0',
+          borderBottom: '1px solid #e6eaf0',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -263,7 +263,7 @@ export default function WorkflowEditorPage() {
             保存
           </Button>
           <Tooltip title={requiresApproval ? '已启用审批，执行需审批' : '未启用审批，可直接执行'}>
-            <Space style={{ color: '#666' }}>
+            <Space style={{ color: '#6b7280' }}>
               <AuditOutlined />
               <span style={{ fontSize: 13 }}>需审批</span>
               <Switch

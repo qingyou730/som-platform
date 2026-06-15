@@ -18,7 +18,7 @@ const handleStyle = {
   target: {
     width: 10,
     height: 10,
-    background: '#52c41a',
+    background: '#16a34a',
     border: '2px solid #fff',
     transition: 'transform 0.15s, box-shadow 0.15s',
     cursor: 'crosshair',
@@ -26,7 +26,7 @@ const handleStyle = {
   source: {
     width: 10,
     height: 10,
-    background: '#1677ff',
+    background: '#0f6fff',
     border: '2px solid #fff',
     transition: 'transform 0.15s, box-shadow 0.15s',
     cursor: 'crosshair',
@@ -49,12 +49,12 @@ export function ConditionNode({ data, selected }: NodeProps<ConditionNodeType>) 
           width: '100%',
           height: '100%',
           transform: 'rotate(45deg)',
-          border: selected ? '2px solid #1677ff' : '1px solid #d9d9d9',
+          border: selected ? '2px solid #0f6fff' : '1px solid #e6eaf0',
           borderRadius: BORDER_RADIUS,
-          backgroundColor: selected ? '#fffbe6' : '#fff',
+          backgroundColor: selected ? '#fff6e3' : '#fff',
           boxShadow: selected
-            ? '0 4px 16px rgba(22, 119, 255, 0.25)'
-            : '0 2px 8px rgba(0,0,0,0.08)',
+            ? '0 0 0 3px rgba(245, 158, 11, 0.12)'
+            : '0 4px 16px rgba(17, 24, 39, 0.04)',
           transition: 'box-shadow 0.2s, border-color 0.2s, background-color 0.2s',
           pointerEvents: 'none',
         }}
@@ -83,7 +83,7 @@ export function ConditionNode({ data, selected }: NodeProps<ConditionNodeType>) 
         <div
           style={{
             fontSize: 11,
-            color: '#666',
+            color: '#6b7280',
             textAlign: 'center',
             lineHeight: 1.4,
             overflow: 'hidden',
