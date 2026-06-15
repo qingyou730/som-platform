@@ -1,11 +1,9 @@
-import { Card, Statistic, Typography, Skeleton, Table, Button, Modal, Tag } from 'antd';
+import { Card, Skeleton, Table, Button, Modal, Tag } from 'antd';
 import { UserOutlined, SafetyOutlined, PlayCircleOutlined, CloudServerOutlined, ReloadOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { AnnouncementBanner } from '../components/AnnouncementBanner';
 import { dashboardApi } from '../api/dashboard';
-
-const { Title } = Typography;
 
 const statusColors: Record<string, string> = {
   success: 'green',
@@ -13,6 +11,56 @@ const statusColors: Record<string, string> = {
   partial: 'orange',
   cancelled: 'default',
 };
+
+interface DashboardStatCardProps {
+  title: string;
+  value: number | string;
+  suffix?: string;
+  footnote: string;
+  icon: ReactNode;
+  iconTone?: 'primary' | 'success' | 'warning' | 'neutral';
+  loading?: boolean;
+  clickable?: boolean;
+  onClick?: () => void;
+}
+
+function DashboardStatCard({
+  title,
+  value,
+  suffix,
+  footnote,
+  icon,
+  iconTone = 'primary',
+  loading,
+  clickable,
+  onClick,
+}: DashboardStatCardProps) {
+  return (
+    <Card
+      hoverable={clickable}
+      className={`dashboard-stat-card ${clickable ? 'dashboard-clickable-card' : ''}`}
+      onClick={onClick}
+    >
+      {loading ? (
+        <Skeleton active paragraph={{ rows: 2 }} />
+      ) : (
+        <div className="dashboard-stat-body">
+          <div className="dashboard-stat-top">
+            <span className="dashboard-stat-label">{title}</span>
+            <span className={`dashboard-stat-icon ${iconTone}`}>{icon}</span>
+          </div>
+          <div>
+            <div className="dashboard-stat-value">
+              <span className="dashboard-stat-number">{value}</span>
+              {suffix && <span className="dashboard-stat-suffix">{suffix}</span>}
+            </div>
+            <div className="dashboard-stat-footnote">{footnote}</div>
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
 
 export default function DashboardPage() {
   const [usersModalOpen, setUsersModalOpen] = useState(false);
@@ -73,75 +121,96 @@ export default function DashboardPage() {
   });
 
   return (
-    <div>
-      <Title level={1} className="mb-6">欢迎使用 SOM-Platform</Title>
+    <div className="page-shell">
+      <div className="dashboard-hero">
+        <div className="dashboard-hero-content">
+          <div>
+            <h1 className="dashboard-hero-title">SOM-Platform 运维控制台</h1>
+            <div className="dashboard-hero-text">
+              汇聚监控、Kubernetes、资产、自动化执行和审批流程，保持团队对生产状态的共同视角。
+            </div>
+          </div>
+          <div className="dashboard-status-pills">
+            <span className="dashboard-status-pill">
+              <span className="dashboard-status-dot" />
+              平台在线
+            </span>
+            <span className="dashboard-status-pill">60s 自动刷新</span>
+            <span className="dashboard-status-pill">v2.3 规划中</span>
+          </div>
+        </div>
+      </div>
+
       <AnnouncementBanner />
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card
-          hoverable
-          className="dashboard-clickable-card"
+        <DashboardStatCard
+          title="在线用户"
+          value={onlineUsers}
+          footnote="最近 10 分钟有活跃请求的用户"
+          icon={<UserOutlined />}
+          loading={onlineLoading}
+          clickable
           onClick={() => {
             setUsersModalOpen(true);
             refetchUsersList();
           }}
-        >
-          {onlineLoading ? (
-            <Skeleton active paragraph={{ rows: 1 }} />
-          ) : (
-            <Statistic title="在线用户" value={onlineUsers} prefix={<UserOutlined />} />
-          )}
-        </Card>
-        <Card
-          hoverable
-          className="dashboard-clickable-card"
+        />
+        <DashboardStatCard
+          title="活跃角色"
+          value={activeRoles}
+          footnote="今日产生操作记录的角色数"
+          icon={<SafetyOutlined />}
+          iconTone="success"
+          loading={rolesLoading}
+          clickable
           onClick={() => {
             setRolesModalOpen(true);
             refetchRolesList();
           }}
-        >
-          {rolesLoading ? (
-            <Skeleton active paragraph={{ rows: 1 }} />
-          ) : (
-            <Statistic title="活跃角色" value={activeRoles} prefix={<SafetyOutlined />} />
-          )}
-        </Card>
-        <Card
-          hoverable
-          className="dashboard-clickable-card"
+        />
+        <DashboardStatCard
+          title="今日执行"
+          value={execStats?.total ?? 0}
+          suffix={`成功率 ${execStats?.successRate?.toFixed(1) ?? 0}%`}
+          footnote="脚本和工作流执行统计"
+          icon={<PlayCircleOutlined />}
+          iconTone="warning"
+          loading={execLoading}
+          clickable
           onClick={() => {
             setExecModalOpen(true);
             refetchExecutionsList();
           }}
-        >
-          {execLoading ? (
-            <Skeleton active paragraph={{ rows: 1 }} />
-          ) : (
-            <Statistic
-              title="今日执行"
-              value={execStats?.total ?? 0}
-              suffix={`/ 成功率: ${execStats?.successRate?.toFixed(1) ?? 0}%`}
-              prefix={<PlayCircleOutlined />}
-            />
-          )}
-        </Card>
-        <Card>
-          {monitoringLoading ? (
-            <Skeleton active paragraph={{ rows: 1 }} />
-          ) : (
-            <Statistic title="监控节点" value={monitoringNodes} prefix={<CloudServerOutlined />} />
-          )}
-        </Card>
+        />
+        <DashboardStatCard
+          title="监控节点"
+          value={monitoringNodes}
+          footnote="Prometheus 当前可观测实例"
+          icon={<CloudServerOutlined />}
+          iconTone="neutral"
+          loading={monitoringLoading}
+        />
       </div>
-      <Card title="系统状态" className="mt-6">
-        <div className="space-y-2">
-          <p className="text-gray-600">v2.1 已完成的功能模块：</p>
-          <ul className="list-disc list-inside text-gray-500 text-sm space-y-1">
-            <li>监控中心 — 监控看板、告警管理、告警规则、Prometheus 配置</li>
-            <li>资产管理 — 服务器、服务、标签管理</li>
-            <li>Kubernetes — 集群管理、总览、弹性伸缩、Deployment/Service/Pod/ConfigMap/Secret</li>
-            <li>运维工具 — 凭证管理、主机管理、脚本管理、执行历史、用户管理、审批、公告</li>
-          </ul>
-          <p className="text-gray-400 text-sm mt-3">后续版本将持续完善功能...</p>
+
+      <Card title="系统状态">
+        <div className="system-status-grid">
+          <div className="system-status-item">
+            <strong>监控中心</strong>
+            <span>监控看板、告警管理、告警规则、Prometheus 配置</span>
+          </div>
+          <div className="system-status-item">
+            <strong>Kubernetes</strong>
+            <span>集群管理、资源详情、日志流、HPA 弹性伸缩</span>
+          </div>
+          <div className="system-status-item">
+            <strong>自动化运维</strong>
+            <span>凭证、主机、脚本、执行历史和实时输出</span>
+          </div>
+          <div className="system-status-item">
+            <strong>工作流审批</strong>
+            <span>可视化编排、条件分支、人工审批和执行追踪</span>
+          </div>
         </div>
       </Card>
 

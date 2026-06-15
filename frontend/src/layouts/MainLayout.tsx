@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Layout, Menu, Avatar, Dropdown, Space } from 'antd';
+import { Layout, Menu, Avatar, Dropdown, Space, Tag } from 'antd';
 import {
   MenuFoldOutlined, MenuUnfoldOutlined, UserOutlined, LogoutOutlined,
   DashboardOutlined, SettingOutlined, LineChartOutlined, AppstoreOutlined,
@@ -210,24 +210,32 @@ export default function MainLayout() {
   };
 
   return (
-    <Layout style={{ display: 'flex', flexDirection: 'row', height: '100vh', minHeight: '100vh' }}>
+    <Layout className="app-shell" style={{ display: 'flex', flexDirection: 'row', height: '100vh', minHeight: '100vh' }}>
       <Sider
         collapsible
         collapsed={collapsed}
         onCollapse={(val) => setCollapsed(val)}
-        theme="dark"
-        style={{ height: '100vh', flexShrink: 0 }}
+        theme="light"
+        className="app-sider"
+        width={248}
+        style={{ height: '100vh', flexShrink: 0, background: '#fff', borderRight: '1px solid #e6edf5' }}
         breakpoint="lg"
         onBreakpoint={(broken) => setCollapsed(broken)}
       >
-        <div className="h-16 flex items-center justify-center border-b border-gray-700">
-          <span className="text-white text-lg font-bold">
-            {collapsed ? 'SOM' : 'SOM-Platform'}
-          </span>
+        <div className={`app-brand ${collapsed ? 'app-brand-collapsed' : ''}`}>
+          {collapsed ? (
+            <span className="app-brand-compact">SOM</span>
+          ) : (
+            <div className="app-brand-copy">
+              <span className="app-brand-title">SOM-Platform</span>
+              <span className="app-brand-subtitle">运维管理控制台</span>
+            </div>
+          )}
         </div>
         <Menu
-          theme="dark"
+          theme="light"
           mode="inline"
+          className="app-menu"
           selectedKeys={[location.pathname]}
           openKeys={openKeys}
           items={menuItems}
@@ -236,21 +244,28 @@ export default function MainLayout() {
         />
       </Sider>
       <Layout style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
-        <Header style={{ background: '#fff', padding: '0 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #f0f0f0', flexShrink: 0, height: 64 }}>
-          <div style={{ display: 'flex', alignItems: 'center' }}>
+        <Header className="app-header" style={{ background: '#fff', padding: '0 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #e6edf5', flexShrink: 0, height: 64 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             {collapsed
-              ? <MenuUnfoldOutlined style={{ fontSize: 18, cursor: 'pointer', color: '#333' }} onClick={() => setCollapsed(false)} />
-              : <MenuFoldOutlined style={{ fontSize: 18, cursor: 'pointer', color: '#333' }} onClick={() => setCollapsed(true)} />
+              ? <MenuUnfoldOutlined className="app-header-icon" onClick={() => setCollapsed(false)} />
+              : <MenuFoldOutlined className="app-header-icon" onClick={() => setCollapsed(true)} />
             }
+            <div className="app-header-copy">
+              <span className="app-header-title">运维管理控制台</span>
+              <span className="app-header-subtitle">统一管理监控、Kubernetes、自动化执行与审批</span>
+            </div>
           </div>
-          <Dropdown menu={userDropdownItems} placement="bottomRight">
-            <Space style={{ cursor: 'pointer' }}>
-              <Avatar icon={<UserOutlined />} style={{ backgroundColor: '#1677ff' }} />
+          <Space size={16}>
+            <Tag color="blue" className="app-env-tag">Production Ready</Tag>
+            <Dropdown menu={userDropdownItems} placement="bottomRight">
+              <Space className="app-user-menu">
+                <Avatar icon={<UserOutlined />} style={{ backgroundColor: '#2563eb' }} />
               <span style={{ color: '#333', fontWeight: 500 }}>{user?.username || user?.email}</span>
-            </Space>
-          </Dropdown>
+              </Space>
+            </Dropdown>
+          </Space>
         </Header>
-        <Content style={{ flex: 1, padding: 24, background: '#f0f2f5', overflow: 'auto' }}>
+        <Content className="app-content" style={{ flex: 1, padding: 24, background: '#f5f7fb', overflow: 'auto' }}>
           <Outlet />
         </Content>
       </Layout>

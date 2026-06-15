@@ -1,9 +1,7 @@
-import { Form, Input, Button, Card, Typography, message } from 'antd';
+import { Form, Input, Button, Card, message } from 'antd';
 import { UserOutlined, LockOutlined, MailOutlined } from '@ant-design/icons';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
-
-const { Title } = Typography;
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -20,10 +18,40 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <Card className="w-full max-w-md shadow-lg">
-        <Title level={3} className="text-center mb-8">SOM-Platform 注册</Title>
-        {error && <div className="mb-4 p-3 bg-red-50 text-red-600 rounded">{error}</div>}
+    <div className="auth-shell">
+      <section className="auth-info">
+        <div className="auth-info-inner">
+          <div className="auth-logo-row">
+            <div>
+              <div className="auth-product-name">SOM-Platform</div>
+              <div className="auth-product-subtitle">智能运维管理平台</div>
+            </div>
+          </div>
+          <h1 className="auth-heading">让团队从同一个入口开始协作。</h1>
+          <p className="auth-description">
+            注册后账号会进入审批流程，通过后即可访问平台功能和对应权限范围内的运维资源。
+          </p>
+          <div className="auth-feature-grid">
+            <div className="auth-feature">
+              <strong>本地认证</strong>
+              <span>快速上线，预留企业认证扩展</span>
+            </div>
+            <div className="auth-feature">
+              <strong>角色权限</strong>
+              <span>按角色控制用户和操作范围</span>
+            </div>
+            <div className="auth-feature">
+              <strong>审批留痕</strong>
+              <span>注册与操作记录可追踪</span>
+            </div>
+          </div>
+        </div>
+      </section>
+      <main className="auth-form-wrap">
+        <Card className="auth-card">
+        <h2 className="auth-form-title">注册账号</h2>
+        <p className="auth-form-subtitle">创建账号后等待管理员审批。</p>
+        {error && <div className="auth-error">{error}</div>}
         <Form onFinish={onFinish} size="large">
           <Form.Item name="email" rules={[
             { required: true, message: '请输入邮箱' },
@@ -66,6 +94,7 @@ export default function RegisterPage() {
           </div>
         </Form>
       </Card>
+      </main>
     </div>
   );
 }

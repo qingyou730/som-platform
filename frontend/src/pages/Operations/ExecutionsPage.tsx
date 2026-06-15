@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Table, Button, Tag, DatePicker, Select, Space } from 'antd';
+import { Table, Button, Tag, DatePicker, Select, Space, Card } from 'antd';
 import type { TableColumnsType } from 'antd';
 import type { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
@@ -179,10 +179,13 @@ export default function ExecutionsPage() {
   ];
 
   return (
-    <div className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
+    <div className="page-shell">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-semibold">执行历史</h1>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">执行历史</h1>
+          <p className="page-subtitle">按脚本、主机、状态和时间追踪自动化任务的执行结果。</p>
+        </div>
         <Button
           type="primary"
           icon={<PlusOutlined />}
@@ -193,10 +196,7 @@ export default function ExecutionsPage() {
       </div>
 
       {/* Filter Bar */}
-      <div
-        className="bg-white border border-gray-200 rounded p-4 mb-4"
-        style={{ borderColor: '#f0f0f0' }}
-      >
+      <Card>
         {/* Filter Row 1: Time Range */}
         <div className="flex items-center gap-4 mb-4">
           <span className="text-sm font-medium text-gray-600">时间范围:</span>
@@ -291,35 +291,29 @@ export default function ExecutionsPage() {
             重置
           </Button>
         </div>
-      </div>
+      </Card>
 
       {/* Table */}
-      <Table
-        columns={columns}
-        dataSource={executions}
-        rowKey="executionId"
-        loading={isLoading}
-        pagination={{
-          current: page,
-          pageSize,
-          total,
-          showSizeChanger: true,
-          showQuickJumper: true,
-          showTotal: (total) => `共 ${total} 条`,
-          onChange: (p, ps) => {
-            setPage(p);
-            setPageSize(ps);
-          },
-        }}
-      />
-
-      {/* Empty state */}
-      {executions.length === 0 && !isLoading && (
-        <div className="text-center text-gray-500 mt-8">
-          <p>暂无执行记录</p>
-          <p className="text-sm">从脚本管理页面提交您的第一次执行</p>
-        </div>
-      )}
+      <Card>
+        <Table
+          columns={columns}
+          dataSource={executions}
+          rowKey="executionId"
+          loading={isLoading}
+          pagination={{
+            current: page,
+            pageSize,
+            total,
+            showSizeChanger: true,
+            showQuickJumper: true,
+            showTotal: (total) => `共 ${total} 条`,
+            onChange: (p, ps) => {
+              setPage(p);
+              setPageSize(ps);
+            },
+          }}
+        />
+      </Card>
 
       {/* Submit Modal */}
       <ExecutionSubmitModal

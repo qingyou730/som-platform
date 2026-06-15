@@ -86,11 +86,14 @@ export default function MonitoringDashboard() {
   ];
 
   return (
-    <div className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
+    <div className="page-shell">
       {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-semibold">监控看板</h1>
-        <Space>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">监控看板</h1>
+          <p className="page-subtitle">查看核心资源指标、PromQL 查询结果和 Grafana 入口。</p>
+        </div>
+        <Space className="page-actions">
           <span className="text-gray-500">环境:</span>
           <Select
             value={env}
@@ -157,7 +160,7 @@ export default function MonitoringDashboard() {
       />
 
       {/* PromQL Query Panel */}
-      <Card title="PromQL 查询" className="mt-4">
+      <Card title="PromQL 查询">
         <Space orientation="vertical" style={{ width: '100%' }} size="middle">
           <Input.Search
             placeholder="输入 PromQL 查询语句，如: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes * 100"
@@ -188,7 +191,7 @@ export default function MonitoringDashboard() {
       </Card>
 
       {/* Last Updated */}
-      <div className="mt-4 text-gray-400 text-sm text-right">
+      <div className="text-gray-400 text-sm text-right">
         最后更新: {new Date().toLocaleTimeString()}
       </div>
     </div>

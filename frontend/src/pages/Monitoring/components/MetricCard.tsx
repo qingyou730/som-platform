@@ -10,9 +10,24 @@ interface MetricCardProps {
 }
 
 const statusColors = {
-  normal: 'bg-green-50 text-green-700',
-  warning: 'bg-yellow-50 text-yellow-700',
-  critical: 'bg-red-50 text-red-700',
+  normal: {
+    text: 'text-emerald-700',
+    bg: 'bg-emerald-50',
+    bar: 'bg-emerald-500',
+    label: '正常',
+  },
+  warning: {
+    text: 'text-amber-700',
+    bg: 'bg-amber-50',
+    bar: 'bg-amber-500',
+    label: '关注',
+  },
+  critical: {
+    text: 'text-red-700',
+    bg: 'bg-red-50',
+    bar: 'bg-red-500',
+    label: '异常',
+  },
 };
 
 const trendIcons = {
@@ -31,22 +46,29 @@ export function MetricCard({ title, value, unit, trend, status = 'normal', loadi
   }
 
   const trendInfo = trend ? trendIcons[trend] : null;
+  const tone = statusColors[status];
 
   return (
-    <Card className="h-full">
-      <div className="flex items-center justify-between">
-        <span className="text-gray-500 text-sm">{title}</span>
+    <Card className="h-full overflow-hidden">
+      <div className={`h-1 w-16 rounded-full ${tone.bar} mb-4`} />
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-slate-500 text-sm font-medium">{title}</span>
+        <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${tone.bg} ${tone.text}`}>
+          {tone.label}
+        </span>
+      </div>
+      <div className="mt-4 flex items-end justify-between gap-3">
+        <div className="flex items-baseline">
+          <span className={`text-3xl font-bold leading-none ${tone.text}`}>
+            {typeof value === 'number' ? value.toFixed(1) : value}
+          </span>
+          {unit && <span className="ml-1.5 text-slate-400 text-sm">{unit}</span>}
+        </div>
         {trendInfo && (
-          <span className="text-gray-400" aria-label={trendInfo.label}>
+          <span className="text-slate-400" aria-label={trendInfo.label}>
             {trendInfo.icon}
           </span>
         )}
-      </div>
-      <div className="mt-2 flex items-baseline">
-        <span className={`text-2xl font-semibold ${statusColors[status].split(' ')[1]}`}>
-          {typeof value === 'number' ? value.toFixed(1) : value}
-        </span>
-        {unit && <span className="ml-1 text-gray-400 text-sm">{unit}</span>}
       </div>
     </Card>
   );

@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ConfigProvider } from 'antd';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import ProtectedRoute from './components/ProtectedRoute';
 import MainLayout from './layouts/MainLayout';
@@ -58,12 +59,83 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 });
 
+const somTheme = {
+  token: {
+    colorPrimary: '#2563eb',
+    colorInfo: '#2563eb',
+    colorSuccess: '#16a34a',
+    colorWarning: '#f59e0b',
+    colorError: '#dc2626',
+    colorText: '#172033',
+    colorTextSecondary: '#64748b',
+    colorTextTertiary: '#94a3b8',
+    colorBgLayout: '#f5f7fb',
+    colorBgContainer: '#ffffff',
+    colorBorder: '#e2e8f0',
+    colorBorderSecondary: '#edf2f7',
+    borderRadius: 8,
+    borderRadiusLG: 8,
+    wireframe: false,
+    fontFamily: "'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+  },
+  components: {
+    Layout: {
+      bodyBg: '#f5f7fb',
+      headerBg: '#ffffff',
+      siderBg: '#ffffff',
+      triggerBg: '#ffffff',
+      triggerColor: '#475569',
+    },
+    Menu: {
+      itemBg: 'transparent',
+      itemSelectedBg: '#eaf2ff',
+      itemSelectedColor: '#1d4ed8',
+      itemHoverBg: '#f1f5f9',
+      itemHoverColor: '#1e293b',
+      itemBorderRadius: 8,
+      itemMarginInline: 12,
+      itemHeight: 40,
+      iconSize: 16,
+      subMenuItemBg: 'transparent',
+    },
+    Card: {
+      borderRadiusLG: 8,
+      headerBg: '#ffffff',
+      colorBorderSecondary: '#e6edf5',
+      boxShadowTertiary: '0 10px 30px rgba(15, 23, 42, 0.05)',
+    },
+    Table: {
+      headerBg: '#f8fafc',
+      headerColor: '#475569',
+      rowHoverBg: '#f8fbff',
+      borderColor: '#edf2f7',
+    },
+    Button: {
+      borderRadius: 8,
+      controlHeight: 36,
+    },
+    Input: {
+      borderRadius: 8,
+    },
+    Select: {
+      borderRadius: 8,
+    },
+    Modal: {
+      borderRadiusLG: 8,
+    },
+    Drawer: {
+      borderRadiusLG: 8,
+    },
+  },
+};
+
 export default function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <ErrorBoundary>
-        <BrowserRouter>
-          <Routes>
+    <ConfigProvider theme={somTheme}>
+      <QueryClientProvider client={queryClient}>
+        <ErrorBoundary>
+          <BrowserRouter>
+            <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -128,9 +200,10 @@ export default function App() {
               </Route>
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </BrowserRouter>
-      </ErrorBoundary>
-    </QueryClientProvider>
+            </Routes>
+          </BrowserRouter>
+        </ErrorBoundary>
+      </QueryClientProvider>
+    </ConfigProvider>
   );
 }

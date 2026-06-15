@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Table, Button, Modal, Form, Input, message, Tag } from 'antd';
+import { Table, Button, Modal, Form, Input, message, Tag, Card } from 'antd';
 import type { TableColumnsType } from 'antd';
 import { PlusOutlined, EditOutlined } from '@ant-design/icons';
 import { useWorkflows, useCreateWorkflow } from '../hooks/useWorkflows';
@@ -118,22 +118,27 @@ export default function WorkflowListPage() {
   ];
 
   return (
-    <div style={{ padding: 24 }}>
+    <div className="page-shell">
       {contextHolder}
-      <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between' }}>
-        <h2>工作流列表</h2>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">工作流列表</h1>
+          <p className="page-subtitle">编排脚本、HTTP 请求、条件分支和人工审批，沉淀可复用的运维流程。</p>
+        </div>
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setModalVisible(true)}>
           创建工作流
         </Button>
       </div>
 
-      <Table
-        columns={columns}
-        dataSource={workflows}
-        loading={isLoading}
-        rowKey="id"
-        pagination={{ pageSize: 10 }}
-      />
+      <Card>
+        <Table
+          columns={columns}
+          dataSource={workflows}
+          loading={isLoading}
+          rowKey="id"
+          pagination={{ pageSize: 10 }}
+        />
+      </Card>
 
       <Modal
         title="创建工作流"
