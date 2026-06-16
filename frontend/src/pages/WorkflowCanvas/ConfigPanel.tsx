@@ -9,6 +9,7 @@ interface ConfigPanelProps {
   nodes: Node[];
   edges: Edge[];
   setNodes: (nodes: Node[] | ((nodes: Node[]) => Node[])) => void;
+  setEdges: (edges: Edge[] | ((edges: Edge[]) => Edge[])) => void;
   onEdgesChange: (changes: any[]) => void;
   executionId?: number;
   onViewNodeLogs?: (nodeId: string) => void;
@@ -24,7 +25,7 @@ const statusConfig: Record<WorkflowNodeExecutionStatus, { color: string; icon: R
   failed: { color: '#ef4444', icon: <CloseCircleOutlined />, label: '失败' },
 };
 
-export function ConfigPanel({ nodes, setNodes, executionId, onViewNodeLogs, onExecuteNode, selectedNodeId, onNodeSelect }: ConfigPanelProps) {
+export function ConfigPanel({ nodes, setNodes, setEdges, executionId, onViewNodeLogs, onExecuteNode, selectedNodeId, onNodeSelect }: ConfigPanelProps) {
   const [hosts, setHosts] = useState<Host[]>([]);
   const [scripts, setScripts] = useState<Script[]>([]);
   const [loading, setLoading] = useState(false);
@@ -81,9 +82,10 @@ export function ConfigPanel({ nodes, setNodes, executionId, onViewNodeLogs, onEx
   const deleteNode = useCallback(
     (id: string) => {
       setNodes((nds) => nds.filter((n) => n.id !== id));
+      setEdges((eds) => eds.filter((edge) => edge.source !== id && edge.target !== id));
       onNodeSelect(null);
     },
-    [setNodes, onNodeSelect]
+    [setNodes, setEdges, onNodeSelect]
   );
 
   const shellScriptConfig = (

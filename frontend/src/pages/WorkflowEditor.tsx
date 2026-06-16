@@ -42,6 +42,16 @@ export default function WorkflowEditorPage() {
       return result || { list: [] };
     },
     enabled: !!executionId,
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      if (data?.list?.length) {
+        const allDone = data.list.every(
+          (n: WorkflowNodeExecution) => n.status === 'success' || n.status === 'failed'
+        );
+        if (allDone) return false;
+      }
+      return executionId ? 2000 : false;
+    },
   });
 
   // State for node logs viewer
@@ -97,6 +107,24 @@ export default function WorkflowEditorPage() {
       }
 
       const { nodes, edges } = canvasData;
+      const nodeIdSet = new Set(nodes.map((node) => node.id));
+      const nodeTypeById = new Map(nodes.map((node) => [node.id, node.type]));
+      const invalidEdges = edges.filter((edge) => !nodeIdSet.has(edge.source) || !nodeIdSet.has(edge.target));
+      const invalidConditionEdges = edges.filter(
+        (edge) =>
+          nodeTypeById.get(edge.source) === 'condition' &&
+          edge.sourceHandle !== 'true' &&
+          edge.sourceHandle !== 'false'
+      );
+
+      if (invalidEdges.length > 0) {
+        message.error('存在指向已删除节点的连线，请清理后再保存');
+        return;
+      }
+      if (invalidConditionEdges.length > 0) {
+        message.error('条件节点连线必须从“是/否”出口重新连接');
+        return;
+      }
 
       // Convert ReactFlow nodes to API format
       // Strip executionStatus since it's runtime state, not workflow definition
@@ -106,7 +134,7 @@ export default function WorkflowEditorPage() {
         return {
           id: node.id,
           workflowId: id,
-          nodeType: node.type as 'shellScript',
+          nodeType: node.type as WorkflowNode['nodeType'],
           data: typeof nodeDataWithoutStatus === 'string' ? nodeDataWithoutStatus : JSON.stringify(nodeDataWithoutStatus),
           positionX: node.position.x,
           positionY: node.position.y,

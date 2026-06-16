@@ -101,10 +101,10 @@ func (ctrl *WorkflowController) Create(c *gin.Context) {
 
 // UpdateRequest represents the update workflow request body
 type UpdateRequest struct {
-	Name            *string               `json:"name"`
-	Description     *string               `json:"description"`
-	Status          *models.WorkflowStatus `json:"status"`
-	RequiresApproval *bool                 `json:"requiresApproval"`
+	Name             *string                `json:"name"`
+	Description      *string                `json:"description"`
+	Status           *models.WorkflowStatus `json:"status"`
+	RequiresApproval *bool                  `json:"requiresApproval"`
 }
 
 // Update updates workflow metadata
@@ -220,8 +220,8 @@ type canvasNode struct {
 	WorkflowID uint        `json:"workflowId"`
 	NodeType   string      `json:"nodeType"`
 	Data       string      `json:"data"`
-	PositionX  float64    `json:"positionX"`
-	PositionY  float64    `json:"positionY"`
+	PositionX  float64     `json:"positionX"`
+	PositionY  float64     `json:"positionY"`
 	OrderIndex int         `json:"orderIndex"`
 }
 
@@ -233,7 +233,7 @@ type canvasEdge struct {
 	TargetNode   string      `json:"targetNodeId"`
 	EdgeType     string      `json:"edgeType"`
 	Animated     bool        `json:"animated"`
-	SourceHandle  string      `json:"sourceHandle"`
+	SourceHandle string      `json:"sourceHandle"`
 	TargetHandle string      `json:"targetHandle"`
 }
 
@@ -275,6 +275,14 @@ func (ctrl *WorkflowController) SaveCanvas(c *gin.Context) {
 		}
 		oldNodeIDs[i] = fmt.Sprintf("%v", cn.ID)
 	}
+	nodeIDSet := make(map[string]struct{}, len(oldNodeIDs))
+	nodeTypeByID := make(map[string]string, len(oldNodeIDs))
+	for i, nodeID := range oldNodeIDs {
+		if nodeID != "" {
+			nodeIDSet[nodeID] = struct{}{}
+			nodeTypeByID[nodeID] = canvasNodes[i].NodeType
+		}
+	}
 
 	// Parse edges
 	var canvasEdges []canvasEdge
@@ -297,6 +305,18 @@ func (ctrl *WorkflowController) SaveCanvas(c *gin.Context) {
 		}
 		edgeSourceIDs[i] = ce.SourceNode
 		edgeTargetIDs[i] = ce.TargetNode
+		if _, ok := nodeIDSet[ce.SourceNode]; !ok {
+			response.Error(c, http.StatusBadRequest, errors.New("ERR_INVALID_PARAM", "edge source node does not exist", errors.LayerHandler, requestIDStr))
+			return
+		}
+		if _, ok := nodeIDSet[ce.TargetNode]; !ok {
+			response.Error(c, http.StatusBadRequest, errors.New("ERR_INVALID_PARAM", "edge target node does not exist", errors.LayerHandler, requestIDStr))
+			return
+		}
+		if nodeTypeByID[ce.SourceNode] == "condition" && ce.SourceHandle != "true" && ce.SourceHandle != "false" {
+			response.Error(c, http.StatusBadRequest, errors.New("ERR_INVALID_PARAM", "condition edge sourceHandle must be true or false", errors.LayerHandler, requestIDStr))
+			return
+		}
 	}
 
 	if err := ctrl.svc.SaveNodesEdges(uint(id), nodes, oldNodeIDs, edges, edgeSourceIDs, edgeTargetIDs); err != nil {
