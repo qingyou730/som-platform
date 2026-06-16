@@ -8,6 +8,10 @@ interface UseWorkflowExecutionOptions {
   onComplete?: (status: WorkflowExecutionStatus) => void;
 }
 
+function isTerminalStatus(nextStatus?: WorkflowExecutionStatus) {
+  return nextStatus === 'completed' || nextStatus === 'failed';
+}
+
 export function useWorkflowExecution(options: UseWorkflowExecutionOptions) {
   const [logs, setLogs] = useState<WorkflowExecutionLog[]>([]);
   const [status, setStatus] = useState<WorkflowExecutionStatus>('pending');
@@ -18,6 +22,17 @@ export function useWorkflowExecution(options: UseWorkflowExecutionOptions) {
   const isTerminalRef = useRef(false);
   const seenLogIdsRef = useRef(new Set<number | undefined>());
   const { accessToken } = useAuthStore();
+
+  const markTerminal = useCallback((nextStatus: WorkflowExecutionStatus) => {
+    isTerminalRef.current = true;
+    options.onComplete?.(nextStatus);
+    eventSourceRef.current?.close();
+    setConnected(false);
+    if (reconnectTimeoutRef.current) {
+      clearTimeout(reconnectTimeoutRef.current);
+      reconnectTimeoutRef.current = undefined;
+    }
+  }, [options.onComplete]);
 
   // Connect to SSE endpoint
   const connect = useCallback(() => {
@@ -39,19 +54,21 @@ export function useWorkflowExecution(options: UseWorkflowExecutionOptions) {
 
     eventSource.addEventListener('status', (e) => {
       const data = JSON.parse(e.data);
-      setStatus(data.status as WorkflowExecutionStatus);
+      const nextStatus = data.status as WorkflowExecutionStatus;
+      setStatus(nextStatus);
       if (data.currentNodeId) {
         setCurrentNodeId(data.currentNodeId);
+      }
+      if (isTerminalStatus(nextStatus)) {
+        markTerminal(nextStatus);
       }
     });
 
     eventSource.addEventListener('complete', (e) => {
       const data = JSON.parse(e.data);
-      setStatus(data.status as WorkflowExecutionStatus);
-      isTerminalRef.current = true;
-      options.onComplete?.(data.status);
-      eventSource.close();
-      setConnected(false);
+      const nextStatus = data.status as WorkflowExecutionStatus;
+      setStatus(nextStatus);
+      markTerminal(nextStatus);
     });
 
     eventSource.addEventListener('result', (e) => {
@@ -70,7 +87,7 @@ export function useWorkflowExecution(options: UseWorkflowExecutionOptions) {
         reconnectTimeoutRef.current = window.setTimeout(connect, 3000);
       }
     };
-  }, [accessToken, options.executionId, options.onComplete]);
+  }, [accessToken, options.executionId, markTerminal]);
 
   useEffect(() => {
     isTerminalRef.current = false;
@@ -89,24 +106,30 @@ export function useWorkflowExecution(options: UseWorkflowExecutionOptions) {
     if (!options.executionId || isTerminalRef.current) return;
 
     const pollStatus = async () => {
+      if (isTerminalRef.current) return;
       try {
         const execution = await workflowApi.getExecution(options.executionId!);
         setStatus(execution.status);
         if (execution.currentNodeId) {
           setCurrentNodeId(execution.currentNodeId);
         }
-        if (execution.status === 'completed' || execution.status === 'failed') {
-          isTerminalRef.current = true;
-          options.onComplete?.(execution.status);
+        if (isTerminalStatus(execution.status)) {
+          markTerminal(execution.status);
         }
       } catch {
         // Ignore polling errors
       }
     };
 
-    const interval = setInterval(pollStatus, 2000);
+    const interval = setInterval(() => {
+      if (isTerminalRef.current) {
+        clearInterval(interval);
+        return;
+      }
+      pollStatus();
+    }, 2000);
     return () => clearInterval(interval);
-  }, [options.executionId, options.onComplete]);
+  }, [options.executionId, markTerminal]);
 
   return {
     logs,

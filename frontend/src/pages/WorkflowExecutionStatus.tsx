@@ -59,6 +59,10 @@ function progressStatus(status?: string): 'success' | 'exception' | 'active' | '
   }
 }
 
+function isExecutionTerminal(status?: WorkflowExecutionStatus) {
+  return status === 'completed' || status === 'failed';
+}
+
 function formatDuration(startedAt?: string, completedAt?: string) {
   if (!startedAt) return '-';
   const start = new Date(startedAt).getTime();
@@ -111,6 +115,7 @@ export default function WorkflowExecutionStatus() {
     },
     enabled: !!executionId,
     refetchInterval: (query) => {
+      if (!executionId || isExecutionTerminal(status)) return false;
       // Stop polling once all nodes are terminal
       const data = query.state.data;
       if (data?.list?.length) {

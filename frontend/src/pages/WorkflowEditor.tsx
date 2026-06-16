@@ -12,6 +12,10 @@ import type { WorkflowNodeExecution, WorkflowNode, WorkflowEdge, WorkflowExecuti
 
 const { Title } = Typography;
 
+function isWorkflowExecutionTerminal(status?: WorkflowExecution['status']) {
+  return status === 'completed' || status === 'failed';
+}
+
 export default function WorkflowEditorPage() {
   const navigate = useNavigate();
   const params = useParams();
@@ -34,6 +38,17 @@ export default function WorkflowEditorPage() {
     }
   }, [workflow]);
 
+  const { data: executionDetail } = useQuery({
+    queryKey: ['workflow-executions', executionId],
+    queryFn: () => workflowApi.getExecution(executionId!),
+    enabled: !!executionId,
+    refetchInterval: (query) => {
+      const execution = query.state.data;
+      if (!executionId || isWorkflowExecutionTerminal(execution?.status)) return false;
+      return 2000;
+    },
+  });
+
   // Fetch node executions if executionId is provided
   const { data: nodeExecutions } = useQuery({
     queryKey: ['workflow-executions', executionId, 'nodes'],
@@ -43,6 +58,7 @@ export default function WorkflowEditorPage() {
     },
     enabled: !!executionId,
     refetchInterval: (query) => {
+      if (!executionId || isWorkflowExecutionTerminal(executionDetail?.status)) return false;
       const data = query.state.data;
       if (data?.list?.length) {
         const allDone = data.list.every(
