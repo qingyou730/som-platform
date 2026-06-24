@@ -11,14 +11,17 @@ export default function AssetOverview() {
   ];
 
   return (
-    <div className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
+    <div className="page-shell">
       {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-2xl font-semibold">资产管理</h1>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">资产管理</h1>
+          <p className="page-subtitle">集中维护服务器、业务服务和资产标签，支撑监控与自动化执行。</p>
+        </div>
       </div>
 
       {/* Tabs */}
-      <div className="bg-white p-4 rounded-lg shadow">
+      <div className="bg-white p-4 rounded-lg border border-slate-200 shadow-sm">
         <Tabs defaultActiveKey="servers" items={items} />
       </div>
     </div>

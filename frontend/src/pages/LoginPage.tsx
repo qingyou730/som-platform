@@ -1,9 +1,7 @@
-import { Form, Input, Button, Card, Typography, message } from 'antd';
+import { Form, Input, Button, Card, message } from 'antd';
 import { UserOutlined, LockOutlined } from '@ant-design/icons';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
-
-const { Title } = Typography;
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -20,10 +18,40 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <Card className="w-full max-w-md shadow-lg">
-        <Title level={3} className="text-center mb-8">SOM-Platform 登录</Title>
-        {error && <div className="mb-4 p-3 bg-red-50 text-red-600 rounded">{error}</div>}
+    <div className="auth-shell">
+      <section className="auth-info">
+        <div className="auth-info-inner">
+          <div className="auth-logo-row">
+            <div>
+              <div className="auth-product-name">SOM-Platform</div>
+              <div className="auth-product-subtitle">智能运维管理平台</div>
+            </div>
+          </div>
+          <h1 className="auth-heading">统一入口，稳定推进每一次运维操作。</h1>
+          <p className="auth-description">
+            面向中型研发与运维团队，把监控、Kubernetes、资产、脚本执行和审批流程聚合到一个清晰的控制台。
+          </p>
+          <div className="auth-feature-grid">
+            <div className="auth-feature">
+              <strong>可观测</strong>
+              <span>Prometheus 指标与告警集中查看</span>
+            </div>
+            <div className="auth-feature">
+              <strong>可执行</strong>
+              <span>脚本、主机与工作流统一触发</span>
+            </div>
+            <div className="auth-feature">
+              <strong>可审计</strong>
+              <span>审批、日志和操作记录可追踪</span>
+            </div>
+          </div>
+        </div>
+      </section>
+      <main className="auth-form-wrap">
+        <Card className="auth-card">
+        <h2 className="auth-form-title">登录控制台</h2>
+        <p className="auth-form-subtitle">使用平台账号进入 SOM 运维管理控制台。</p>
+        {error && <div className="auth-error">{error}</div>}
         <Form onFinish={onFinish} size="large">
           <Form.Item name="email" rules={[
             { required: true, message: '请输入邮箱' },
@@ -45,6 +73,7 @@ export default function LoginPage() {
           </div>
         </Form>
       </Card>
+      </main>
     </div>
   );
 }

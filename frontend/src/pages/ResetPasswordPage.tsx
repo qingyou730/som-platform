@@ -1,11 +1,9 @@
-import { Form, Input, Button, Card, Typography, message } from 'antd';
+import { Form, Input, Button, Card, message } from 'antd';
 import { MailOutlined } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import api from '../api/client';
 import type { ApiResponse } from '../types';
-
-const { Title } = Typography;
 
 export default function ResetPasswordPage() {
   const [isLoading, setIsLoading] = useState(false);
@@ -25,9 +23,25 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <Card className="w-full max-w-md shadow-lg">
-        <Title level={3} className="text-center mb-8">重置密码</Title>
+    <div className="auth-shell">
+      <section className="auth-info">
+        <div className="auth-info-inner">
+          <div className="auth-logo-row">
+            <div>
+              <div className="auth-product-name">SOM-Platform</div>
+              <div className="auth-product-subtitle">智能运维管理平台</div>
+            </div>
+          </div>
+          <h1 className="auth-heading">恢复访问，继续处理运维事项。</h1>
+          <p className="auth-description">
+            输入注册邮箱后，系统会生成密码重置流程。当前版本会把重置链接输出到服务端日志。
+          </p>
+        </div>
+      </section>
+      <main className="auth-form-wrap">
+      <Card className="auth-card">
+        <h2 className="auth-form-title">重置密码</h2>
+        <p className="auth-form-subtitle">填写邮箱以获取密码重置链接。</p>
         {sent ? (
           <div className="text-center">
             <p className="mb-4 text-gray-600">重置链接已发送到您的邮箱，请查收。</p>
@@ -52,6 +66,7 @@ export default function ResetPasswordPage() {
           </Form>
         )}
       </Card>
+      </main>
     </div>
   );
 }

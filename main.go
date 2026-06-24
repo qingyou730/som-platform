@@ -57,12 +57,23 @@ func seedDefaultMenus(db *gorm.DB) {
 	menus := []models.Menu{
 		{Name: "仪表盘", Path: "/", Icon: "dashboard", SortOrder: 1},
 		{Name: "监控中心", Path: "", Icon: "monitoring", SortOrder: 2},
-		{Name: "资产管理", Path: "", Icon: "assets", SortOrder: 3},
+		{Name: "配置管理", Path: "", Icon: "appstore", SortOrder: 3},
+		{Name: "资产管理", Path: "", Icon: "assets", SortOrder: 4},
 	}
 
 	monitoringChildren := []models.Menu{
 		{Name: "监控看板", Path: "/monitoring", SortOrder: 1},
 		{Name: "告警管理", Path: "/monitoring/alerts", SortOrder: 2},
+	}
+	cmdbChildren := []models.Menu{
+		{Name: "模型管理", Path: "/cmdb/models", SortOrder: 1},
+		{Name: "配置实例", Path: "/cmdb/instances", SortOrder: 2},
+		{Name: "业务拓扑", Path: "/cmdb/topology", SortOrder: 3},
+		{Name: "关联拓扑图", Path: "/cmdb/graph", SortOrder: 4},
+		{Name: "搜索", Path: "/cmdb/search", SortOrder: 5},
+		{Name: "自动发现", Path: "/cmdb/discovery", SortOrder: 6},
+		{Name: "CMDB报表", Path: "/cmdb/reports", SortOrder: 7},
+		{Name: "变更记录", Path: "/cmdb/changes", SortOrder: 8},
 	}
 	assetChildren := []models.Menu{
 		{Name: "资产概览", Path: "/assets", SortOrder: 1},
@@ -94,6 +105,17 @@ func seedDefaultMenus(db *gorm.DB) {
 		db.Where("name = ? AND parent_id = ?", child.Name, assetParent.ID).First(&existing)
 		if existing.ID == 0 {
 			child.ParentID = assetParent.ID
+			db.Create(&child)
+		}
+	}
+
+	var cmdbParent models.Menu
+	db.Where("name = ?", "配置管理").First(&cmdbParent)
+	for _, child := range cmdbChildren {
+		var existing models.Menu
+		db.Where("name = ? AND parent_id = ?", child.Name, cmdbParent.ID).First(&existing)
+		if existing.ID == 0 {
+			child.ParentID = cmdbParent.ID
 			db.Create(&child)
 		}
 	}

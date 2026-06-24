@@ -87,6 +87,12 @@ func (s *SSEService) RegisterClient(client *SSEClient) {
 	s.register <- client
 }
 
+func (s *SSEService) SendCMDMEvent(evt interface{}) {
+	data, _ := json.Marshal(evt)
+	message := fmt.Sprintf("event: cmdb\ndata: %s\n\n", data)
+	s.broadcast <- []byte(message)
+}
+
 func (s *SSEService) UnregisterClient(clientID string) {
 	s.unregister <- clientID
 }
