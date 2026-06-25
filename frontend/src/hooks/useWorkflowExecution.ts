@@ -54,7 +54,7 @@ export function useWorkflowExecution(options: UseWorkflowExecutionOptions) {
       setConnected(false);
     });
 
-    eventSource.addEventListener('result', (e) => {
+    eventSource.addEventListener('result', () => {
       // result event is informational, no need for special handling
     });
 

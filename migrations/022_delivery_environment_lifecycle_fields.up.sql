@@ -1,0 +1,18 @@
+ALTER TABLE `delivery_environments`
+    ADD COLUMN `bootstrap_status` VARCHAR(30) NOT NULL DEFAULT 'pending' COMMENT '初始化状态' AFTER `approval_policy_id`,
+    ADD COLUMN `bootstrap_mr_url` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '初始化MR地址' AFTER `bootstrap_status`,
+    ADD COLUMN `bootstrap_mr_iid` VARCHAR(50) NOT NULL DEFAULT '' COMMENT '初始化MR IID' AFTER `bootstrap_mr_url`,
+    ADD COLUMN `bootstrap_source_branch` VARCHAR(150) NOT NULL DEFAULT '' COMMENT '初始化源分支' AFTER `bootstrap_mr_iid`,
+    ADD COLUMN `bootstrap_target_branch` VARCHAR(150) NOT NULL DEFAULT '' COMMENT '初始化目标分支' AFTER `bootstrap_source_branch`,
+    ADD COLUMN `bootstrap_commit` VARCHAR(100) NOT NULL DEFAULT '' COMMENT '初始化提交ID' AFTER `bootstrap_target_branch`,
+    ADD COLUMN `bootstrapped_at` DATETIME(3) NULL COMMENT '初始化完成时间' AFTER `bootstrap_commit`,
+    ADD COLUMN `lifecycle_status` VARCHAR(30) NOT NULL DEFAULT 'active' COMMENT '生命周期状态' AFTER `bootstrapped_at`,
+    ADD COLUMN `decommission_mr_url` VARCHAR(500) NOT NULL DEFAULT '' COMMENT '下线MR地址' AFTER `lifecycle_status`,
+    ADD COLUMN `decommission_mr_iid` VARCHAR(50) NOT NULL DEFAULT '' COMMENT '下线MR IID' AFTER `decommission_mr_url`,
+    ADD COLUMN `decommission_source_branch` VARCHAR(150) NOT NULL DEFAULT '' COMMENT '下线源分支' AFTER `decommission_mr_iid`,
+    ADD COLUMN `decommission_target_branch` VARCHAR(150) NOT NULL DEFAULT '' COMMENT '下线目标分支' AFTER `decommission_source_branch`,
+    ADD COLUMN `decommission_commit` VARCHAR(100) NOT NULL DEFAULT '' COMMENT '下线提交ID' AFTER `decommission_target_branch`,
+    ADD COLUMN `decommissioned_at` DATETIME(3) NULL COMMENT '下线完成时间' AFTER `decommission_commit`,
+    ADD COLUMN `decommission_synced_at` DATETIME(3) NULL COMMENT '下线同步时间' AFTER `decommissioned_at`,
+    ADD KEY `idx_delivery_environments_bootstrap_status` (`bootstrap_status`),
+    ADD KEY `idx_delivery_environments_lifecycle_status` (`lifecycle_status`);

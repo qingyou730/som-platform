@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Table, Tag, Typography, Button, Space } from 'antd';
+import { Table, Tag, Typography } from 'antd';
 import { useQuery } from '@tanstack/react-query';
-import { cmdbApi, type ChangeRecord } from '../../api/cmdb';
+import { cmdbApi } from '../../api/cmdb';
 
 const { Title } = Typography;
 

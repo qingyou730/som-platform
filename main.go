@@ -54,70 +54,104 @@ func seedAdminUser(db *gorm.DB) {
 }
 
 func seedDefaultMenus(db *gorm.DB) {
-	menus := []models.Menu{
+	type menuSeed struct {
+		Name      string
+		Aliases   []string
+		Path      string
+		Icon      string
+		SortOrder int
+		Children  []menuSeed
+	}
+
+	menus := []menuSeed{
 		{Name: "仪表盘", Path: "/", Icon: "dashboard", SortOrder: 1},
-		{Name: "监控中心", Path: "", Icon: "monitoring", SortOrder: 2},
-		{Name: "配置管理", Path: "", Icon: "appstore", SortOrder: 3},
-		{Name: "资产管理", Path: "", Icon: "assets", SortOrder: 4},
+		{Name: "监控中心", Icon: "monitoring", SortOrder: 2, Children: []menuSeed{
+			{Name: "监控看板", Path: "/monitoring", SortOrder: 1},
+			{Name: "告警管理", Path: "/monitoring/alerts", SortOrder: 2},
+			{Name: "告警规则", Path: "/monitoring/alert-rules", SortOrder: 3},
+			{Name: "Prometheus 配置", Path: "/monitoring/configs", SortOrder: 4},
+		}},
+		{Name: "资产管理", Aliases: []string{"配置管理"}, Icon: "appstore", SortOrder: 3, Children: []menuSeed{
+			{Name: "模型管理", Path: "/cmdb/models", SortOrder: 1},
+			{Name: "配置实例", Path: "/cmdb/instances", SortOrder: 2},
+			{Name: "业务拓扑", Path: "/cmdb/topology", SortOrder: 3},
+			{Name: "关联拓扑图", Path: "/cmdb/graph", SortOrder: 4},
+			{Name: "搜索", Path: "/cmdb/search", SortOrder: 5},
+			{Name: "自动发现", Path: "/cmdb/discovery", SortOrder: 6},
+			{Name: "CMDB报表", Path: "/cmdb/reports", SortOrder: 7},
+			{Name: "变更记录", Path: "/cmdb/changes", SortOrder: 8},
+		}},
+		{Name: "GitOps发布", Icon: "delivery", SortOrder: 4, Children: []menuSeed{
+			{Name: "项目", Path: "/delivery/projects", SortOrder: 1},
+			{Name: "环境", Path: "/delivery/environments", SortOrder: 2},
+			{Name: "集群接入", Path: "/delivery/clusters", SortOrder: 3},
+			{Name: "模板", Path: "/delivery/templates", SortOrder: 4},
+			{Name: "服务实例", Path: "/delivery/apps", SortOrder: 5},
+			{Name: "发布单", Path: "/delivery/releases", SortOrder: 6},
+			{Name: "平台配置", Path: "/delivery/settings", SortOrder: 7},
+		}},
+		{Name: "工作流", Icon: "workflow", SortOrder: 5, Children: []menuSeed{
+			{Name: "工作流列表", Path: "/workflows", SortOrder: 1},
+			{Name: "审批管理", Path: "/approvals", Icon: "audit", SortOrder: 2},
+		}},
+		{Name: "Kubernetes", Icon: "kubernetes", SortOrder: 6, Children: []menuSeed{
+			{Name: "集群管理", Path: "/kubernetes", SortOrder: 1},
+			{Name: "集群总览", Path: "/kubernetes/overview", SortOrder: 2},
+			{Name: "Workloads", SortOrder: 3, Children: []menuSeed{
+				{Name: "Pods", Path: "/kubernetes/workloads/namespaces/:namespace/pods", SortOrder: 1},
+				{Name: "Deployments", Path: "/kubernetes/workloads/namespaces/:namespace/deployments", SortOrder: 2},
+				{Name: "Services", Path: "/kubernetes/workloads/namespaces/:namespace/services", SortOrder: 3},
+				{Name: "ConfigMaps", Path: "/kubernetes/workloads/namespaces/:namespace/configmaps", SortOrder: 4},
+				{Name: "Secrets", Path: "/kubernetes/workloads/namespaces/:namespace/secrets", SortOrder: 5},
+			}},
+			{Name: "弹性伸缩", Path: "/kubernetes/workloads/hpa", SortOrder: 4},
+		}},
+		{Name: "运维", Icon: "operations", SortOrder: 7, Children: []menuSeed{
+			{Name: "凭证管理", Path: "/operations/credentials", SortOrder: 1},
+			{Name: "主机管理", Path: "/operations/hosts", SortOrder: 2},
+			{Name: "脚本管理", Path: "/operations/scripts", SortOrder: 3},
+			{Name: "执行历史", Path: "/operations/executions", SortOrder: 4},
+			{Name: "用户管理", Path: "/operations/users", SortOrder: 5},
+			{Name: "用户审批", Path: "/operations/pending-users", SortOrder: 6},
+			{Name: "系统公告", Path: "/announcements", SortOrder: 7},
+		}},
+		{Name: "系统管理", Icon: "setting", SortOrder: 8, Children: []menuSeed{
+			{Name: "系统设置", Path: "/settings", SortOrder: 1},
+		}},
 	}
 
-	monitoringChildren := []models.Menu{
-		{Name: "监控看板", Path: "/monitoring", SortOrder: 1},
-		{Name: "告警管理", Path: "/monitoring/alerts", SortOrder: 2},
-	}
-	cmdbChildren := []models.Menu{
-		{Name: "模型管理", Path: "/cmdb/models", SortOrder: 1},
-		{Name: "配置实例", Path: "/cmdb/instances", SortOrder: 2},
-		{Name: "业务拓扑", Path: "/cmdb/topology", SortOrder: 3},
-		{Name: "关联拓扑图", Path: "/cmdb/graph", SortOrder: 4},
-		{Name: "搜索", Path: "/cmdb/search", SortOrder: 5},
-		{Name: "自动发现", Path: "/cmdb/discovery", SortOrder: 6},
-		{Name: "CMDB报表", Path: "/cmdb/reports", SortOrder: 7},
-		{Name: "变更记录", Path: "/cmdb/changes", SortOrder: 8},
-	}
-	assetChildren := []models.Menu{
-		{Name: "资产概览", Path: "/assets", SortOrder: 1},
-	}
-
-	for _, m := range menus {
+	var upsertMenu func(seed menuSeed, parentID uint)
+	upsertMenu = func(seed menuSeed, parentID uint) {
 		var existing models.Menu
-		db.Where("name = ? AND parent_id = 0", m.Name).First(&existing)
+		names := append([]string{seed.Name}, seed.Aliases...)
+		db.Where("name IN ? AND parent_id = ?", names, parentID).First(&existing)
 		if existing.ID == 0 {
-			db.Create(&m)
+			existing = models.Menu{
+				Name:      seed.Name,
+				Path:      seed.Path,
+				Icon:      seed.Icon,
+				ParentID:  parentID,
+				SortOrder: seed.SortOrder,
+				IsActive:  true,
+			}
+			db.Create(&existing)
+		} else {
+			db.Model(&existing).Updates(map[string]interface{}{
+				"name":       seed.Name,
+				"path":       seed.Path,
+				"icon":       seed.Icon,
+				"sort_order": seed.SortOrder,
+				"is_active":  true,
+			})
+		}
+
+		for _, child := range seed.Children {
+			upsertMenu(child, existing.ID)
 		}
 	}
 
-	var monitorParent models.Menu
-	db.Where("name = ?", "监控中心").First(&monitorParent)
-	for _, child := range monitoringChildren {
-		var existing models.Menu
-		db.Where("name = ? AND parent_id = ?", child.Name, monitorParent.ID).First(&existing)
-		if existing.ID == 0 {
-			child.ParentID = monitorParent.ID
-			db.Create(&child)
-		}
-	}
-
-	var assetParent models.Menu
-	db.Where("name = ?", "资产管理").First(&assetParent)
-	for _, child := range assetChildren {
-		var existing models.Menu
-		db.Where("name = ? AND parent_id = ?", child.Name, assetParent.ID).First(&existing)
-		if existing.ID == 0 {
-			child.ParentID = assetParent.ID
-			db.Create(&child)
-		}
-	}
-
-	var cmdbParent models.Menu
-	db.Where("name = ?", "配置管理").First(&cmdbParent)
-	for _, child := range cmdbChildren {
-		var existing models.Menu
-		db.Where("name = ? AND parent_id = ?", child.Name, cmdbParent.ID).First(&existing)
-		if existing.ID == 0 {
-			child.ParentID = cmdbParent.ID
-			db.Create(&child)
-		}
+	for _, menu := range menus {
+		upsertMenu(menu, 0)
 	}
 }
 

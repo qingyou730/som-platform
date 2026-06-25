@@ -96,7 +96,7 @@ const SearchPage: React.FC = () => {
     try {
       const results = await cmdbApi.searchInstances({
         model: selectedModelName,
-        attr: selectedAttrName,
+        attr: selectedAttrName || '',
         q: keyword.trim(),
       });
       setSearchResults(results);

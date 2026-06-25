@@ -1,0 +1,9 @@
+ALTER TABLE `delivery_projects`
+    DROP KEY `idx_delivery_projects_bootstrap_status`,
+    DROP COLUMN `bootstrapped_at`,
+    DROP COLUMN `bootstrap_commit`,
+    DROP COLUMN `bootstrap_target_branch`,
+    DROP COLUMN `bootstrap_source_branch`,
+    DROP COLUMN `bootstrap_mr_iid`,
+    DROP COLUMN `bootstrap_mr_url`,
+    DROP COLUMN `bootstrap_status`;

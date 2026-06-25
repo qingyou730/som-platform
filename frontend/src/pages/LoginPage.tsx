@@ -29,7 +29,7 @@ export default function LoginPage() {
           </div>
           <h1 className="auth-heading">统一入口，稳定推进每一次运维操作。</h1>
           <p className="auth-description">
-            面向中型研发与运维团队，把监控、Kubernetes、资产、脚本执行和审批流程聚合到一个清晰的控制台。
+            面向中型研发与运维团队，把监控、Kubernetes、脚本执行和审批流程聚合到一个清晰的控制台。
           </p>
           <div className="auth-feature-grid">
             <div className="auth-feature">

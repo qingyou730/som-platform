@@ -121,14 +121,13 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 			RegisterMenuRoutes(v1, menuCtrl, jwtMiddleware)
 		}
 
-		// Monitoring, Alerts, Assets, CMDB, SSE routes
+		// Monitoring, Alerts, CMDB, SSE routes
 		RegisterMonitoringRoutes(v1, jwtMiddleware, db)
 		RegisterPrometheusConfigRoutes(v1, jwtMiddleware, db)
 		RegisterAlertRoutes(v1, db, jwtMiddleware)
-		RegisterAssetRoutes(v1, db, jwtMiddleware)
-	RegisterCMDBRoutes(v1, db, jwtMiddleware) // Phase 1a: CMDB
-	RegisterDiscoveryRoutes(v1, db, jwtMiddleware) // Phase 2: Auto-discovery
-	RegisterSSERoutes(v1, jwtMiddleware)
+		RegisterCMDBRoutes(v1, db, jwtMiddleware)      // Phase 1a: CMDB
+		RegisterDiscoveryRoutes(v1, db, jwtMiddleware) // Phase 2: Auto-discovery
+		RegisterSSERoutes(v1, jwtMiddleware)
 
 		// SSH credential, host, and script services and controllers
 		credSvc := services.NewCredentialService(db, cfg.Security.AESKey)
@@ -184,6 +183,9 @@ func Setup(db *gorm.DB, casbinSvc *services.CasbinService, jwtMiddleware *jwt.Gi
 		hpaSvc := services.NewHPAService(clusterRegistry)
 		hpaCtrl := controllers.NewHPAController(hpaSvc)
 		RegisterHPARoutes(v1, hpaCtrl, jwtMiddleware)
+
+		// GitOps delivery routes
+		RegisterDeliveryRoutes(v1, jwtMiddleware, db, cfg.Delivery.GitLab, cfg.Delivery.ArgoCD, cfg.Security.AESKey)
 
 		// Execution service and controller (requires Redis)
 		var execSvc *services.ExecutionService

@@ -127,7 +127,7 @@ export default function DashboardPage() {
           <div>
             <h1 className="dashboard-hero-title">SOM-Platform 运维控制台</h1>
             <div className="dashboard-hero-text">
-              汇聚监控、Kubernetes、资产、自动化执行和审批流程，保持团队对生产状态的共同视角。
+              汇聚监控、Kubernetes、自动化执行和审批流程，保持团队对生产状态的共同视角。
             </div>
           </div>
           <div className="dashboard-status-pills">

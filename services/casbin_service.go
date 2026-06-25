@@ -53,7 +53,6 @@ func seedDefaultPolicies(e *casbin.Enforcer) {
 	e.AddPolicy("admin", "/", "GET")
 	e.AddPolicy("admin", "/monitoring", "GET")
 	e.AddPolicy("admin", "/monitoring/alerts", "GET")
-	e.AddPolicy("admin", "/assets", "GET")
 	e.AddPolicy("admin", "/api/v1/auth/register", "POST")
 	e.AddPolicy("admin", "/health/live", "GET")
 	e.AddPolicy("admin", "/health/ready", "GET")
@@ -79,40 +78,77 @@ func seedDefaultPolicies(e *casbin.Enforcer) {
 	e.AddPolicy("admin", "/api/v1/alerts", "GET")
 	e.AddPolicy("admin", "/api/v1/alerts/:id", "GET")
 	e.AddPolicy("admin", "/api/v1/alerts/:id/status", "PUT")
-	e.AddPolicy("admin", "/api/v1/assets/servers", "GET")
-	e.AddPolicy("admin", "/api/v1/assets/servers", "POST")
-	e.AddPolicy("admin", "/api/v1/assets/servers/:id", "GET")
-	e.AddPolicy("admin", "/api/v1/assets/servers/:id", "PUT")
-	e.AddPolicy("admin", "/api/v1/assets/servers/:id", "DELETE")
-	e.AddPolicy("admin", "/api/v1/assets/services", "GET")
-	e.AddPolicy("admin", "/api/v1/assets/services", "POST")
-	e.AddPolicy("admin", "/api/v1/assets/services/:id", "PUT")
-	e.AddPolicy("admin", "/api/v1/assets/services/:id", "DELETE")
-	e.AddPolicy("admin", "/api/v1/assets/tags", "GET")
-	e.AddPolicy("admin", "/api/v1/assets/tags", "POST")
-	e.AddPolicy("admin", "/api/v1/assets/tags/:id", "DELETE")
 	e.AddPolicy("admin", "/api/v1/sse/metrics", "GET")
+
+	adminMenuPaths := []string{
+		"/monitoring/alert-rules",
+		"/monitoring/configs",
+		"/delivery/projects",
+		"/delivery/environments",
+		"/delivery/clusters",
+		"/delivery/templates",
+		"/delivery/apps",
+		"/delivery/releases",
+		"/delivery/settings",
+		"/workflows",
+		"/approvals",
+		"/kubernetes",
+		"/kubernetes/overview",
+		"/kubernetes/workloads/namespaces/:namespace/pods",
+		"/kubernetes/workloads/namespaces/:namespace/deployments",
+		"/kubernetes/workloads/namespaces/:namespace/services",
+		"/kubernetes/workloads/namespaces/:namespace/configmaps",
+		"/kubernetes/workloads/namespaces/:namespace/secrets",
+		"/kubernetes/workloads/hpa",
+		"/operations/credentials",
+		"/operations/hosts",
+		"/operations/scripts",
+		"/operations/executions",
+		"/operations/users",
+		"/operations/pending-users",
+		"/announcements",
+		"/settings",
+	}
+	for _, path := range adminMenuPaths {
+		e.AddPolicy("admin", path, "GET")
+	}
+
 	e.AddPolicy("viewer", "/", "GET")
 	e.AddPolicy("viewer", "/health/live", "GET")
 	e.AddPolicy("viewer", "/health/ready", "GET")
 	e.AddPolicy("viewer", "/monitoring", "GET")
 	e.AddPolicy("viewer", "/monitoring/alerts", "GET")
-	e.AddPolicy("viewer", "/assets", "GET")
 	e.AddPolicy("viewer", "/api/v1/monitoring/metrics/summary", "GET")
 	e.AddPolicy("viewer", "/api/v1/monitoring/query", "GET")
 	e.AddPolicy("viewer", "/api/v1/alerts", "GET")
 	e.AddPolicy("viewer", "/api/v1/alerts/:id", "GET")
 	e.AddPolicy("viewer", "/api/v1/alerts/:id/status", "PUT")
-	e.AddPolicy("viewer", "/api/v1/assets/servers", "GET")
-	e.AddPolicy("viewer", "/api/v1/assets/services", "GET")
-	e.AddPolicy("viewer", "/api/v1/assets/tags", "GET")
 	e.AddPolicy("viewer", "/api/v1/sse/metrics", "GET")
 	e.AddPolicy("operator", "/", "GET")
 	e.AddPolicy("operator", "/monitoring", "GET")
 	e.AddPolicy("operator", "/monitoring/alerts", "GET")
 	e.AddPolicy("operator", "/monitoring/alert-rules", "GET")
-	e.AddPolicy("operator", "/assets", "GET")
 	e.AddPolicy("operator", "/operations", "GET")
+	operatorMenuPaths := []string{
+		"/workflows",
+		"/approvals",
+		"/kubernetes",
+		"/kubernetes/overview",
+		"/kubernetes/workloads/namespaces/:namespace/pods",
+		"/kubernetes/workloads/namespaces/:namespace/deployments",
+		"/kubernetes/workloads/namespaces/:namespace/services",
+		"/kubernetes/workloads/namespaces/:namespace/configmaps",
+		"/kubernetes/workloads/namespaces/:namespace/secrets",
+		"/kubernetes/workloads/hpa",
+		"/operations/credentials",
+		"/operations/hosts",
+		"/operations/scripts",
+		"/operations/executions",
+		"/announcements",
+	}
+	for _, path := range operatorMenuPaths {
+		e.AddPolicy("operator", path, "GET")
+	}
 	e.AddGroupingPolicy("admin", "operator")
 	e.AddGroupingPolicy("operator", "viewer")
 
@@ -142,7 +178,6 @@ func seedDefaultPolicies(e *casbin.Enforcer) {
 	e.AddPolicy("admin", "/cmdb/test-rf", "GET")
 	e.AddPolicy("viewer", "/cmdb/test-rf", "GET")
 	e.AddPolicy("operator", "/cmdb/test-rf", "GET")
-	e.AddPolicy("admin", "/cmdb/migrate", "GET")
 	e.AddPolicy("viewer", "/cmdb/models", "GET")
 	e.AddPolicy("viewer", "/cmdb/instances", "GET")
 	e.AddPolicy("viewer", "/cmdb/topology", "GET")

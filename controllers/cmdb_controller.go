@@ -464,27 +464,3 @@ func (ctr *CMDBController) SearchInstances(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{"code": 200, "message": "success", "data": instances})
 }
-
-// ========================
-// Migration
-// ========================
-
-func (ctr *CMDBController) MigrateServers(c *gin.Context) {
-	count, err := ctr.svc.MigrateFromServers(getCurrentUser(c))
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"code": 500, "message": err.Error(), "data": nil})
-		return
-	}
-	ctr.svc.CreateChangeRecord(getCurrentUser(c), "import", "migration", "servers", "服务器数据迁移", cmdb.JSONMap{"count": count})
-	c.JSON(http.StatusOK, gin.H{"code": 200, "message": fmt.Sprintf("迁移完成，共导入 %d 条服务器记录", count), "data": gin.H{"count": count}})
-}
-
-func (ctr *CMDBController) MigrateServices(c *gin.Context) {
-	count, err := ctr.svc.MigrateFromServices(getCurrentUser(c))
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"code": 500, "message": err.Error(), "data": nil})
-		return
-	}
-	ctr.svc.CreateChangeRecord(getCurrentUser(c), "import", "migration", "services", "服务数据迁移", cmdb.JSONMap{"count": count})
-	c.JSON(http.StatusOK, gin.H{"code": 200, "message": fmt.Sprintf("迁移完成，共导入 %d 条服务记录", count), "data": gin.H{"count": count}})
-}

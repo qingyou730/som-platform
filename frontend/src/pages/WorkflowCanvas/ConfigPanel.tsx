@@ -2,7 +2,7 @@ import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { Drawer, Form, Input, Button, Popconfirm, Tag, Divider, message, Spin, Select, Switch, InputNumber, Collapse } from 'antd';
 import { type Node, type Edge } from '@xyflow/react';
 import { FileTextOutlined, CheckCircleOutlined, CloseCircleOutlined, LoadingOutlined, ClockCircleOutlined, PlayCircleOutlined } from '@ant-design/icons';
-import type { ShellScriptNodeData, WorkflowNodeExecutionStatus } from '../../types/workflow';
+import type { WorkflowNodeExecutionStatus } from '../../types/workflow';
 import { hostApi, scriptApi, type Host, type Script } from '../../api/operations';
 
 interface ConfigPanelProps {
@@ -24,7 +24,7 @@ const statusConfig: Record<WorkflowNodeExecutionStatus, { color: string; icon: R
   failed: { color: '#ff4d4f', icon: <CloseCircleOutlined />, label: '失败' },
 };
 
-export function ConfigPanel({ nodes, setNodes, executionId, onViewNodeLogs, onExecuteNode, selectedNodeId, onNodeSelect }: ConfigPanelProps) {
+export function ConfigPanel({ nodes, setNodes, onViewNodeLogs, onExecuteNode, selectedNodeId, onNodeSelect }: ConfigPanelProps) {
   const [hosts, setHosts] = useState<Host[]>([]);
   const [scripts, setScripts] = useState<Script[]>([]);
   const [loading, setLoading] = useState(false);

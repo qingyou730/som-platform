@@ -155,9 +155,9 @@ type InstanceQuery struct {
 
 type InstanceListResult struct {
 	List     []cmdb.CIInstance `json:"list"`
-	Total    int64            `json:"total"`
-	Page     int              `json:"page"`
-	PageSize int              `json:"pageSize"`
+	Total    int64             `json:"total"`
+	Page     int               `json:"page"`
+	PageSize int               `json:"pageSize"`
 }
 
 func (s *CMDBSvc) ListInstances(q InstanceQuery) (*InstanceListResult, error) {
@@ -238,10 +238,10 @@ func (s *CMDBSvc) CreateInstance(inst *cmdb.CIInstance) error {
 
 	// Broadcast CMDB event via SSE
 	InitSSEService().SendCMDMEvent(map[string]interface{}{
-		"eventType":   "instance.created",
-		"modelId":     inst.ModelID,
-		"instanceId":  inst.ID,
-		"name":        inst.Name,
+		"eventType":  "instance.created",
+		"modelId":    inst.ModelID,
+		"instanceId": inst.ID,
+		"name":       inst.Name,
 	})
 
 	return nil
@@ -284,10 +284,10 @@ func (s *CMDBSvc) UpdateInstance(id uint, updates map[string]interface{}, operat
 
 	// Broadcast CMDB event via SSE
 	InitSSEService().SendCMDMEvent(map[string]interface{}{
-		"eventType":   "instance.updated",
-		"modelId":     existing.ModelID,
-		"instanceId":  id,
-		"name":        existing.Name,
+		"eventType":  "instance.updated",
+		"modelId":    existing.ModelID,
+		"instanceId": id,
+		"name":       existing.Name,
 	})
 
 	return nil
@@ -310,8 +310,8 @@ func (s *CMDBSvc) DeleteInstance(id uint) error {
 
 	// Broadcast CMDB event via SSE
 	InitSSEService().SendCMDMEvent(map[string]interface{}{
-		"eventType":   "instance.deleted",
-		"instanceId":  id,
+		"eventType":  "instance.deleted",
+		"instanceId": id,
 	})
 
 	return s.db.Delete(&cmdb.CIInstance{}, id).Error
@@ -497,11 +497,11 @@ func (s *CMDBSvc) CreateChangeRecord(operator string, action string, targetType 
 
 // GraphNode represents a node in the relationship topology graph
 type GraphNode struct {
-	ID       uint      `json:"id"`
-	Name     string    `json:"name"`
-	ModelID  uint      `json:"modelId"`
-	ModelName string   `json:"modelName"`
-	Status   string    `json:"status"`
+	ID        uint   `json:"id"`
+	Name      string `json:"name"`
+	ModelID   uint   `json:"modelId"`
+	ModelName string `json:"modelName"`
+	Status    string `json:"status"`
 }
 
 // GraphEdge represents an edge in the relationship topology graph
@@ -522,18 +522,18 @@ type GraphData struct {
 
 // ModelStats represents instance count per model
 type ModelStats struct {
-	ModelID    uint   `json:"modelId"`
-	ModelName  string `json:"modelName"`
-	Count      int64  `json:"count"`
+	ModelID   uint   `json:"modelId"`
+	ModelName string `json:"modelName"`
+	Count     int64  `json:"count"`
 }
 
 // OverviewStats represents CMDB overall statistics
 type OverviewStats struct {
-	TotalInstances int64        `json:"totalInstances"`
-	TotalModels    int64        `json:"totalModels"`
-	TotalRelations int64        `json:"totalRelations"`
+	TotalInstances int64         `json:"totalInstances"`
+	TotalModels    int64         `json:"totalModels"`
+	TotalRelations int64         `json:"totalRelations"`
 	StatusDist     []StatusCount `json:"statusDistribution"`
-	ByModel        []ModelStats `json:"byModel"`
+	ByModel        []ModelStats  `json:"byModel"`
 }
 
 type StatusCount struct {
@@ -639,8 +639,8 @@ func (s *CMDBSvc) GetInstanceGraph(instanceID uint) (*GraphData, error) {
 				}
 			}
 		}
-	queue = next
-	depth++
+		queue = next
+		depth++
 	}
 
 	return &GraphData{Nodes: nodes, Edges: edges}, nil
@@ -689,7 +689,7 @@ func (s *CMDBSvc) ListChangeRecords(page, pageSize int) ([]cmdb.ChangeRecord, in
 	s.db.Model(&cmdb.ChangeRecord{}).Count(&total)
 
 	var records []cmdb.ChangeRecord
-	if err := s.db.Order("created_at desc").Offset((page-1)*pageSize).Limit(pageSize).Find(&records).Error; err != nil {
+	if err := s.db.Order("created_at desc").Offset((page - 1) * pageSize).Limit(pageSize).Find(&records).Error; err != nil {
 		return nil, 0, err
 	}
 	return records, total, nil
@@ -742,109 +742,6 @@ func (s *CMDBSvc) SearchByAttr(modelName string, attrName string, attrValue stri
 	var instances []cmdb.CIInstance
 	s.db.Where("id IN ?", instanceIDs).Find(&instances)
 	return instances, nil
-}
-
-// ========================
-// Built-in data migration support
-// ========================
-
-// MigrateFromServers imports existing servers table data into CMDB
-func (s *CMDBSvc) MigrateFromServers(operator string) (int, error) {
-	type OldServer struct {
-		ID       uint
-		Hostname string
-		IP       string
-		Status   string
-		IDC      string
-		CPUCores int
-		MemoryGB int
-		DiskGB   int
-		OS       string
-	}
-
-	var oldServers []OldServer
-	if err := s.db.Table("servers").Find(&oldServers).Error; err != nil {
-		return 0, err
-	}
-
-	var model cmdb.CIModel
-	if err := s.db.Where("name = ?", "server").First(&model).Error; err != nil {
-		return 0, errors.New("server model not found, run SeedBuiltinModels first")
-	}
-
-	count := 0
-	for _, old := range oldServers {
-		attrs := cmdb.JSONMap{
-			"ip":         old.IP,
-			"os":         old.OS,
-			"cpu_cores":  old.CPUCores,
-			"memory_gb":  old.MemoryGB,
-			"disk_gb":    old.DiskGB,
-			"idc_id":     old.IDC,
-		}
-
-		status := old.Status
-		if status == "" {
-			status = "normal"
-		}
-
-		inst := cmdb.CIInstance{
-			ModelID:  model.ID,
-			Name:     old.Hostname,
-			Status:   status,
-			Attrs:    attrs,
-			Creator:  operator,
-		}
-
-		if err := s.db.Create(&inst).Error; err != nil {
-			continue // skip duplicates
-		}
-		count++
-	}
-
-	return count, nil
-}
-
-// MigrateFromServices imports existing services table data into CMDB
-func (s *CMDBSvc) MigrateFromServices(operator string) (int, error) {
-	type OldService struct {
-		ID         uint
-		Name       string
-		Port       int
-		ServerID   uint
-	}
-
-	var oldServices []OldService
-	if err := s.db.Table("services").Find(&oldServices).Error; err != nil {
-		return 0, err
-	}
-
-	var model cmdb.CIModel
-	if err := s.db.Where("name = ?", "application").First(&model).Error; err != nil {
-		return 0, errors.New("application model not found")
-	}
-
-	count := 0
-	for _, old := range oldServices {
-		attrs := cmdb.JSONMap{
-			"port": old.Port,
-		}
-
-		inst := cmdb.CIInstance{
-			ModelID: model.ID,
-			Name:    old.Name,
-			Status:  "normal",
-			Attrs:   attrs,
-			Creator: operator,
-		}
-
-		if err := s.db.Create(&inst).Error; err != nil {
-			continue
-		}
-		count++
-	}
-
-	return count, nil
 }
 
 // Helper: safe float64 → int conversion

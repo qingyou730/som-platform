@@ -15,12 +15,10 @@ import AlertListPage from './pages/Monitoring/alerts';
 import AlertRulesPage from './pages/AlertRules';
 import AlertRuleCreatePage from './pages/AlertRules/AlertRuleCreatePage';
 import AlertRuleEditPage from './pages/AlertRules/AlertRuleEditPage';
-import AssetOverview from './pages/Assets';
 import CMDBModelManage from './pages/CMDB/ModelManage';
 import CMDBInstanceList from './pages/CMDB/InstanceList';
 import CMDBInstanceDetail from './pages/CMDB/InstanceDetail';
 import CMDBTopologyManage from './pages/CMDB/TopologyManage';
-import CMDBDataMigration from './pages/CMDB/DataMigration';
 import CMDBSearchPage from './pages/CMDB/SearchPage';
 import CMDBTopologyGraph from './pages/CMDB/TopologyGraph';
 import CMDBDiscoveryManage from './pages/CMDB/DiscoveryManage';
@@ -42,6 +40,8 @@ import WorkflowExecutionStatusPage from './pages/WorkflowExecutionStatus';
 import TestReconnectPage from './pages/TestReconnect';
 import ApprovalListPage from './pages/ApprovalList';
 import SystemSettingsPage from './pages/SystemSettings';
+import DeliveryPage from './pages/Delivery';
+import DeliveryReleaseDetailPage from './pages/Delivery/ReleaseDetail';
 import KubernetesPage from './pages/Kubernetes';
 import ClusterOverviewPage from './pages/Kubernetes/ClusterOverviewPage';
 import PodListPage from './pages/Kubernetes/PodListPage';
@@ -152,16 +152,14 @@ export default function App() {
               <Route path="cmdb/instances" element={<CMDBInstanceList />} />
               <Route path="cmdb/instances/:id" element={<CMDBInstanceDetail />} />
               <Route path="cmdb/topology" element={<CMDBTopologyManage />} />
-              <Route path="cmdb/migrate" element={<CMDBDataMigration />} />
               <Route path="cmdb/test-rf" element={<TestReactFlow />} />
               <Route path="cmdb/graph" element={<CMDBTopologyGraph />} />
               <Route path="cmdb/graph/:id" element={<CMDBTopologyGraph />} />
               <Route path="cmdb/search" element={<CMDBSearchPage />} />
               <Route path="cmdb/discovery" element={<CMDBDiscoveryManage />} />
               <Route path="cmdb/reports" element={<CMDBReports />} />
-              <Route path="assets" element={<AssetOverview />} />
-              <Route path="assets/servers" element={<AssetOverview />} />
-              <Route path="assets/services" element={<AssetOverview />} />
+              <Route path="cmdb/changes" element={<CMDBChangeRecordsPage />} />
+              <Route path="cmdb/changes/:id" element={<CMDBChangeRecordDetail />} />
               {/* Operations routes - Phase 6 */}
               <Route path="operations/credentials" element={<CredentialsPage />} />
               <Route path="operations/hosts" element={<HostsPage />} />
@@ -180,6 +178,16 @@ export default function App() {
               <Route path="approvals" element={<ApprovalListPage />} />
               {/* System settings */}
               <Route path="settings" element={<SystemSettingsPage />} />
+              {/* GitOps delivery routes */}
+              <Route path="delivery" element={<Navigate to="/delivery/projects" replace />} />
+              <Route path="delivery/projects" element={<DeliveryPage />} />
+              <Route path="delivery/environments" element={<DeliveryPage />} />
+              <Route path="delivery/clusters" element={<DeliveryPage />} />
+              <Route path="delivery/templates" element={<DeliveryPage />} />
+              <Route path="delivery/apps" element={<DeliveryPage />} />
+              <Route path="delivery/releases" element={<DeliveryPage />} />
+              <Route path="delivery/settings" element={<DeliveryPage />} />
+              <Route path="delivery/releases/:id" element={<DeliveryReleaseDetailPage />} />
               <Route path="test-reconnect" element={<TestReconnectPage />} />
               {/* Kubernetes routes - Phase 7 */}
               <Route path="kubernetes">

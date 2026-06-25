@@ -61,6 +61,8 @@ export interface CIRelation {
   dstInstanceId: number;
   direction?: 'directed' | 'bidirectional';
   meta?: Record<string, any>;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface BizTopology {
@@ -295,14 +297,4 @@ export const cmdbApi = {
     return res.data.data;
   },
 
-  // ---- Migration ----
-  migrateServers: async (): Promise<{ count: number }> => {
-    const res = await apiClient.post('/cmdb/migrate/servers');
-    return res.data.data;
-  },
-
-  migrateServices: async (): Promise<{ count: number }> => {
-    const res = await apiClient.post('/cmdb/migrate/services');
-    return res.data.data;
-  },
 };

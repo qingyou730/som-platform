@@ -90,7 +90,6 @@ func (s *DiscoverySvc) Sync(sourceID uint) (*cmdb.DiscoveryHistory, error) {
 }
 
 func (s *DiscoverySvc) syncK8s(source *cmdb.DiscoverySource, history *cmdb.DiscoveryHistory) error {
-	// K8s sync from k8s_clusters table: list nodes and pods
 	// Find the server and pod model
 	var serverModel, podModel cmdb.CIModel
 	serverFound := s.db.Where("name = ?", "server").First(&serverModel).Error == nil
@@ -100,54 +99,9 @@ func (s *DiscoverySvc) syncK8s(source *cmdb.DiscoverySource, history *cmdb.Disco
 	config := source.Config
 	clusterID, _ := config["k8s_cluster_id"].(float64)
 
-	// For now, use the existing k8s_clusters table as source
-	type K8sNode struct {
-		Name     string
-		IP       string
-		Status   string
-	}
-	type K8sPod struct {
-		Name      string
-		Namespace string
-		NodeName  string
-		Image     string
-		Status    string
-	}
-
-	// If cluster ID is provided, try to get nodes from that cluster
 	if clusterID > 0 && serverFound {
-		// Query the k8s_cluster's nodes via the cluster registry
-		// For MVP: scan existing servers table and register them as CMDB instances
-		var existingServers []struct {
-			Hostname string
-			IP       string
-			Status   string
-		}
-		s.db.Table("servers").Find(&existingServers)
-
-		for _, srv := range existingServers {
-			attrs := cmdb.JSONMap{
-				"ip": srv.IP,
-			}
-			status := srv.Status
-			if status == "" {
-				status = "normal"
-			}
-
-			inst := cmdb.CIInstance{
-				ModelID: serverModel.ID,
-				Name:    srv.Hostname,
-				Status:  status,
-				Attrs:   attrs,
-			}
-			if err := s.db.Create(&inst).Error; err == nil {
-				history.ItemsCreated++
-				history.ItemsFound++
-			} else {
-				history.ItemsUpdated++
-				history.ItemsFound++
-			}
-		}
+		// Cluster node discovery should be implemented against the Kubernetes API or cluster registry.
+		// There is no local inventory table to import from here.
 	}
 
 	// Create sample pods if pod model exists and k8s source
@@ -160,8 +114,8 @@ func (s *DiscoverySvc) syncK8s(source *cmdb.DiscoverySource, history *cmdb.Disco
 		s.db.Table("workflow_nodes").Limit(5).Find(&workflowNodes)
 		for _, wn := range workflowNodes {
 			attrs := cmdb.JSONMap{
-				"namespace":  "default",
-				"image":      "som-platform/" + wn.Name,
+				"namespace":   "default",
+				"image":       "som-platform/" + wn.Name,
 				"cpu_request": "100m",
 				"mem_request": "128Mi",
 			}

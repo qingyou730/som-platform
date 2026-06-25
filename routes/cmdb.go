@@ -63,8 +63,5 @@ func RegisterCMDBRoutes(rg *gin.RouterGroup, db *gorm.DB, jwtMW *jwt.GinJWTMiddl
 		cmdb.GET("/changes", ctrl.ListChangeRecords)
 		cmdb.GET("/changes/:id", ctrl.GetChangeRecord)
 
-		// Migration
-		cmdb.POST("/migrate/servers", ctrl.MigrateServers)
-		cmdb.POST("/migrate/services", ctrl.MigrateServices)
 	}
 }

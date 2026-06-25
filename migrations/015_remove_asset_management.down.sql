@@ -1,0 +1,2 @@
+-- Migration rollback intentionally does not recreate legacy asset management.
+-- The asset management module has been removed from code and should not be restored by rollback.

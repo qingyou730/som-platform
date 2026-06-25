@@ -5,11 +5,9 @@ import tailwindcss from '@tailwindcss/vite'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  esbuild: {
-    define: {
-      $RefreshSig$: 'function() { return function() { return function(type,key,force,getCustomHooks) { return type; }; }; }',
-      $RefreshReg$: 'function(type,id) {}',
-    },
+  define: {
+    $RefreshSig$: 'function() { return function() { return function(type,key,force,getCustomHooks) { return type; }; }; }',
+    $RefreshReg$: 'function(type,id) {}',
   },
   server: {
     port: 5173,

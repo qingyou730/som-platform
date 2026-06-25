@@ -45,3 +45,12 @@ wecom:
   token: ""
   encoding_aes_key: ""
   platform_url: "http://localhost:5173"
+
+delivery:
+  gitlab:
+    base_url: "http://192.168.162.164:9081"
+    token: ""
+  argocd:
+    base_url: ""
+    token: ""
+    insecure_skip_tls_verify: false

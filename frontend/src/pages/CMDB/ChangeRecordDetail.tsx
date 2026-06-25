@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
-  Card, Descriptions, Table, Tag, Typography, Button, Spin, Empty, message, Space,
+  Card, Descriptions, Table, Tag, Typography, Button, Spin, Empty, message,
 } from 'antd';
 import { ArrowLeftOutlined, ReloadOutlined } from '@ant-design/icons';
 import { cmdbApi, type ChangeRecord } from '../../api/cmdb';

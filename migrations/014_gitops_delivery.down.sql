@@ -1,0 +1,10 @@
+DROP TABLE IF EXISTS `delivery_operations`;
+DROP TABLE IF EXISTS `delivery_approvals`;
+DROP TABLE IF EXISTS `delivery_release_changes`;
+DROP TABLE IF EXISTS `delivery_releases`;
+DROP TABLE IF EXISTS `delivery_apps`;
+DROP TABLE IF EXISTS `delivery_templates`;
+DROP TABLE IF EXISTS `delivery_clusters`;
+DROP TABLE IF EXISTS `delivery_environments`;
+DROP TABLE IF EXISTS `delivery_approval_policies`;
+DROP TABLE IF EXISTS `delivery_projects`;

@@ -1,7 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { workflowApi } from '../api/workflow';
 import type {
-  Workflow,
   CreateWorkflowRequest,
   UpdateWorkflowRequest,
   WorkflowNode,

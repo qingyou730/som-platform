@@ -1,5 +1,5 @@
 import { Handle, Position, type NodeProps, type Node } from '@xyflow/react';
-import { RightOutlined, DownOutlined, TagOutlined } from '@ant-design/icons';
+import { TagOutlined } from '@ant-design/icons';
 import { Tag } from 'antd';
 
 export interface ConditionNodeData extends Record<string, unknown> {

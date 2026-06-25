@@ -1,4 +1,4 @@
-import { useRef, useCallback, useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, message, Space, Typography, Spin, Dropdown, Badge, Switch, Tooltip } from 'antd';
 import { ArrowLeftOutlined, SaveOutlined, PlayCircleOutlined, HistoryOutlined, AuditOutlined } from '@ant-design/icons';
@@ -136,17 +136,6 @@ export default function WorkflowEditorPage() {
   const executeNodeMutation = useMutation({
     mutationFn: (nodeId: string) => workflowApi.executeNode(nodeId),
   });
-
-  const handleExecute = async () => {
-    if (!id) return;
-    try {
-      const result = await executeMutation.mutateAsync(id) as { executionId: number };
-      message.success('工作流已启动');
-      navigate(`/workflows/${id}/executions/${result.executionId}`);
-    } catch {
-      message.error('启动执行失败');
-    }
-  };
 
   const handleExecuteNode = useCallback(async (nodeId: string) => {
     if (!id) return;

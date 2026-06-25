@@ -78,7 +78,7 @@ export default function DiscoveryManage() {
       <div className="mb-4 flex justify-between items-center">
         <div>
           <Title level={4} className="!mb-1">自动发现</Title>
-          <Text type="secondary">配置自动化数据源，定期同步资产到 CMDB</Text>
+          <Text type="secondary">配置自动化数据源，定期同步配置实例到 CMDB</Text>
         </div>
         <Space>
           <Button icon={<ReloadOutlined />} onClick={() => { loadSources(); loadHistory(); }}>刷新</Button>

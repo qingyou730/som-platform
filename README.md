@@ -30,9 +30,6 @@
 | `/alerts/new` | AlertRuleCreatePage | 创建告警规则 |
 | `/alerts/:id/edit` | AlertRuleEditPage | 编辑告警规则 |
 | `/monitoring/configs` | PrometheusConfigPage | Prometheus 配置管理 |
-| `/assets` | AssetOverview | 资产管理概览 |
-| `/assets/servers` | AssetOverview | 服务器资产 |
-| `/assets/services` | AssetOverview | 服务资产 |
 | `/operations/credentials` | CredentialsPage | SSH 凭证管理 |
 | `/operations/hosts` | HostsPage | 主机管理 |
 | `/operations/scripts` | ScriptsPage | 脚本管理 |
@@ -213,17 +210,6 @@
 | `PUT` | `/monitoring/configs/:id` | 更新配置 |
 | `DELETE` | `/monitoring/configs/:id` | 删除配置 |
 
-#### 9. 资产 API (`/assets`)
-
-| 方法 | 路径 | 功能 |
-|-----|------|------|
-| `GET/POST` | `/assets/servers` | 服务器列表/创建 |
-| `GET/PUT/DELETE` | `/assets/servers/:id` | 服务器 CRUD |
-| `GET/POST` | `/assets/services` | 服务列表/创建 |
-| `PUT/DELETE` | `/assets/services/:id` | 服务 CRUD |
-| `GET/POST` | `/assets/tags` | 标签列表/创建 |
-| `DELETE` | `/assets/tags/:id` | 删除标签 |
-
 #### 10. 认证 API (`/auth`)
 
 | 方法 | 路径 | 功能 |
@@ -334,7 +320,6 @@ som-platform/
 | `alert_rule_service.go` | 告警规则管理 |
 | `alert_service.go` | 告警处理 |
 | `announcement_service.go` | 公告管理 |
-| `asset_service.go` | 资产管理 |
 | `auth_service.go` | 认证服务 |
 | `casbin_service.go` | RBAC 权限引擎 |
 | `user_service.go` | 用户管理 |
@@ -366,9 +351,6 @@ som-platform/
 | `password_reset.go` | 密码重置令牌 |
 | `role.go` | roles | 角色 |
 | `prometheus_config.go` | prometheus_configs | Prometheus 配置 |
-| `service.go` | services | 服务资产 |
-| `server.go` | servers | 服务器资产 |
-| `asset_tag.go` | asset_tags | 资产标签 |
 | `audit_log.go` | audit_logs | 审计日志 |
 | `menu.go` | menus | 菜单 |
 | `init.go` | 数据库初始化 |
@@ -537,17 +519,6 @@ som-platform/
 | `GET` | `/monitoring/instances` | 监控实例 |
 | `GET/POST/PUT/DELETE` | `/monitoring/configs` | Prometheus 配置 CRUD |
 | `GET/POST/PUT/DELETE` | `/monitoring/configs/:id` | 配置操作 |
-
-#### 资产 `/api/v1/assets`
-
-| 方法 | 路径 | 说明 |
-|-----|------|------|
-| `GET/POST` | `/assets/servers` | 服务器 CRUD |
-| `GET/PUT/DELETE` | `/assets/servers/:id` | 服务器操作 |
-| `GET/POST` | `/assets/services` | 服务 CRUD |
-| `PUT/DELETE` | `/assets/services/:id` | 服务操作 |
-| `GET/POST` | `/assets/tags` | 标签 CRUD |
-| `DELETE` | `/assets/tags/:id` | 删除标签 |
 
 #### 菜单 `/api/v1`
 
@@ -935,49 +906,6 @@ som-platform/
 | announcement_id | BIGINT UNSIGNED | | 公告ID |
 | read_at | TIMESTAMP | | 阅读时间 |
 
-### 25. servers (服务器资产表)
-
-| 字段 | 类型 | 约束 | 说明 |
-|-----|------|------|------|
-| id | BIGINT UNSIGNED | PRIMARY KEY, AUTO_INCREMENT | 服务器ID |
-| hostname | VARCHAR(255) | NOT NULL | 主机名 |
-| ip | VARCHAR(45) | INDEX, NOT NULL | IP地址 |
-| status | ENUM('online','offline','maintenance') | DEFAULT 'offline' | 状态 |
-| idc | VARCHAR(100) | | 机房 |
-| cpu_cores | INT | | CPU核心数 |
-| memory_gb | INT | | 内存大小(GB) |
-| disk_gb | INT | | 磁盘大小(GB) |
-| os | VARCHAR(100) | | 操作系统 |
-| tags | JSON | | 标签 |
-| created_at | TIMESTAMP | | 创建时间 |
-| updated_at | TIMESTAMP | | 更新时间 |
-| deleted_at | TIMESTAMP | INDEX, SOFT DELETE | 软删除 |
-
-### 26. services (服务资产表)
-
-| 字段 | 类型 | 约束 | 说明 |
-|-----|------|------|------|
-| id | BIGINT UNSIGNED | PRIMARY KEY, AUTO_INCREMENT | 服务ID |
-| name | VARCHAR(255) | NOT NULL | 服务名称 |
-| type | ENUM('web','database','cache','queue','storage','other') | NOT NULL | 服务类型 |
-| port | INT | | 端口 |
-| status | ENUM('running','stopped','warning','unknown') | DEFAULT 'unknown' | 状态 |
-| version | VARCHAR(50) | | 版本 |
-| server_id | BIGINT UNSIGNED | FOREIGN KEY, INDEX | 关联服务器 |
-| tags | JSON | | 标签 |
-| metadata | JSON | | 元数据 |
-| created_at | TIMESTAMP | | 创建时间 |
-| updated_at | TIMESTAMP | | 更新时间 |
-| deleted_at | TIMESTAMP | INDEX, SOFT DELETE | 软删除 |
-
-### 27. asset_tags (资产标签表)
-
-| 字段 | 类型 | 约束 | 说明 |
-|-----|------|------|------|
-| id | BIGINT UNSIGNED | PRIMARY KEY, AUTO_INCREMENT | 标签ID |
-| name | VARCHAR(100) | UNIQUE, NOT NULL | 标签名称 |
-| color | VARCHAR(20) | DEFAULT '#1890ff' | 标签颜色 |
-| created_at | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | 创建时间 |
 
 ### 28. server_tag_relations (服务器-标签关联表)
 

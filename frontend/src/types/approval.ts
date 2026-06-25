@@ -13,6 +13,7 @@ export interface Approval {
   approverId?: number;
   approverName?: string;
   approvalReason?: string;
+  approvedAt?: string;
   createdAt: string;
   updatedAt: string;
 }

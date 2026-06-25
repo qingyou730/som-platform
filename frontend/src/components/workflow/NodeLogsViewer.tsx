@@ -29,7 +29,6 @@ interface ExecutionGroup {
 }
 
 export function NodeLogsViewer({ open, onClose, nodeId, executionId }: NodeLogsViewerProps) {
-  const [allLogs, setAllLogs] = useState<WorkflowExecutionLog[]>([]);
   const [executionGroups, setExecutionGroups] = useState<ExecutionGroup[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,11 +71,9 @@ export function NodeLogsViewer({ open, onClose, nodeId, executionId }: NodeLogsV
         (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()
       );
 
-      setAllLogs(logs);
       setExecutionGroups(groups);
     } catch (err: any) {
       setError(err.message || '加载日志失败');
-      setAllLogs([]);
       setExecutionGroups([]);
     } finally {
       setLoading(false);

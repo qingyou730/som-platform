@@ -7,8 +7,8 @@ import (
 )
 
 type Config struct {
-	Server       ServerConfig              `mapstructure:"server"`
-	Database     DatabaseConfig            `mapstructure:"database"`
+	Server       ServerConfig             `mapstructure:"server"`
+	Database     DatabaseConfig           `mapstructure:"database"`
 	JWT          JWTConfig                `mapstructure:"jwt"`
 	Log          LogConfig                `mapstructure:"log"`
 	Prometheus   map[string]PrometheusEnv `mapstructure:"prometheus"`
@@ -17,6 +17,7 @@ type Config struct {
 	Redis        RedisConfig              `mapstructure:"redis"`
 	RefreshToken RefreshTokenConfig       `mapstructure:"refreshToken"`
 	WeCom        WeComConfig              `mapstructure:"wecom"`
+	Delivery     DeliveryConfig           `mapstructure:"delivery"`
 }
 
 type PrometheusEnv struct {
@@ -64,7 +65,7 @@ type RedisConfig struct {
 
 type RefreshTokenConfig struct {
 	Enabled    bool   `mapstructure:"enabled"`
-	Secure     bool   `mapstructure:"secure"`      // HTTPS only
+	Secure     bool   `mapstructure:"secure"`     // HTTPS only
 	SameSite   string `mapstructure:"samesite"`   // Strict/Lax/None
 	ExpiryDays int    `mapstructure:"expiryDays"` // 7 days default
 }
@@ -74,6 +75,22 @@ type WeComConfig struct {
 	Token          string `mapstructure:"token"`
 	EncodingAESKey string `mapstructure:"encoding_aes_key"`
 	PlatformURL    string `mapstructure:"platform_url"`
+}
+
+type DeliveryConfig struct {
+	GitLab GitLabConfig `mapstructure:"gitlab"`
+	ArgoCD ArgoCDConfig `mapstructure:"argocd"`
+}
+
+type GitLabConfig struct {
+	BaseURL string `mapstructure:"base_url"`
+	Token   string `mapstructure:"token"`
+}
+
+type ArgoCDConfig struct {
+	BaseURL               string `mapstructure:"base_url"`
+	Token                 string `mapstructure:"token"`
+	InsecureSkipTLSVerify bool   `mapstructure:"insecure_skip_tls_verify"`
 }
 
 func Load() *Config {

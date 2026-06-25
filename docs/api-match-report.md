@@ -168,25 +168,6 @@
 | `GET /monitoring/query` | `monitoring.GET("/query", ...)` | ✅ |
 | `GET /monitoring/instances` | `monitoring.GET("/instances", ...)` | ✅ |
 
-### 12. 资产模块 `/assets`
-
-| 前端调用 | 后端路由 | 状态 |
-|---------|---------|------|
-| `GET /assets/servers` | `assets.GET("/servers", ctrl.ListServers)` | ✅ |
-| `POST /assets/servers` | `assets.POST("/servers", ctrl.CreateServer)` | ✅ |
-| `GET /assets/servers/:id` | `assets.GET("/servers/:id", ctrl.GetServer)` | ✅ |
-| `PUT /assets/servers/:id` | `assets.PUT("/servers/:id", ctrl.UpdateServer)` | ✅ |
-| `DELETE /assets/servers/:id` | `assets.DELETE("/servers/:id", ctrl.DeleteServer)` | ✅ |
-| `GET /assets/services` | `assets.GET("/services", ctrl.ListServices)` | ✅ |
-| `POST /assets/services` | `assets.POST("/services", ctrl.CreateService)` | ✅ |
-| `PUT /assets/services/:id` | `assets.PUT("/services/:id", ctrl.UpdateService)` | ✅ |
-| `DELETE /assets/services/:id` | `assets.DELETE("/services/:id", ctrl.DeleteService)` | ✅ |
-| `GET /assets/tags` | `assets.GET("/tags", ctrl.ListTags)` | ✅ |
-| `POST /assets/tags` | `assets.POST("/tags", ctrl.CreateTag)` | ✅ |
-| `DELETE /assets/tags/:id` | `assets.DELETE("/tags/:id", ctrl.DeleteTag)` | ✅ |
-
----
-
 ## 二、参数不匹配 ⚠️
 
 ### 1. 告警规则创建/更新 `POST /alert-rules` & `PUT /alert-rules/:id`
@@ -388,7 +369,6 @@ GET /k8s/clusters/${clusterId}/namespaces/${namespace}/hpas/${name}
 6. **仪表盘模块** - 完全匹配
 7. **公告模块** - 完全匹配
 8. **告警规则模块** - 完全匹配
-9. **资产模块** - 完全匹配
 
 ### ⚠️ 需要修复的问题:
 
