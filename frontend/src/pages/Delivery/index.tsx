@@ -1949,42 +1949,42 @@ export default function DeliveryPage() {
       key: 'projects',
       label: '项目',
       children: (
-        <Table rowKey="id" columns={projectColumns} dataSource={projectsQuery.data || []} loading={projectsQuery.isLoading} pagination={{ pageSize: 10 }} />
+        <Table rowKey="id" columns={projectColumns} dataSource={projectsQuery.data || []} loading={projectsQuery.isLoading} pagination={{ pageSize: 10 }} scroll={{ x: 'max-content' }} />
       ),
     },
     {
       key: 'environments',
       label: '环境',
       children: (
-        <Table rowKey="id" columns={environmentColumns} dataSource={environmentsQuery.data || []} loading={environmentsQuery.isLoading} pagination={{ pageSize: 10 }} />
+        <Table rowKey="id" columns={environmentColumns} dataSource={environmentsQuery.data || []} loading={environmentsQuery.isLoading} pagination={{ pageSize: 10 }} scroll={{ x: 'max-content' }} />
       ),
     },
     {
       key: 'clusters',
       label: '集群接入',
       children: (
-        <Table rowKey="id" columns={clusterColumns} dataSource={clustersQuery.data || []} loading={clustersQuery.isLoading} pagination={{ pageSize: 10 }} scroll={{ x: 1080 }} />
+        <Table rowKey="id" columns={clusterColumns} dataSource={clustersQuery.data || []} loading={clustersQuery.isLoading} pagination={{ pageSize: 10 }} scroll={{ x: 'max-content' }} />
       ),
     },
     {
       key: 'templates',
       label: '模板',
       children: (
-        <Table rowKey="id" columns={templateColumns} dataSource={templatesQuery.data || []} loading={templatesQuery.isLoading} pagination={{ pageSize: 10 }} />
+        <Table rowKey="id" columns={templateColumns} dataSource={templatesQuery.data || []} loading={templatesQuery.isLoading} pagination={{ pageSize: 10 }} scroll={{ x: 'max-content' }} />
       ),
     },
     {
       key: 'apps',
       label: '服务实例',
       children: (
-        <Table rowKey="id" columns={appColumns} dataSource={appsQuery.data || []} loading={appsQuery.isLoading} pagination={{ pageSize: 10 }} />
+        <Table rowKey="id" columns={appColumns} dataSource={appsQuery.data || []} loading={appsQuery.isLoading} pagination={{ pageSize: 10 }} scroll={{ x: 'max-content' }} />
       ),
     },
     {
       key: 'releases',
       label: '发布单',
       children: (
-        <Table rowKey="id" columns={releaseColumns} dataSource={releasesQuery.data || []} loading={releasesQuery.isLoading} pagination={{ pageSize: 10 }} />
+        <Table rowKey="id" columns={releaseColumns} dataSource={releasesQuery.data || []} loading={releasesQuery.isLoading} pagination={{ pageSize: 10 }} scroll={{ x: 'max-content' }} />
       ),
     },
     {
