@@ -142,6 +142,22 @@ func (c *Client) CheckApplicationsAccess(ctx context.Context) error {
 	return c.do(ctx, http.MethodGet, "/api/v1/applications", nil, nil)
 }
 
+func (c *Client) UpsertProject(ctx context.Context, project map[string]interface{}) error {
+	payload := map[string]interface{}{
+		"project": project,
+		"upsert":  true,
+	}
+	return c.do(ctx, http.MethodPost, "/api/v1/projects", payload, nil)
+}
+
+func (c *Client) UpsertApplication(ctx context.Context, application map[string]interface{}) (*ApplicationResponse, error) {
+	var out ApplicationResponse
+	if err := c.do(ctx, http.MethodPost, "/api/v1/applications?upsert=true&validate=false", application, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
 func (c *Client) SyncApplication(ctx context.Context, name, project string, req SyncApplicationRequest) (*ApplicationResponse, error) {
 	path := fmt.Sprintf("/api/v1/applications/%s/sync", url.PathEscape(name))
 	if project != "" {

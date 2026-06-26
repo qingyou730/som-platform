@@ -24,7 +24,7 @@ import {
   Typography,
   message,
 } from 'antd';
-import type { TableColumnsType } from 'antd';
+import type { FormInstance, TableColumnsType } from 'antd';
 import { CopyOutlined, DownloadOutlined, MoreOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
 import { deliveryApi } from '../../api/delivery';
 import type {
@@ -227,6 +227,14 @@ export default function DeliveryPage() {
     }),
     onSuccess: invalidateDelivery,
   });
+  const refreshBootstrapMutation = useMutation({
+    mutationFn: (env: DeliveryEnvironment) => deliveryApi.refreshEnvironmentBootstrapMergeRequest(env.id),
+    onSuccess: invalidateDelivery,
+  });
+  const syncBootstrapMutation = useMutation({
+    mutationFn: (env: DeliveryEnvironment) => deliveryApi.syncEnvironmentBootstrap(env.id),
+    onSuccess: invalidateDelivery,
+  });
   const decommissionEnvironmentMutation = useMutation({
     mutationFn: (env: DeliveryEnvironment) => deliveryApi.decommissionEnvironment(env.id, {
       targetBranch: env.gitBranch,
@@ -327,6 +335,13 @@ export default function DeliveryPage() {
     mutationFn: (data: CreateDeliveryReleaseRequest) => deliveryApi.createRelease(data),
     onSuccess: invalidateDelivery,
   });
+  const deleteReleaseMutation = useMutation({
+    mutationFn: (release: DeliveryRelease) => deliveryApi.deleteRelease(release.id),
+    onSuccess: invalidateDelivery,
+  });
+  const loadReleaseOnboardFormMutation = useMutation({
+    mutationFn: (release: DeliveryRelease) => deliveryApi.getReleaseOnboardForm(release.id),
+  });
   const createMergeRequestMutation = useMutation({
     mutationFn: (release: DeliveryRelease) => deliveryApi.createReleaseMergeRequest(release.id, {
       targetBranch: release.targetBranch,
@@ -425,90 +440,7 @@ export default function DeliveryPage() {
     }
     if (type === 'onboard') {
       setOnboardStep(0);
-      form.setFieldsValue({
-        replicas: 1,
-        imagePullPolicy: 'Always',
-        stdin: false,
-        tty: false,
-        privileged: false,
-        containerPorts: [{ name: 'http', containerPort: 8080, protocol: 'TCP' }],
-        servicePorts: [{ name: 'http', port: 80, targetPort: 'http', protocol: 'TCP' }],
-        envVars: [],
-        localVolumes: [],
-        emptyDirVolumes: [],
-        pvcMounts: [],
-        readinessEnabled: true,
-        readinessType: 'http',
-        readinessPath: '/ready',
-        readinessPort: 'http',
-        readinessScheme: 'HTTP',
-        readinessHttpHeaders: [],
-        readinessInitialDelaySeconds: 3,
-        readinessPeriodSeconds: 10,
-        readinessTimeoutSeconds: 1,
-        readinessSuccessThreshold: 1,
-        readinessFailureThreshold: 3,
-        livenessEnabled: true,
-        livenessType: 'http',
-        livenessPath: '/live',
-        livenessPort: 'http',
-        livenessScheme: 'HTTP',
-        livenessHttpHeaders: [],
-        livenessInitialDelaySeconds: 3,
-        livenessPeriodSeconds: 10,
-        livenessTimeoutSeconds: 1,
-        livenessSuccessThreshold: 1,
-        livenessFailureThreshold: 3,
-        cpuRequest: '100m',
-        memoryRequest: '128Mi',
-        cpuLimit: '500m',
-        memoryLimit: '512Mi',
-        configMapEnabled: false,
-        secretEnabled: false,
-        rolloutStrategyType: 'canary',
-        canaryMaxUnavailableValue: 0,
-        canaryMaxUnavailableUnit: '',
-        canaryMaxSurgeValue: 25,
-        canaryMaxSurgeUnit: '%',
-        canarySteps: [
-          { weight: 10, pauseType: 'duration', duration: '300s' },
-          { weight: 50, pauseType: 'duration', duration: '300s' },
-          { weight: 100, pauseType: 'none' },
-        ],
-        blueGreenAutoPromotion: false,
-        blueGreenAutoPromotionSeconds: 0,
-        blueGreenScaleDownDelaySeconds: 30,
-        blueGreenPreviewReplicaCount: undefined,
-        rolloutMinReadySeconds: 0,
-        nodeAffinityRows: [],
-        podAffinityRows: [],
-        podAntiAffinityRows: [],
-        tolerationRows: [],
-        startupEnabled: false,
-        startupType: 'http',
-        startupPath: '/startup',
-        startupPort: 'http',
-        startupScheme: 'HTTP',
-        startupHttpHeaders: [],
-        startupInitialDelaySeconds: 3,
-        startupPeriodSeconds: 10,
-        startupTimeoutSeconds: 1,
-        startupSuccessThreshold: 1,
-        startupFailureThreshold: 3,
-        autoscalingEnabled: false,
-        autoscalingMinReplicas: 1,
-        autoscalingMaxReplicas: 3,
-        autoscalingCpu: 80,
-        scheduledScalingEnabled: false,
-        scheduledScalingTimezone: 'Asia/Shanghai',
-        scheduledScalingStart: '0 9 * * *',
-        scheduledScalingEnd: '0 18 * * *',
-        scheduledScalingReplicas: 3,
-        persistenceEnabled: false,
-        dnsPolicy: 'ClusterFirst',
-        restartPolicy: 'Always',
-        terminationGracePeriodSeconds: 30,
-      });
+      form.setFieldsValue(defaultOnboardFormValues());
     }
   };
 
@@ -586,6 +518,10 @@ export default function DeliveryPage() {
   };
 
   const openAppTemplateUpgrade = async (app: DeliveryApp) => {
+    if (app.status !== 'active') {
+      message.warning('只有已激活的服务实例才能创建模板版本升级发布单');
+      return;
+    }
     try {
       const versions = await deliveryApi.listTemplateVersions(app.templateId);
       setUpgradeApp(app);
@@ -617,6 +553,10 @@ export default function DeliveryPage() {
   };
 
   const openAppImageRelease = (app: DeliveryApp) => {
+    if (app.status !== 'active') {
+      message.warning('只有已激活的服务实例才能创建版本发布单');
+      return;
+    }
     setImageReleaseApp(app);
     imageReleaseForm.resetFields();
     setImageReleaseModalOpen(true);
@@ -642,7 +582,7 @@ export default function DeliveryPage() {
   };
 
   const submitCreate = async () => {
-    const values = await form.validateFields();
+    const values = modalType === 'onboard' ? await validateAndGetOnboardValues(form) : await form.validateFields();
     try {
       if (modalType === 'projects') {
         if (editingProject) {
@@ -719,6 +659,10 @@ export default function DeliveryPage() {
   };
 
   const showAppRuntimeStatus = async (app: DeliveryApp) => {
+    if (app.status !== 'active' && app.status !== 'decommissioning') {
+      message.warning('服务实例尚未进入运行阶段，暂不能读取 Argo CD 状态');
+      return;
+    }
     try {
       const result = await deliveryApi.getAppArgoCDStatus(app.id);
       Modal.info({
@@ -752,7 +696,7 @@ export default function DeliveryPage() {
 
   const previewOnboard = async () => {
     try {
-      const values = await form.validateFields();
+      const values = await validateAndGetOnboardValues(form);
       await openPreview(() => deliveryApi.previewServiceOnboard(normalizeOnboardValues(values)));
     } catch (error: any) {
       if (error?.errorFields) {
@@ -760,6 +704,45 @@ export default function DeliveryPage() {
       }
     }
   };
+
+  const reopenReleaseAsOnboard = async (release: DeliveryRelease) => {
+    try {
+      const values = await loadReleaseOnboardFormMutation.mutateAsync(release);
+      Modal.confirm({
+        title: '基于草稿重新编辑',
+        content: '将废弃当前发布单草稿和对应 draft 服务实例，并把已填写内容回填到接入服务表单。确认继续？',
+        okText: '继续编辑',
+        cancelText: '取消',
+        onOk: async () => {
+          await deleteReleaseMutation.mutateAsync(release);
+          setEditingProject(null);
+          setEditingTemplate(null);
+          setEditingGitProvider(null);
+          setEditingArgoCDInstance(null);
+          setModalType('onboard');
+          setOnboardStep(0);
+          form.resetFields();
+          form.setFieldsValue({ ...defaultOnboardFormValues(), ...values });
+          message.success('已回填草稿内容，请修改后重新确认接入');
+        },
+      });
+    } catch (error: any) {
+      message.error(error?.response?.data?.message || '草稿内容回填失败');
+    }
+  };
+
+  const reopenReleaseId = (location.state as { reopenReleaseId?: number } | null)?.reopenReleaseId;
+  useEffect(() => {
+    if (!reopenReleaseId || !releasesQuery.data) {
+      return;
+    }
+    const release = releasesQuery.data.find((item) => item.id === reopenReleaseId);
+    if (!release) {
+      return;
+    }
+    navigate(location.pathname, { replace: true, state: null });
+    void reopenReleaseAsOnboard(release);
+  }, [reopenReleaseId, releasesQuery.data, location.pathname, navigate]);
 
   const onboardStepFields = [
     ['projectId', 'environmentId', 'templateId', 'serviceName'],
@@ -1066,13 +1049,18 @@ export default function DeliveryPage() {
         const bootstrapStatus = record.bootstrapStatus || 'pending';
         const lifecycleStatus = record.lifecycleStatus || 'active';
         const initialized = bootstrapStatus !== 'pending';
+        const bootstrapSynced = bootstrapStatus === 'synced';
         const active = lifecycleStatus === 'active';
         const deleteDisabled = associationCount > 0 || initialized;
-        const decommissionDisabled = !initialized || !active;
+        const decommissionDisabled = !bootstrapSynced || !active;
+        const refreshBootstrapDisabled = !record.bootstrapMrUrl || bootstrapStatus !== 'mr_created';
+        const syncBootstrapDisabled = bootstrapStatus !== 'merged';
         const refreshDecommissionDisabled = lifecycleStatus !== 'decommissioning';
         const syncDecommissionDisabled = lifecycleStatus !== 'decommission_mr_merged';
         const decommissionItems = [
-          { key: 'preview', label: '下线预览', disabled: !initialized },
+          { key: 'refreshBootstrap', label: '刷新初始化状态', disabled: refreshBootstrapDisabled },
+          { key: 'syncBootstrap', label: 'Sync 初始化', disabled: syncBootstrapDisabled },
+          { key: 'preview', label: '下线预览', disabled: !bootstrapSynced },
           { key: 'mr', label: '创建下线 MR', disabled: decommissionDisabled, danger: true },
           { key: 'refresh', label: '刷新下线状态', disabled: refreshDecommissionDisabled },
           { key: 'sync', label: 'Sync/Prune', disabled: syncDecommissionDisabled, danger: true },
@@ -1108,6 +1096,35 @@ export default function DeliveryPage() {
                 onClick: async ({ key }) => {
                   if (key === 'preview') {
                     await openPreview(() => deliveryApi.previewEnvironmentDecommission(record.id));
+                    return;
+                  }
+                  if (key === 'refreshBootstrap') {
+                    try {
+                      await refreshBootstrapMutation.mutateAsync(record);
+                      message.success('初始化 MR 状态已刷新');
+                    } catch (error: any) {
+                      message.error(error?.response?.data?.message || '刷新初始化 MR 状态失败');
+                    }
+                    return;
+                  }
+                  if (key === 'syncBootstrap') {
+                    Modal.confirm({
+                      title: 'Sync 初始化环境',
+                      content: syncBootstrapDisabled ? `当前状态不允许 Sync 初始化：${bootstrapStatusText(bootstrapStatus)}` : `确认同步 Root Application，让 Argo CD 接管环境 ${record.name}？`,
+                      okText: 'Sync',
+                      cancelText: '取消',
+                      okButtonProps: { disabled: syncBootstrapDisabled },
+                      onOk: async () => {
+                        if (syncBootstrapDisabled) return;
+                        try {
+                          await syncBootstrapMutation.mutateAsync(record);
+                          message.success('环境初始化已同步');
+                        } catch (error: any) {
+                          message.error(deliveryErrorMessage(error, 'Sync 初始化失败，请检查 Argo CD 配置和 Root Application 状态'));
+                          throw error;
+                        }
+                      },
+                    });
                     return;
                   }
                   if (key === 'refresh') {
@@ -1155,7 +1172,7 @@ export default function DeliveryPage() {
                           await syncDecommissionMutation.mutateAsync(record);
                           message.success('已触发 Sync/Prune，环境已归档');
                         } catch (error: any) {
-                          message.error(error?.response?.data?.message || 'Sync/Prune 失败，请检查 Argo CD 配置和 Root Application 状态');
+                          message.error(deliveryErrorMessage(error, 'Sync/Prune 失败，请检查 Argo CD 配置和 Root Application 状态'));
                           throw error;
                         }
                       },
@@ -1191,7 +1208,7 @@ export default function DeliveryPage() {
               <Button
                 size="small"
                 icon={<MoreOutlined />}
-                loading={previewLoading || decommissionEnvironmentMutation.isPending || refreshDecommissionMutation.isPending || syncDecommissionMutation.isPending || deleteEnvironmentMutation.isPending}
+                loading={previewLoading || refreshBootstrapMutation.isPending || syncBootstrapMutation.isPending || decommissionEnvironmentMutation.isPending || refreshDecommissionMutation.isPending || syncDecommissionMutation.isPending || deleteEnvironmentMutation.isPending}
               >
                 更多
               </Button>
@@ -1456,12 +1473,13 @@ export default function DeliveryPage() {
       key: 'actions',
       width: 220,
       render: (_: unknown, record: DeliveryApp) => {
-        const archived = record.status === 'archived';
-        const disabled = record.status === 'disabled' || archived;
+        const active = record.status === 'active';
+        const runtimeReadable = active || record.status === 'decommissioning';
+        const disabled = !active;
         const inDecommission = record.status === 'decommissioning';
         return (
           <Space size={4}>
-            <Button size="small" disabled={archived} onClick={() => showAppRuntimeStatus(record)}>
+            <Button size="small" disabled={!runtimeReadable} onClick={() => showAppRuntimeStatus(record)}>
               状态
             </Button>
             <Button
@@ -1483,10 +1501,10 @@ export default function DeliveryPage() {
               trigger={['click']}
               menu={{
                 items: [
-                  { key: 'runtimeStatus', label: '查看运行状态', disabled: archived },
+                  { key: 'runtimeStatus', label: '查看运行状态', disabled: !runtimeReadable },
                   { key: 'imageRelease', label: '创建版本发布单', disabled },
-                  { key: 'decommissionPreview', label: '下线预览', disabled: archived },
-                  { key: 'decommission', label: '创建下线发布单', disabled: archived || inDecommission, danger: true },
+                  { key: 'decommissionPreview', label: '下线预览', disabled },
+                  { key: 'decommission', label: '创建下线发布单', disabled: !active || inDecommission, danger: true },
                   { key: 'upgrade', label: '模板版本升级', disabled },
                   { key: 'promote', label: 'Promote', disabled },
                   { key: 'promote_full', label: 'Full Promote', disabled },
@@ -1513,9 +1531,9 @@ export default function DeliveryPage() {
                       content: `确认创建服务 ${record.serviceName} 的下线发布单？`,
                       okText: '创建',
                       cancelText: '取消',
-                      okButtonProps: { danger: true, disabled: archived || inDecommission },
+                      okButtonProps: { danger: true, disabled: !active || inDecommission },
                       onOk: async () => {
-                        if (archived || inDecommission) return;
+                        if (!active || inDecommission) return;
                         try {
                           const release = await createAppDecommissionReleaseMutation.mutateAsync(record);
                           message.success('服务下线发布单已创建');
@@ -1613,6 +1631,7 @@ export default function DeliveryPage() {
 	        const syncDisabled = record.status !== 'sync_pending';
 	        const waitingPromote = record.status === 'waiting_promote';
 	        const refreshRuntimeDisabled = record.status !== 'syncing' && record.status !== 'rollout_running' && !waitingPromote;
+        const deleteDisabled = (record.status !== 'draft' && record.status !== 'rejected') || !!record.mrUrl;
 	        const runPrimaryAction = async () => {
 	          try {
             if (!submitDisabled) {
@@ -1693,9 +1712,29 @@ export default function DeliveryPage() {
 	                  { key: 'runtimePromoteFull', label: '审批 Full Promote', disabled: !waitingPromote },
 	                  { key: 'runtimeAbort', label: '审批 Abort', disabled: !waitingPromote, danger: true },
 	                  { key: 'runtimeRejectPromote', label: '拒绝 Promote', disabled: !waitingPromote, danger: true },
+                  { key: 'reopen', label: '重新编辑', disabled: deleteDisabled },
+                  { key: 'delete', label: '废弃草稿', disabled: deleteDisabled, danger: true },
 	                ],
                 onClick: async ({ key }) => {
                   try {
+                    if (key === 'reopen') {
+                      await reopenReleaseAsOnboard(record);
+                      return;
+                    }
+                    if (key === 'delete') {
+                      Modal.confirm({
+                        title: '废弃发布单草稿',
+                        content: '确认废弃该发布单？如果这是首次接入生成的草稿服务实例，也会一并删除，之后可以重新接入同名服务。',
+                        okText: '废弃',
+                        okButtonProps: { danger: true },
+                        cancelText: '取消',
+                        onOk: async () => {
+                          await deleteReleaseMutation.mutateAsync(record);
+                          message.success('发布单草稿已废弃');
+                        },
+                      });
+                      return;
+                    }
                     if (key === 'reject') {
                       await rejectReleaseMutation.mutateAsync(record);
                       message.success('已驳回');
@@ -2325,6 +2364,93 @@ function modalTitle(type: ModalType, editingTemplate?: DeliveryTemplate | null, 
   return type ? titles[type] : '';
 }
 
+function defaultOnboardFormValues() {
+  return {
+    replicas: 1,
+    imagePullPolicy: 'Always',
+    stdin: false,
+    tty: false,
+    privileged: false,
+    containerPorts: [{ name: 'http', containerPort: 8080, protocol: 'TCP' }],
+    servicePorts: [{ name: 'http', port: 80, targetPort: 'http', protocol: 'TCP' }],
+    envVars: [],
+    localVolumes: [],
+    emptyDirVolumes: [],
+    pvcMounts: [],
+    readinessEnabled: true,
+    readinessType: 'http',
+    readinessPath: '/ready',
+    readinessPort: 'http',
+    readinessScheme: 'HTTP',
+    readinessHttpHeaders: [],
+    readinessInitialDelaySeconds: 3,
+    readinessPeriodSeconds: 10,
+    readinessTimeoutSeconds: 1,
+    readinessSuccessThreshold: 1,
+    readinessFailureThreshold: 3,
+    livenessEnabled: true,
+    livenessType: 'http',
+    livenessPath: '/live',
+    livenessPort: 'http',
+    livenessScheme: 'HTTP',
+    livenessHttpHeaders: [],
+    livenessInitialDelaySeconds: 3,
+    livenessPeriodSeconds: 10,
+    livenessTimeoutSeconds: 1,
+    livenessSuccessThreshold: 1,
+    livenessFailureThreshold: 3,
+    cpuRequest: '100m',
+    memoryRequest: '128Mi',
+    cpuLimit: '500m',
+    memoryLimit: '512Mi',
+    configMapEnabled: false,
+    secretEnabled: false,
+    rolloutStrategyType: 'canary',
+    canaryMaxUnavailableValue: 0,
+    canaryMaxUnavailableUnit: '',
+    canaryMaxSurgeValue: 25,
+    canaryMaxSurgeUnit: '%',
+    canarySteps: [
+      { weight: 10, pauseType: 'duration', duration: '300s' },
+      { weight: 50, pauseType: 'duration', duration: '300s' },
+      { weight: 100, pauseType: 'none' },
+    ],
+    blueGreenAutoPromotion: false,
+    blueGreenAutoPromotionSeconds: 0,
+    blueGreenScaleDownDelaySeconds: 30,
+    blueGreenPreviewReplicaCount: undefined,
+    rolloutMinReadySeconds: 0,
+    nodeAffinityRows: [],
+    podAffinityRows: [],
+    podAntiAffinityRows: [],
+    tolerationRows: [],
+    startupEnabled: false,
+    startupType: 'http',
+    startupPath: '/startup',
+    startupPort: 'http',
+    startupScheme: 'HTTP',
+    startupHttpHeaders: [],
+    startupInitialDelaySeconds: 3,
+    startupPeriodSeconds: 10,
+    startupTimeoutSeconds: 1,
+    startupSuccessThreshold: 1,
+    startupFailureThreshold: 3,
+    autoscalingEnabled: false,
+    autoscalingMinReplicas: 1,
+    autoscalingMaxReplicas: 3,
+    autoscalingCpu: 80,
+    scheduledScalingEnabled: false,
+    scheduledScalingTimezone: 'Asia/Shanghai',
+    scheduledScalingStart: '0 9 * * *',
+    scheduledScalingEnd: '0 18 * * *',
+    scheduledScalingReplicas: 3,
+    persistenceEnabled: false,
+    dnsPolicy: 'ClusterFirst',
+    restartPolicy: 'Always',
+    terminationGracePeriodSeconds: 30,
+  };
+}
+
 function normalizeOnboardValues(values: any): OnboardDeliveryServiceRequest {
   const podYaml = mergePodYaml(values);
   const volumeResult = buildVolumeYAML(values.localVolumes, values.emptyDirVolumes, values.pvcMounts);
@@ -2356,6 +2482,11 @@ function normalizeOnboardValues(values: any): OnboardDeliveryServiceRequest {
     podYaml,
     extraValuesYaml: objectToSimpleYAML(values.templateValues),
   };
+}
+
+async function validateAndGetOnboardValues(form: FormInstance): Promise<any> {
+  await form.validateFields(['projectId', 'environmentId', 'templateId', 'serviceName', 'imageRepository', 'imageTag']);
+  return form.getFieldsValue(true);
 }
 
 type TemplateSchemaProperty = {
@@ -4080,8 +4211,18 @@ function CanaryStepsEditor() {
                   ]}
                 />
               </Form.Item>
-              <Form.Item name={[field.name, 'duration']} noStyle>
-                <Input placeholder="暂停时间，例如 300s" />
+              <Form.Item noStyle shouldUpdate>
+                {({ getFieldValue }) => {
+                  const pauseType = getFieldValue(['canarySteps', field.name, 'pauseType']);
+                  if (pauseType === 'duration') {
+                    return (
+                      <Form.Item name={[field.name, 'duration']} noStyle rules={[{ required: true, message: '请填写暂停时间' }]}>
+                        <Input placeholder="暂停时间，例如 300s" />
+                      </Form.Item>
+                    );
+                  }
+                  return <Input disabled placeholder={pauseType === 'manual' ? '人工确认，不填写时间' : '不暂停'} />;
+                }}
               </Form.Item>
               <Button danger onClick={() => remove(field.name)}>
                 删除
@@ -4196,4 +4337,11 @@ function TolerationRuleList() {
       )}
     </Form.List>
   );
+}
+
+function deliveryErrorMessage(error: any, fallback: string) {
+  if (error?.code === 'ECONNABORTED') {
+    return '请求超时，Argo CD 仍可能在处理中，请稍后刷新状态或检查 Argo CD 控制台';
+  }
+  return error?.response?.data?.message || fallback;
 }

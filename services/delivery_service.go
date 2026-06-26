@@ -16,6 +16,7 @@ import (
 	"som-platform/pkg/crypto"
 	"som-platform/pkg/gitlab"
 
+	"gopkg.in/yaml.v3"
 	"gorm.io/gorm"
 )
 
@@ -1087,6 +1088,101 @@ func (s *DeliveryService) BootstrapEnvironment(ctx context.Context, environmentI
 	}, nil
 }
 
+func (s *DeliveryService) RefreshEnvironmentBootstrapMergeRequest(ctx context.Context, environmentID uint) (*models.DeliveryEnvironment, error) {
+	env, err := s.GetEnvironment(environmentID)
+	if err != nil {
+		return nil, err
+	}
+	if env.Project == nil {
+		return nil, errors.New("delivery project not loaded")
+	}
+	if strings.TrimSpace(env.BootstrapMRIID) == "" {
+		return nil, errors.New("environment has no bootstrap merge request")
+	}
+	projectPath, err := gitlab.ProjectPathFromRepoURL(env.Project.GitRepoURL)
+	if err != nil {
+		return nil, err
+	}
+
+	client, err := s.gitLabClient()
+	if err != nil {
+		return nil, err
+	}
+	mr, err := client.GetMergeRequest(ctx, projectPath, env.BootstrapMRIID)
+	if err != nil {
+		return nil, err
+	}
+
+	updates := map[string]interface{}{}
+	if mr.WebURL != "" {
+		updates["bootstrap_mr_url"] = mr.WebURL
+	}
+	if mr.State == "merged" {
+		now := time.Now()
+		updates["bootstrap_status"] = models.DeliveryEnvironmentBootstrapMerged
+		updates["bootstrapped_at"] = &now
+	}
+	if mr.State == "closed" {
+		updates["bootstrap_status"] = models.DeliveryEnvironmentBootstrapFailed
+	}
+	if len(updates) > 0 {
+		if err := s.db.Model(&models.DeliveryEnvironment{}).Where("id = ?", environmentID).Updates(updates).Error; err != nil {
+			return nil, err
+		}
+	}
+	return s.GetEnvironment(environmentID)
+}
+
+func (s *DeliveryService) SyncEnvironmentBootstrap(ctx context.Context, environmentID uint) (*models.DeliveryEnvironment, error) {
+	env, err := s.GetEnvironment(environmentID)
+	if err != nil {
+		return nil, err
+	}
+	if environmentBootstrapStatus(env) != models.DeliveryEnvironmentBootstrapMerged {
+		return nil, fmt.Errorf("environment bootstrap MR is not merged, current bootstrap status: %s", environmentBootstrapStatus(env))
+	}
+	argoCtx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	client, _, err := s.argoCDClientForEnvironment(env)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.ensureEnvironmentArgoCDObjects(argoCtx, client, env); err != nil {
+		return nil, err
+	}
+	if _, err := client.SyncApplication(argoCtx, env.ArgoCDProject, env.ArgoCDProject, argocd.SyncApplicationRequest{
+		Prune:  false,
+		DryRun: false,
+	}); err != nil {
+		return nil, err
+	}
+	now := time.Now()
+	if err := s.db.Model(&models.DeliveryEnvironment{}).Where("id = ?", environmentID).Updates(map[string]interface{}{
+		"bootstrap_status": models.DeliveryEnvironmentBootstrapSynced,
+		"bootstrapped_at":  &now,
+	}).Error; err != nil {
+		return nil, err
+	}
+	return s.GetEnvironment(environmentID)
+}
+
+func (s *DeliveryService) ensureEnvironmentArgoCDObjects(ctx context.Context, client *argocd.Client, env *models.DeliveryEnvironment) error {
+	if env == nil || env.Project == nil {
+		return errors.New("delivery environment project is not loaded")
+	}
+	templates, err := s.ListTemplates()
+	if err != nil {
+		return err
+	}
+	if err := client.UpsertProject(ctx, buildAppProjectObject(env, templates)); err != nil {
+		return fmt.Errorf("ensure argocd project %s failed: %w", env.ArgoCDProject, err)
+	}
+	if _, err := client.UpsertApplication(ctx, buildRootApplicationObject(env)); err != nil {
+		return fmt.Errorf("ensure root application %s failed: %w", env.ArgoCDProject, err)
+	}
+	return nil
+}
+
 func (s *DeliveryService) DecommissionEnvironment(ctx context.Context, environmentID uint, options DecommissionEnvironmentOptions) (*DecommissionEnvironmentResult, error) {
 	env, err := s.GetEnvironment(environmentID)
 	if err != nil {
@@ -1229,11 +1325,13 @@ func (s *DeliveryService) SyncEnvironmentDecommission(ctx context.Context, envir
 	if environmentLifecycleStatus(env) != models.DeliveryEnvironmentLifecycleDecommissionMRMerged {
 		return nil, fmt.Errorf("environment decommission MR is not merged, current lifecycle status: %s", environmentLifecycleStatus(env))
 	}
+	argoCtx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
 	client, _, err := s.argoCDClientForEnvironment(env)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := client.SyncApplication(ctx, env.ArgoCDProject, env.ArgoCDProject, argocd.SyncApplicationRequest{
+	if _, err := client.SyncApplication(argoCtx, env.ArgoCDProject, env.ArgoCDProject, argocd.SyncApplicationRequest{
 		Prune:  true,
 		DryRun: false,
 	}); err != nil {
@@ -2343,8 +2441,8 @@ func (s *DeliveryService) buildAppDecommissionChanges(appID uint) (*models.Deliv
 	if app.Environment == nil {
 		return nil, nil, errors.New("delivery app environment is not loaded")
 	}
-	if app.Status == models.DeliveryAppStatusArchived {
-		return nil, nil, errors.New("service app already archived")
+	if app.Status != models.DeliveryAppStatusActive {
+		return nil, nil, fmt.Errorf("service app must be active before decommission, current status: %s", app.Status)
 	}
 	resource := strings.TrimPrefix(app.ApplicationPath, fmt.Sprintf("clusters/%s/", app.Environment.Name))
 	if resource == "" || resource == app.ApplicationPath {
@@ -2423,8 +2521,8 @@ func (s *DeliveryService) buildAppImageReleaseChanges(appID uint, imageTag strin
 	if app.Environment == nil {
 		return nil, nil, errors.New("delivery app environment is not loaded")
 	}
-	if app.Status == models.DeliveryAppStatusDisabled || app.Status == models.DeliveryAppStatusArchived || app.Status == models.DeliveryAppStatusDecommissioning {
-		return nil, nil, errors.New("service app is not releasable")
+	if app.Status != models.DeliveryAppStatusActive {
+		return nil, nil, fmt.Errorf("service app must be active before creating release, current status: %s", app.Status)
 	}
 	imageTag = strings.TrimSpace(imageTag)
 	if imageTag == "" {
@@ -2489,6 +2587,9 @@ func (s *DeliveryService) buildAppTemplateUpgradeYAML(appID uint, chartVersion s
 	}
 	if app.Environment == nil || app.Template == nil {
 		return nil, "", errors.New("delivery app environment or template is not loaded")
+	}
+	if app.Status != models.DeliveryAppStatusActive {
+		return nil, "", fmt.Errorf("service app must be active before template upgrade, current status: %s", app.Status)
 	}
 	chartVersion = strings.TrimSpace(chartVersion)
 	if chartVersion == "" {
@@ -2760,6 +2861,9 @@ func (s *DeliveryService) GetApplicationStatus(ctx context.Context, appID uint) 
 	if app.Environment == nil {
 		return nil, errors.New("delivery app environment is not loaded")
 	}
+	if app.Status == models.DeliveryAppStatusDisabled || app.Status == models.DeliveryAppStatusArchived {
+		return nil, fmt.Errorf("service app status %s cannot query Argo CD runtime status", app.Status)
+	}
 	client, argocdCfg, err := s.argoCDClientForEnvironment(app.Environment)
 	if err != nil {
 		return nil, err
@@ -2846,6 +2950,51 @@ func (s *DeliveryService) CreateRelease(release *models.DeliveryRelease, changes
 	})
 }
 
+func (s *DeliveryService) DeleteRelease(id uint) error {
+	release, err := s.GetRelease(id)
+	if err != nil {
+		return err
+	}
+	if release.Status != models.DeliveryReleaseStatusDraft && release.Status != models.DeliveryReleaseStatusRejected {
+		return fmt.Errorf("只能删除草稿或已驳回的发布单，当前状态：%s", release.Status)
+	}
+	if strings.TrimSpace(release.MRURL) != "" || strings.TrimSpace(release.MRIID) != "" {
+		return errors.New("发布单已创建 MR，不能直接删除")
+	}
+	return s.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("release_id = ?", release.ID).Delete(&models.DeliveryReleaseChange{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("release_id = ?", release.ID).Delete(&models.DeliveryApproval{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("release_id = ?", release.ID).Delete(&models.DeliveryRuntimeApproval{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("release_id = ?", release.ID).Delete(&models.DeliveryOperation{}).Error; err != nil {
+			return err
+		}
+		if err := tx.Delete(&models.DeliveryRelease{}, release.ID).Error; err != nil {
+			return err
+		}
+		var remaining int64
+		if err := tx.Model(&models.DeliveryRelease{}).Where("app_id = ?", release.AppID).Count(&remaining).Error; err != nil {
+			return err
+		}
+		if remaining == 0 {
+			var app models.DeliveryApp
+			if err := tx.First(&app, release.AppID).Error; err == nil && app.Status == models.DeliveryAppStatusDraft {
+				if err := tx.Delete(&models.DeliveryApp{}, app.ID).Error; err != nil {
+					return err
+				}
+			} else if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
 func (s *DeliveryService) ListReleaseChanges(releaseID uint) ([]models.DeliveryReleaseChange, error) {
 	var changes []models.DeliveryReleaseChange
 	err := s.db.Where("release_id = ?", releaseID).Order("created_at ASC").Find(&changes).Error
@@ -2893,11 +3042,505 @@ func (s *DeliveryService) PreviewRelease(releaseID uint) (*DeliveryPreview, erro
 	}, nil
 }
 
+func (s *DeliveryService) GetReleaseOnboardForm(releaseID uint) (map[string]interface{}, error) {
+	release, err := s.GetRelease(releaseID)
+	if err != nil {
+		return nil, err
+	}
+	if release.Status != models.DeliveryReleaseStatusDraft && release.Status != models.DeliveryReleaseStatusRejected {
+		return nil, fmt.Errorf("只能基于草稿或已驳回的发布单重新编辑，当前状态：%s", release.Status)
+	}
+	if strings.TrimSpace(release.MRURL) != "" || strings.TrimSpace(release.MRIID) != "" {
+		return nil, errors.New("发布单已创建 MR，不能重新编辑接入表单")
+	}
+	if release.App == nil {
+		return nil, errors.New("release app is not loaded")
+	}
+	changes, err := s.ListReleaseChanges(releaseID)
+	if err != nil {
+		return nil, err
+	}
+	valuesYAML := ""
+	for _, change := range changes {
+		if strings.HasSuffix(change.FilePath, ".yaml") && strings.Contains(change.FilePath, "/values-") {
+			valuesYAML = change.AfterYAML
+			break
+		}
+	}
+	if strings.TrimSpace(valuesYAML) == "" {
+		return nil, errors.New("发布单没有可回填的 values 文件")
+	}
+	values := map[string]interface{}{}
+	if err := yaml.Unmarshal([]byte(valuesYAML), &values); err != nil {
+		return nil, fmt.Errorf("解析 values 失败：%w", err)
+	}
+	return onboardFormFromValues(release, values), nil
+}
+
 type CreateReleaseMergeRequestOptions struct {
 	SourceBranch string
 	TargetBranch string
 	Title        string
 	Description  string
+}
+
+func onboardFormFromValues(release *models.DeliveryRelease, values map[string]interface{}) map[string]interface{} {
+	app := release.App
+	form := map[string]interface{}{
+		"projectId":                      app.ProjectID,
+		"environmentId":                  app.EnvironmentID,
+		"templateId":                     app.TemplateID,
+		"chartVersion":                   app.ChartVersion,
+		"serviceName":                    app.ServiceName,
+		"argocdAppName":                  app.ArgoCDAppName,
+		"imagePullPolicy":                "Always",
+		"replicas":                       1,
+		"stdin":                          false,
+		"tty":                            false,
+		"privileged":                     false,
+		"readinessEnabled":               true,
+		"livenessEnabled":                true,
+		"startupEnabled":                 false,
+		"rolloutStrategyType":            "canary",
+		"canaryMaxUnavailableValue":      0,
+		"canaryMaxUnavailableUnit":       "",
+		"canaryMaxSurgeValue":            25,
+		"canaryMaxSurgeUnit":             "%",
+		"blueGreenAutoPromotion":         false,
+		"blueGreenScaleDownDelaySeconds": 30,
+		"rolloutMinReadySeconds":         0,
+		"configMapEnabled":               false,
+		"secretEnabled":                  false,
+		"persistenceEnabled":             false,
+		"autoscalingEnabled":             false,
+		"scheduledScalingEnabled":        false,
+		"dnsPolicy":                      "ClusterFirst",
+		"restartPolicy":                  "Always",
+		"terminationGracePeriodSeconds":  30,
+	}
+	if service := asMap(values["service"]); service != nil {
+		form["partOf"] = stringValue(service["partOf"])
+	}
+	if image := asMap(values["image"]); image != nil {
+		form["imageRepository"] = stringValue(image["repository"])
+		form["imageTag"] = stringValue(image["tag"])
+		form["imagePullPolicy"] = firstNonEmpty(stringValue(image["pullPolicy"]), "Always")
+		form["imagePullSecretsText"] = strings.Join(stringList(image["pullSecrets"]), "\n")
+	}
+	if rollout := asMap(values["rollout"]); rollout != nil {
+		form["replicas"] = intValue(rollout["replicas"])
+		form["rolloutMinReadySeconds"] = nonNegative(intValue(rollout["minReadySeconds"]))
+		if strategy := asMap(rollout["strategy"]); strategy != nil {
+			strategyType := firstNonEmpty(stringValue(strategy["type"]), "canary")
+			form["rolloutStrategyType"] = strategyType
+			if canary := asMap(strategy["canary"]); canary != nil {
+				form["canaryMaxSurgeValue"], form["canaryMaxSurgeUnit"] = splitAmount(firstNonEmpty(stringValue(canary["maxSurge"]), "25%"))
+				form["canaryMaxUnavailableValue"], form["canaryMaxUnavailableUnit"] = splitAmount(firstNonEmpty(stringValue(canary["maxUnavailable"]), "0"))
+				form["canarySteps"] = canaryStepsFromValues(canary["steps"])
+			}
+			if blueGreen := asMap(strategy["blueGreen"]); blueGreen != nil {
+				form["blueGreenAutoPromotion"] = boolValue(blueGreen["autoPromotionEnabled"])
+				form["blueGreenAutoPromotionSeconds"] = intValue(blueGreen["autoPromotionSeconds"])
+				form["blueGreenScaleDownDelaySeconds"] = firstPositive(intValue(blueGreen["scaleDownDelaySeconds"]), 30)
+				if previewReplicas := intValue(blueGreen["previewReplicaCount"]); previewReplicas > 0 {
+					form["blueGreenPreviewReplicaCount"] = previewReplicas
+				}
+			}
+		}
+	}
+	if container := asMap(values["container"]); container != nil {
+		form["stdin"] = boolValue(container["stdin"])
+		form["tty"] = boolValue(container["tty"])
+		form["containerPorts"] = portsFromValues(container["ports"], "container")
+		form["envVars"] = envRowsFromValues(container["env"])
+		form["commandText"] = strings.Join(stringList(container["command"]), "\n")
+		form["argsText"] = strings.Join(stringList(container["args"]), "\n")
+		if securityContext := asMap(container["securityContext"]); securityContext != nil {
+			form["privileged"] = boolValue(securityContext["privileged"])
+		}
+		if lifecycle := asMap(container["lifecycle"]); lifecycle != nil {
+			if postStart := asMap(lifecycle["postStart"]); postStart != nil {
+				if execBlock := asMap(postStart["exec"]); execBlock != nil {
+					form["postStartCommandText"] = strings.Join(stringList(execBlock["command"]), "\n")
+				}
+			}
+			if preStop := asMap(lifecycle["preStop"]); preStop != nil {
+				if execBlock := asMap(preStop["exec"]); execBlock != nil {
+					form["preStopCommandText"] = strings.Join(stringList(execBlock["command"]), "\n")
+				}
+			}
+		}
+	}
+	if servicePort := asMap(values["servicePort"]); servicePort != nil {
+		form["servicePorts"] = portsFromValues(servicePort["ports"], "service")
+	}
+	if probes := asMap(values["probes"]); probes != nil {
+		fillProbeForm(form, "readiness", asMap(probes["readiness"]))
+		fillProbeForm(form, "liveness", asMap(probes["liveness"]))
+		fillProbeForm(form, "startup", asMap(probes["startup"]))
+	}
+	if resources := asMap(values["resources"]); resources != nil {
+		if requests := asMap(resources["requests"]); requests != nil {
+			form["cpuRequest"] = stringValue(requests["cpu"])
+			form["memoryRequest"] = stringValue(requests["memory"])
+			form["ephemeralStorageRequest"] = stringValue(requests["ephemeral-storage"])
+		}
+		if limits := asMap(resources["limits"]); limits != nil {
+			form["cpuLimit"] = stringValue(limits["cpu"])
+			form["memoryLimit"] = stringValue(limits["memory"])
+			form["ephemeralStorageLimit"] = stringValue(limits["ephemeral-storage"])
+		}
+	}
+	fillVolumeForm(form, values["volumeMounts"], values["volumes"])
+	fillConfigDataForm(form, "configMap", "configmap", "configMapRows", "data", values)
+	fillConfigDataForm(form, "secret", "secret", "secretRows", "stringData", values)
+	if autoscaling := asMap(values["autoscaling"]); autoscaling != nil && boolValue(autoscaling["enabled"]) {
+		form["autoscalingEnabled"] = true
+		form["autoscalingMinReplicas"] = intValue(autoscaling["minReplicas"])
+		form["autoscalingMaxReplicas"] = intValue(autoscaling["maxReplicas"])
+		form["autoscalingCpu"] = autoscalingCPU(autoscaling["metrics"])
+	}
+	if scheduled := asMap(values["scheduledScaling"]); scheduled != nil && boolValue(scheduled["enabled"]) {
+		form["scheduledScalingEnabled"] = true
+		form["scheduledScalingTimezone"] = stringValue(scheduled["timezone"])
+		form["scheduledScalingStart"] = stringValue(scheduled["start"])
+		form["scheduledScalingEnd"] = stringValue(scheduled["end"])
+		form["scheduledScalingReplicas"] = intValue(scheduled["desiredReplicas"])
+	}
+	if persistence := asMap(values["persistence"]); persistence != nil && boolValue(persistence["enabled"]) {
+		if claims := asList(persistence["claims"]); len(claims) > 0 {
+			if claim := asMap(claims[0]); claim != nil {
+				form["persistenceEnabled"] = true
+				form["pvcName"] = stringValue(claim["name"])
+				form["pvcSize"] = stringValue(claim["size"])
+				form["storageClassName"] = stringValue(claim["storageClassName"])
+			}
+		}
+	}
+	if pod := asMap(values["pod"]); pod != nil {
+		form["podLabels"] = kvRowsFromMap(asMap(pod["labels"]))
+		form["podAnnotations"] = kvRowsFromMap(asMap(pod["annotations"]))
+		if dnsPolicy := stringValue(pod["dnsPolicy"]); dnsPolicy != "" {
+			form["dnsPolicy"] = dnsPolicy
+		}
+		if restartPolicy := stringValue(pod["restartPolicy"]); restartPolicy != "" {
+			form["restartPolicy"] = restartPolicy
+		}
+		if grace := intValue(pod["terminationGracePeriodSeconds"]); grace > 0 {
+			form["terminationGracePeriodSeconds"] = grace
+		}
+	}
+	return form
+}
+
+func asMap(value interface{}) map[string]interface{} {
+	if value == nil {
+		return nil
+	}
+	if result, ok := value.(map[string]interface{}); ok {
+		return result
+	}
+	return nil
+}
+
+func asList(value interface{}) []interface{} {
+	if value == nil {
+		return nil
+	}
+	if result, ok := value.([]interface{}); ok {
+		return result
+	}
+	return nil
+}
+
+func stringValue(value interface{}) string {
+	switch typed := value.(type) {
+	case nil:
+		return ""
+	case string:
+		return typed
+	case int:
+		return fmt.Sprintf("%d", typed)
+	case int64:
+		return fmt.Sprintf("%d", typed)
+	case float64:
+		if typed == float64(int64(typed)) {
+			return fmt.Sprintf("%d", int64(typed))
+		}
+		return fmt.Sprintf("%v", typed)
+	case bool:
+		if typed {
+			return "true"
+		}
+		return "false"
+	default:
+		return fmt.Sprintf("%v", typed)
+	}
+}
+
+func intValue(value interface{}) int {
+	switch typed := value.(type) {
+	case int:
+		return typed
+	case int64:
+		return int(typed)
+	case float64:
+		return int(typed)
+	case string:
+		var result int
+		if _, err := fmt.Sscanf(typed, "%d", &result); err == nil {
+			return result
+		}
+	}
+	return 0
+}
+
+func boolValue(value interface{}) bool {
+	switch typed := value.(type) {
+	case bool:
+		return typed
+	case string:
+		return typed == "true"
+	default:
+		return false
+	}
+}
+
+func stringList(value interface{}) []string {
+	items := asList(value)
+	result := make([]string, 0, len(items))
+	for _, item := range items {
+		text := strings.TrimSpace(stringValue(item))
+		if text != "" {
+			result = append(result, text)
+		}
+	}
+	return result
+}
+
+func splitAmount(value string) (int, string) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return 0, ""
+	}
+	unit := ""
+	if strings.HasSuffix(value, "%") {
+		unit = "%"
+		value = strings.TrimSuffix(value, "%")
+	}
+	var number int
+	if _, err := fmt.Sscanf(value, "%d", &number); err != nil {
+		return 0, unit
+	}
+	return number, unit
+}
+
+func canaryStepsFromValues(value interface{}) []map[string]interface{} {
+	items := asList(value)
+	result := make([]map[string]interface{}, 0, len(items))
+	for index := 0; index < len(items); index++ {
+		item := asMap(items[index])
+		if item == nil {
+			continue
+		}
+		if weight := intValue(item["setWeight"]); weight >= 0 {
+			row := map[string]interface{}{"weight": weight, "pauseType": "none"}
+			if index+1 < len(items) {
+				if pause := asMap(asMap(items[index+1])["pause"]); pause != nil {
+					if duration := stringValue(pause["duration"]); duration != "" {
+						row["pauseType"] = "duration"
+						row["duration"] = duration
+					} else {
+						row["pauseType"] = "manual"
+					}
+					index++
+				}
+			}
+			result = append(result, row)
+		}
+	}
+	return result
+}
+
+func portsFromValues(value interface{}, mode string) []map[string]interface{} {
+	items := asList(value)
+	result := make([]map[string]interface{}, 0, len(items))
+	for _, item := range items {
+		port := asMap(item)
+		if port == nil {
+			continue
+		}
+		row := map[string]interface{}{
+			"name":     stringValue(port["name"]),
+			"protocol": firstNonEmpty(stringValue(port["protocol"]), "TCP"),
+		}
+		if mode == "container" {
+			row["containerPort"] = intValue(port["containerPort"])
+		} else {
+			row["port"] = intValue(port["port"])
+			row["targetPort"] = stringValue(port["targetPort"])
+		}
+		result = append(result, row)
+	}
+	return result
+}
+
+func envRowsFromValues(value interface{}) []map[string]interface{} {
+	items := asList(value)
+	result := make([]map[string]interface{}, 0, len(items))
+	for _, item := range items {
+		env := asMap(item)
+		if env == nil {
+			continue
+		}
+		row := map[string]interface{}{"name": stringValue(env["name"]), "type": "literal", "value": stringValue(env["value"])}
+		if valueFrom := asMap(env["valueFrom"]); valueFrom != nil {
+			if fieldRef := asMap(valueFrom["fieldRef"]); fieldRef != nil {
+				row["type"] = "fieldRef"
+				row["value"] = stringValue(fieldRef["fieldPath"])
+			}
+			if cm := asMap(valueFrom["configMapKeyRef"]); cm != nil {
+				row["type"] = "configMapKeyRef"
+				row["value"] = fmt.Sprintf("%s:%s", stringValue(cm["name"]), stringValue(cm["key"]))
+			}
+			if secret := asMap(valueFrom["secretKeyRef"]); secret != nil {
+				row["type"] = "secretKeyRef"
+				row["value"] = fmt.Sprintf("%s:%s", stringValue(secret["name"]), stringValue(secret["key"]))
+			}
+		}
+		result = append(result, row)
+	}
+	return result
+}
+
+func fillProbeForm(form map[string]interface{}, prefix string, probe map[string]interface{}) {
+	if probe == nil {
+		form[prefix+"Enabled"] = false
+		return
+	}
+	form[prefix+"Enabled"] = boolValue(probe["enabled"])
+	form[prefix+"Type"] = firstNonEmpty(stringValue(probe["type"]), "http")
+	form[prefix+"Path"] = stringValue(probe["path"])
+	form[prefix+"Port"] = stringValue(probe["port"])
+	form[prefix+"Scheme"] = firstNonEmpty(stringValue(probe["scheme"]), "HTTP")
+	form[prefix+"InitialDelaySeconds"] = intValue(probe["initialDelaySeconds"])
+	form[prefix+"PeriodSeconds"] = intValue(probe["periodSeconds"])
+	form[prefix+"TimeoutSeconds"] = intValue(probe["timeoutSeconds"])
+	form[prefix+"SuccessThreshold"] = intValue(probe["successThreshold"])
+	form[prefix+"FailureThreshold"] = intValue(probe["failureThreshold"])
+	form[prefix+"CommandText"] = strings.Join(stringList(probe["command"]), "\n")
+	form[prefix+"HttpHeaders"] = httpHeaderRowsFromValues(probe["httpHeaders"])
+}
+
+func httpHeaderRowsFromValues(value interface{}) []map[string]interface{} {
+	items := asList(value)
+	result := make([]map[string]interface{}, 0, len(items))
+	for _, item := range items {
+		header := asMap(item)
+		if header != nil {
+			result = append(result, map[string]interface{}{"name": stringValue(header["name"]), "value": stringValue(header["value"])})
+		}
+	}
+	return result
+}
+
+func fillVolumeForm(form map[string]interface{}, mountsValue interface{}, volumesValue interface{}) {
+	mounts := map[string]map[string]interface{}{}
+	for _, item := range asList(mountsValue) {
+		mount := asMap(item)
+		if mount == nil {
+			continue
+		}
+		name := stringValue(mount["name"])
+		if name != "" {
+			mounts[name] = mount
+		}
+	}
+	localVolumes := []map[string]interface{}{}
+	emptyDirVolumes := []map[string]interface{}{}
+	pvcMounts := []map[string]interface{}{}
+	for _, item := range asList(volumesValue) {
+		volume := asMap(item)
+		if volume == nil {
+			continue
+		}
+		name := stringValue(volume["name"])
+		mount := mounts[name]
+		base := map[string]interface{}{
+			"name":      name,
+			"mountPath": stringValue(mount["mountPath"]),
+			"subPath":   stringValue(mount["subPath"]),
+		}
+		if hostPath := asMap(volume["hostPath"]); hostPath != nil {
+			base["hostPath"] = stringValue(hostPath["path"])
+			localVolumes = append(localVolumes, base)
+			continue
+		}
+		if emptyDir := asMap(volume["emptyDir"]); emptyDir != nil {
+			base["medium"] = firstNonEmpty(stringValue(emptyDir["medium"]), "default")
+			base["sizeLimit"] = stringValue(emptyDir["sizeLimit"])
+			emptyDirVolumes = append(emptyDirVolumes, base)
+			continue
+		}
+		if _, ok := volume["emptyDir"]; ok {
+			base["medium"] = "default"
+			emptyDirVolumes = append(emptyDirVolumes, base)
+			continue
+		}
+		if pvc := asMap(volume["persistentVolumeClaim"]); pvc != nil {
+			base["claimName"] = stringValue(pvc["claimName"])
+			pvcMounts = append(pvcMounts, base)
+		}
+	}
+	form["localVolumes"] = localVolumes
+	form["emptyDirVolumes"] = emptyDirVolumes
+	form["pvcMounts"] = pvcMounts
+}
+
+func fillConfigDataForm(form map[string]interface{}, enabledKey string, valuesKey string, rowsKey string, field string, values map[string]interface{}) {
+	block := asMap(values[valuesKey])
+	if block == nil || !boolValue(block["enabled"]) {
+		return
+	}
+	form[enabledKey+"Enabled"] = true
+	form[rowsKey] = kvRowsFromMap(asMap(block[field]))
+}
+
+func kvRowsFromMap(values map[string]interface{}) []map[string]interface{} {
+	if len(values) == 0 {
+		return []map[string]interface{}{}
+	}
+	keys := make([]string, 0, len(values))
+	for key := range values {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	rows := make([]map[string]interface{}, 0, len(keys))
+	for _, key := range keys {
+		rows = append(rows, map[string]interface{}{"key": key, "value": stringValue(values[key])})
+	}
+	return rows
+}
+
+func autoscalingCPU(value interface{}) int {
+	for _, item := range asList(value) {
+		metric := asMap(item)
+		if metric == nil {
+			continue
+		}
+		resource := asMap(metric["resource"])
+		if resource == nil || stringValue(resource["name"]) != "cpu" {
+			continue
+		}
+		target := asMap(resource["target"])
+		if target == nil {
+			continue
+		}
+		if cpu := intValue(target["averageUtilization"]); cpu > 0 {
+			return cpu
+		}
+	}
+	return 80
 }
 
 func previewFilesFromChanges(changes []models.DeliveryReleaseChange, defaultAction string) []DeliveryPreviewFile {
@@ -3483,6 +4126,11 @@ func (s *DeliveryService) SyncApplication(ctx context.Context, appID uint, optio
 		if release.Status != models.DeliveryReleaseStatusSyncPending {
 			return nil, errors.New("only sync pending release can trigger sync")
 		}
+		if app.Status == models.DeliveryAppStatusDisabled || app.Status == models.DeliveryAppStatusArchived {
+			return nil, fmt.Errorf("service app status %s cannot trigger release sync", app.Status)
+		}
+	} else if app.Status != models.DeliveryAppStatusActive {
+		return nil, fmt.Errorf("service app must be active before direct sync, current status: %s", app.Status)
 	}
 
 	operation := &models.DeliveryOperation{
@@ -3567,6 +4215,11 @@ func (s *DeliveryService) RunRolloutAction(ctx context.Context, appID uint, opti
 		if !approved {
 			return nil, errors.New("runtime approval is not satisfied")
 		}
+		if app.Status == models.DeliveryAppStatusDisabled || app.Status == models.DeliveryAppStatusArchived {
+			return nil, fmt.Errorf("service app status %s cannot run rollout action", app.Status)
+		}
+	} else if app.Status != models.DeliveryAppStatusActive {
+		return nil, fmt.Errorf("service app must be active before direct rollout action, current status: %s", app.Status)
 	}
 
 	argocdAction, err := rolloutActionName(options.Action)
@@ -3763,6 +4416,47 @@ spec:
 `, env.ArgoCDProject, env.Name, strings.TrimRight(sourceRepoYAML.String(), "\n"), env.Namespace, env.ArgoCDClusterName)
 }
 
+func buildAppProjectObject(env *models.DeliveryEnvironment, templates []models.DeliveryTemplate) map[string]interface{} {
+	sourceRepos := []string{}
+	if env.Project != nil && env.Project.GitRepoURL != "" {
+		sourceRepos = append(sourceRepos, env.Project.GitRepoURL)
+	}
+	for _, template := range templates {
+		if template.Enabled && template.ChartRepoURL != "" {
+			sourceRepos = append(sourceRepos, template.ChartRepoURL)
+		}
+	}
+	sourceRepos = uniqueStrings(sourceRepos)
+	return map[string]interface{}{
+		"apiVersion": "argoproj.io/v1alpha1",
+		"kind":       "AppProject",
+		"metadata": map[string]interface{}{
+			"name":      env.ArgoCDProject,
+			"namespace": "argocd",
+		},
+		"spec": map[string]interface{}{
+			"description": fmt.Sprintf("%s GitOps project", env.Name),
+			"sourceRepos": sourceRepos,
+			"destinations": []map[string]interface{}{
+				{"namespace": env.Namespace, "name": env.ArgoCDClusterName},
+				{"namespace": "argocd", "server": "https://kubernetes.default.svc"},
+			},
+			"namespaceResourceWhitelist": []map[string]interface{}{
+				{"group": "", "kind": "ConfigMap"},
+				{"group": "", "kind": "PersistentVolumeClaim"},
+				{"group": "", "kind": "Secret"},
+				{"group": "", "kind": "Service"},
+				{"group": "", "kind": "ServiceAccount"},
+				{"group": "argoproj.io", "kind": "Application"},
+				{"group": "argoproj.io", "kind": "Rollout"},
+				{"group": "autoscaling", "kind": "HorizontalPodAutoscaler"},
+				{"group": "keda.sh", "kind": "ScaledObject"},
+			},
+			"orphanedResources": map[string]interface{}{"warn": true},
+		},
+	}
+}
+
 func buildRootApplicationYAML(env *models.DeliveryEnvironment) string {
 	return fmt.Sprintf(`apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -3787,6 +4481,34 @@ spec:
       - ApplyOutOfSyncOnly=true
   revisionHistoryLimit: 10
 `, env.ArgoCDProject, env.ArgoCDProject, env.Project.GitRepoURL, env.GitBranch, env.Name)
+}
+
+func buildRootApplicationObject(env *models.DeliveryEnvironment) map[string]interface{} {
+	return map[string]interface{}{
+		"apiVersion": "argoproj.io/v1alpha1",
+		"kind":       "Application",
+		"metadata": map[string]interface{}{
+			"name":       env.ArgoCDProject,
+			"namespace":  "argocd",
+			"finalizers": []string{"resources-finalizer.argocd.argoproj.io"},
+		},
+		"spec": map[string]interface{}{
+			"project": env.ArgoCDProject,
+			"source": map[string]interface{}{
+				"repoURL":        env.Project.GitRepoURL,
+				"targetRevision": env.GitBranch,
+				"path":           fmt.Sprintf("clusters/%s", env.Name),
+			},
+			"destination": map[string]interface{}{
+				"server":    "https://kubernetes.default.svc",
+				"namespace": "argocd",
+			},
+			"syncPolicy": map[string]interface{}{
+				"syncOptions": []string{"CreateNamespace=true", "PruneLast=true", "ApplyOutOfSyncOnly=true"},
+			},
+			"revisionHistoryLimit": 10,
+		},
+	}
 }
 
 func buildRolloutServiceValuesYAML(options OnboardServiceOptions, env *models.DeliveryEnvironment) string {
@@ -3918,26 +4640,42 @@ func buildRolloutServiceValuesYAML(options OnboardServiceOptions, env *models.De
 		FailureThreshold:    options.StartupFailure,
 	})
 	b.WriteString("\n")
-	b.WriteString("resources:\n")
-	b.WriteString("  requests:\n")
-	writeOptionalYAMLValue(&b, "    cpu", options.CPURequest)
-	writeOptionalYAMLValue(&b, "    memory", options.MemoryRequest)
-	writeOptionalYAMLValue(&b, "    ephemeral-storage", options.EphemeralStorageRequest)
-	b.WriteString("  limits:\n")
-	writeOptionalYAMLValue(&b, "    cpu", options.CPULimit)
-	writeOptionalYAMLValue(&b, "    memory", options.MemoryLimit)
-	writeOptionalYAMLValue(&b, "    ephemeral-storage", options.EphemeralStorageLimit)
-	writeKeyValueBlock(&b, "configmap", "data", options.ConfigMapData)
-	writeKeyValueBlock(&b, "secret", "stringData", options.SecretData)
+	hasRequests := anyNonEmpty(options.CPURequest, options.MemoryRequest, options.EphemeralStorageRequest)
+	hasLimits := anyNonEmpty(options.CPULimit, options.MemoryLimit, options.EphemeralStorageLimit)
+	if hasRequests || hasLimits {
+		b.WriteString("resources:\n")
+		if hasRequests {
+			b.WriteString("  requests:\n")
+			writeOptionalYAMLValue(&b, "    cpu", options.CPURequest)
+			writeOptionalYAMLValue(&b, "    memory", options.MemoryRequest)
+			writeOptionalYAMLValue(&b, "    ephemeral-storage", options.EphemeralStorageRequest)
+		}
+		if hasLimits {
+			b.WriteString("  limits:\n")
+			writeOptionalYAMLValue(&b, "    cpu", options.CPULimit)
+			writeOptionalYAMLValue(&b, "    memory", options.MemoryLimit)
+			writeOptionalYAMLValue(&b, "    ephemeral-storage", options.EphemeralStorageLimit)
+		}
+	}
+	if len(options.ConfigMapData) > 0 {
+		writeKeyValueBlock(&b, "configmap", "data", options.ConfigMapData)
+	}
+	if len(options.SecretData) > 0 {
+		writeKeyValueBlock(&b, "secret", "stringData", options.SecretData)
+	}
 	writeRawYAMLBlock(&b, "volumeMounts", options.VolumeMountsYAML, "  ")
 	writeRawYAMLBlock(&b, "volumes", options.VolumesYAML, "  ")
 	if strings.TrimSpace(options.PodYAML) != "" {
 		writeRawYAMLBlock(&b, "pod", options.PodYAML, "  ")
 	}
-	writeAutoscalingYAMLBlock(&b, options)
-	writeScheduledScalingYAMLBlock(&b, options)
-	b.WriteString("persistence:\n")
+	if options.AutoscalingEnabled {
+		writeAutoscalingYAMLBlock(&b, options)
+	}
+	if options.ScheduledScalingEnabled {
+		writeScheduledScalingYAMLBlock(&b, options)
+	}
 	if options.PersistenceEnabled && options.PVCName != "" && options.PVCSize != "" {
+		b.WriteString("persistence:\n")
 		b.WriteString("  enabled: true\n")
 		b.WriteString("  claims:\n")
 		b.WriteString(fmt.Sprintf("    - name: %s\n", options.PVCName))
@@ -3947,9 +4685,6 @@ func buildRolloutServiceValuesYAML(options OnboardServiceOptions, env *models.De
 		if options.StorageClassName != "" {
 			b.WriteString(fmt.Sprintf("      storageClassName: %s\n", options.StorageClassName))
 		}
-	} else {
-		b.WriteString("  enabled: false\n")
-		b.WriteString("  claims: []\n")
 	}
 	if strings.TrimSpace(options.ExtraValuesYAML) != "" {
 		b.WriteString("\n")
@@ -4000,19 +4735,22 @@ spec:
 
 func writeOptionalYAMLValue(b *strings.Builder, key, value string) {
 	if strings.TrimSpace(value) == "" {
-		b.WriteString(fmt.Sprintf("%s: null\n", key))
 		return
 	}
 	b.WriteString(fmt.Sprintf("%s: %s\n", key, value))
 }
 
+func anyNonEmpty(values ...string) bool {
+	for _, value := range values {
+		if strings.TrimSpace(value) != "" {
+			return true
+		}
+	}
+	return false
+}
+
 func writeKeyValueBlock(b *strings.Builder, name, field string, values map[string]string) {
 	b.WriteString(fmt.Sprintf("\n%s:\n", name))
-	if len(values) == 0 {
-		b.WriteString("  enabled: false\n")
-		b.WriteString(fmt.Sprintf("  %s: {}\n", field))
-		return
-	}
 	b.WriteString("  enabled: true\n")
 	b.WriteString(fmt.Sprintf("  %s:\n", field))
 	keys := make([]string, 0, len(values))
@@ -4185,12 +4923,7 @@ func writeRolloutStrategyYAML(b *strings.Builder, options OnboardServiceOptions)
 
 func writeAutoscalingYAMLBlock(b *strings.Builder, options OnboardServiceOptions) {
 	b.WriteString("autoscaling:\n")
-	b.WriteString(fmt.Sprintf("  enabled: %t\n", options.AutoscalingEnabled))
-	if !options.AutoscalingEnabled {
-		b.WriteString("  minReplicas: 1\n")
-		b.WriteString("  maxReplicas: 3\n")
-		return
-	}
+	b.WriteString("  enabled: true\n")
 	minReplicas := options.AutoscalingMinReplicas
 	if minReplicas <= 0 {
 		minReplicas = 1
@@ -4216,16 +4949,7 @@ func writeAutoscalingYAMLBlock(b *strings.Builder, options OnboardServiceOptions
 
 func writeScheduledScalingYAMLBlock(b *strings.Builder, options OnboardServiceOptions) {
 	b.WriteString("scheduledScaling:\n")
-	b.WriteString(fmt.Sprintf("  enabled: %t\n", options.ScheduledScalingEnabled))
-	if !options.ScheduledScalingEnabled {
-		b.WriteString("  timezone: Asia/Shanghai\n")
-		b.WriteString("  start: \"0 9 * * *\"\n")
-		b.WriteString("  end: \"0 18 * * *\"\n")
-		b.WriteString("  desiredReplicas: 3\n")
-		b.WriteString("  minReplicas: 1\n")
-		b.WriteString("  maxReplicas: 5\n")
-		return
-	}
+	b.WriteString("  enabled: true\n")
 	replicas := options.ScheduledScalingReplicas
 	if replicas <= 0 {
 		replicas = 3

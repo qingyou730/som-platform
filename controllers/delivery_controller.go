@@ -557,6 +557,32 @@ func (ctrl *DeliveryController) DecommissionEnvironment(c *gin.Context) {
 	response.Success(c, result)
 }
 
+func (ctrl *DeliveryController) RefreshEnvironmentBootstrapMergeRequest(c *gin.Context) {
+	id, ok := parseUintParam(c, "id")
+	if !ok {
+		return
+	}
+	env, err := ctrl.svc.RefreshEnvironmentBootstrapMergeRequest(c.Request.Context(), id)
+	if err != nil {
+		respondDeliveryError(c, http.StatusBadRequest, "ERR_DELIVERY_ENV_BOOTSTRAP_MR_REFRESH", err)
+		return
+	}
+	response.Success(c, env)
+}
+
+func (ctrl *DeliveryController) SyncEnvironmentBootstrap(c *gin.Context) {
+	id, ok := parseUintParam(c, "id")
+	if !ok {
+		return
+	}
+	env, err := ctrl.svc.SyncEnvironmentBootstrap(c.Request.Context(), id)
+	if err != nil {
+		respondDeliveryError(c, http.StatusBadRequest, "ERR_DELIVERY_ENV_BOOTSTRAP_SYNC", err)
+		return
+	}
+	response.Success(c, env)
+}
+
 func (ctrl *DeliveryController) RefreshEnvironmentDecommissionMergeRequest(c *gin.Context) {
 	id, ok := parseUintParam(c, "id")
 	if !ok {
@@ -1426,6 +1452,19 @@ func (ctrl *DeliveryController) PreviewRelease(c *gin.Context) {
 	response.Success(c, preview)
 }
 
+func (ctrl *DeliveryController) GetReleaseOnboardForm(c *gin.Context) {
+	id, ok := parseUintParam(c, "id")
+	if !ok {
+		return
+	}
+	values, err := ctrl.svc.GetReleaseOnboardForm(id)
+	if err != nil {
+		respondDeliveryError(c, http.StatusBadRequest, "ERR_DELIVERY_RELEASE_ONBOARD_FORM", err)
+		return
+	}
+	response.Success(c, values)
+}
+
 func (ctrl *DeliveryController) CreateRelease(c *gin.Context) {
 	var req CreateDeliveryReleaseRequest
 	if !bindDeliveryJSON(c, &req) {
@@ -1457,6 +1496,18 @@ func (ctrl *DeliveryController) CreateRelease(c *gin.Context) {
 		return
 	}
 	response.Success(c, release)
+}
+
+func (ctrl *DeliveryController) DeleteRelease(c *gin.Context) {
+	id, ok := parseUintParam(c, "id")
+	if !ok {
+		return
+	}
+	if err := ctrl.svc.DeleteRelease(id); err != nil {
+		respondDeliveryError(c, http.StatusBadRequest, "ERR_DELIVERY_RELEASE_DELETE", err)
+		return
+	}
+	response.Success(c, gin.H{"id": id, "deleted": true})
 }
 
 func (ctrl *DeliveryController) SubmitReleaseApproval(c *gin.Context) {

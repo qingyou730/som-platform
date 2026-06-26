@@ -165,6 +165,16 @@ export const deliveryApi = {
     return response.data.data;
   },
 
+  refreshEnvironmentBootstrapMergeRequest: async (id: number): Promise<DeliveryEnvironment> => {
+    const response = await apiClient.post(`/delivery/environments/${id}/bootstrap/refresh-merge-request`);
+    return response.data.data;
+  },
+
+  syncEnvironmentBootstrap: async (id: number): Promise<DeliveryEnvironment> => {
+    const response = await apiClient.post(`/delivery/environments/${id}/bootstrap/sync`, undefined, { timeout: 60000 });
+    return response.data.data;
+  },
+
   previewEnvironmentDecommission: async (id: number): Promise<DeliveryPreview> => {
     const response = await apiClient.get(`/delivery/environments/${id}/preview/decommission`);
     return response.data.data;
@@ -184,7 +194,7 @@ export const deliveryApi = {
   },
 
   syncEnvironmentDecommission: async (id: number): Promise<DeliveryEnvironment> => {
-    const response = await apiClient.post(`/delivery/environments/${id}/decommission/sync`);
+    const response = await apiClient.post(`/delivery/environments/${id}/decommission/sync`, undefined, { timeout: 60000 });
     return response.data.data;
   },
 
@@ -341,7 +351,7 @@ export const deliveryApi = {
   },
 
   syncApp: async (id: number, data: SyncDeliveryAppRequest = {}): Promise<DeliveryOperation> => {
-    const response = await apiClient.post(`/delivery/apps/${id}/sync`, data);
+    const response = await apiClient.post(`/delivery/apps/${id}/sync`, data, { timeout: 60000 });
     return response.data.data;
   },
 
@@ -373,8 +383,18 @@ export const deliveryApi = {
     return response.data.data;
   },
 
+  getReleaseOnboardForm: async (id: number): Promise<Record<string, unknown>> => {
+    const response = await apiClient.get(`/delivery/releases/${id}/onboard-form`);
+    return response.data.data;
+  },
+
   createRelease: async (data: CreateDeliveryReleaseRequest): Promise<DeliveryRelease> => {
     const response = await apiClient.post('/delivery/releases', data);
+    return response.data.data;
+  },
+
+  deleteRelease: async (id: number): Promise<{ id: number; deleted: boolean }> => {
+    const response = await apiClient.delete(`/delivery/releases/${id}`);
     return response.data.data;
   },
 

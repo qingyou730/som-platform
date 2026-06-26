@@ -6,6 +6,7 @@ import {
   Button,
   Descriptions,
   Empty,
+  Popconfirm,
   Space,
   Table,
   Tag,
@@ -60,6 +61,10 @@ export default function DeliveryReleaseDetailPage() {
 
   const release = releaseQuery.data?.release;
   const appId = release?.appId;
+  const canQueryArgoStatus =
+    !!release &&
+    !!appId &&
+    ['syncing', 'rollout_running', 'waiting_promote', 'succeeded', 'failed', 'aborted', 'rolled_back'].includes(release.status);
 
   const approvalsQuery = useQuery({
     queryKey: ['delivery', 'approvals', releaseId],
@@ -82,7 +87,7 @@ export default function DeliveryReleaseDetailPage() {
   const argoStatusQuery = useQuery({
     queryKey: ['delivery', 'apps', appId, 'argocd-status'],
     queryFn: () => deliveryApi.getAppArgoCDStatus(appId as number),
-    enabled: !!appId,
+    enabled: canQueryArgoStatus,
     retry: false,
   });
 
@@ -108,6 +113,13 @@ export default function DeliveryReleaseDetailPage() {
   const rejectMutation = useMutation({
     mutationFn: () => deliveryApi.rejectRelease(releaseId),
     onSuccess: invalidateRelease,
+  });
+  const deleteMutation = useMutation({
+    mutationFn: () => deliveryApi.deleteRelease(releaseId),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['delivery'] });
+      navigate('/delivery/releases');
+    },
   });
   const mrMutation = useMutation({
     mutationFn: () =>
@@ -217,6 +229,11 @@ export default function DeliveryReleaseDetailPage() {
 
   const progress = release ? releaseProgress(release.status) : 0;
   const waitingPromote = release?.status === 'waiting_promote';
+  const deleteDisabled = !release || ((release.status !== 'draft' && release.status !== 'rejected') || !!release.mrUrl);
+  const canSync = !!release && release.status === 'sync_pending' && !!appId;
+  const canRefreshRuntime = !!release && ['syncing', 'rollout_running', 'waiting_promote', 'succeeded', 'failed', 'aborted'].includes(release.status) && !!appId;
+  const canRetry = !!release && ['failed', 'aborted'].includes(release.status) && !!appId;
+  const canRestart = !!release && release.status === 'succeeded' && !!appId;
 
   return (
     <div className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
@@ -265,6 +282,25 @@ export default function DeliveryReleaseDetailPage() {
                 >
                   驳回
                 </Button>
+                <Popconfirm
+                  title="废弃发布单草稿"
+                  description="如果这是首次接入生成的草稿服务实例，也会一并删除，之后可以重新接入同名服务。"
+                  okText="废弃"
+                  cancelText="取消"
+                  okButtonProps={{ danger: true }}
+                  disabled={deleteDisabled}
+                  onConfirm={() => runAction('废弃草稿', () => deleteMutation.mutateAsync())}
+                >
+                  <Button danger disabled={deleteDisabled} loading={deleteMutation.isPending}>
+                    废弃草稿
+                  </Button>
+                </Popconfirm>
+                <Button
+                  disabled={deleteDisabled}
+                  onClick={() => navigate('/delivery/releases', { state: { reopenReleaseId: release.id } })}
+                >
+                  重新编辑
+                </Button>
                 <Button
                   disabled={release.status !== 'approved' || !!release.mrUrl}
                   loading={mrMutation.isPending}
@@ -281,14 +317,14 @@ export default function DeliveryReleaseDetailPage() {
                 </Button>
                 <Button
                   type="primary"
-                  disabled={!appId}
+                  disabled={!canSync}
                   loading={syncMutation.isPending}
                   onClick={() => runAction('同步', () => syncMutation.mutateAsync())}
                 >
                   Sync
                 </Button>
                 <Button
-                  disabled={!appId}
+                  disabled={!canRefreshRuntime}
                   loading={refreshRuntimeMutation.isPending}
                   onClick={() => runAction('刷新运行状态', () => refreshRuntimeMutation.mutateAsync())}
                 >
@@ -324,10 +360,10 @@ export default function DeliveryReleaseDetailPage() {
                 >
                   拒绝 Promote
                 </Button>
-                <Button disabled={!appId} loading={rolloutMutation.isPending} onClick={() => runAction('Retry', () => rolloutMutation.mutateAsync('retry'))}>
+                <Button disabled={!canRetry} loading={rolloutMutation.isPending} onClick={() => runAction('Retry', () => rolloutMutation.mutateAsync('retry'))}>
                   Retry
                 </Button>
-                <Button danger disabled={!appId} loading={rolloutMutation.isPending} onClick={() => runAction('Restart', () => rolloutMutation.mutateAsync('restart'))}>
+                <Button danger disabled={!canRestart} loading={rolloutMutation.isPending} onClick={() => runAction('Restart', () => rolloutMutation.mutateAsync('restart'))}>
                   Restart
                 </Button>
               </Space>
@@ -385,15 +421,17 @@ export default function DeliveryReleaseDetailPage() {
               <div className="flex items-center justify-between gap-3">
                 <Text strong>Argo CD 状态</Text>
                 <Space>
-                  <Button size="small" disabled={!argoStatusQuery.data?.consoleUrl} href={argoStatusQuery.data?.consoleUrl} target="_blank">
+                  <Button size="small" disabled={!canQueryArgoStatus || !argoStatusQuery.data?.consoleUrl} href={argoStatusQuery.data?.consoleUrl} target="_blank">
                     打开 Argo CD
                   </Button>
-                  <Button size="small" disabled={!argoStatusQuery.data?.rolloutUrl} href={argoStatusQuery.data?.rolloutUrl} target="_blank">
+                  <Button size="small" disabled={!canQueryArgoStatus || !argoStatusQuery.data?.rolloutUrl} href={argoStatusQuery.data?.rolloutUrl} target="_blank">
                     查看 Rollout
                   </Button>
                 </Space>
               </div>
-              {argoStatusQuery.isError ? (
+              {!canQueryArgoStatus ? (
+                <Alert className="mt-2" type="info" showIcon message="发布单尚未进入 Sync 或 Rollout 运行阶段，暂不读取 Argo CD 状态。" />
+              ) : argoStatusQuery.isError ? (
                 <Alert className="mt-2" type="warning" showIcon message="暂时无法读取 Argo CD 状态，请检查平台 Argo CD 地址和 Token。" />
               ) : (
                 <>
