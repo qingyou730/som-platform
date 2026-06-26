@@ -15,10 +15,10 @@ interface NodeLogsViewerProps {
 }
 
 const logTypeConfig: Record<string, { color: string; icon: React.ReactNode }> = {
-  info: { color: '#1677ff', icon: <InfoCircleOutlined /> },
-  stdout: { color: '#52c41a', icon: <CheckCircleOutlined /> },
-  stderr: { color: '#ff4d4f', icon: <WarningOutlined /> },
-  error: { color: '#ff4d4f', icon: <WarningOutlined /> },
+  info: { color: '#0f6fff', icon: <InfoCircleOutlined /> },
+  stdout: { color: '#16a34a', icon: <CheckCircleOutlined /> },
+  stderr: { color: '#ef4444', icon: <WarningOutlined /> },
+  error: { color: '#ef4444', icon: <WarningOutlined /> },
 };
 
 interface ExecutionGroup {
@@ -125,7 +125,7 @@ export function NodeLogsViewer({ open, onClose, nodeId, executionId }: NodeLogsV
               style={{
                 marginBottom: 12,
                 padding: '8px 12px',
-                backgroundColor: '#f5f5f5',
+                backgroundColor: '#f8fafc',
                 borderRadius: 4,
                 borderLeft: `3px solid ${config.color}`,
               }}
@@ -149,7 +149,7 @@ export function NodeLogsViewer({ open, onClose, nodeId, executionId }: NodeLogsV
                 wordBreak: 'break-all',
                 fontSize: 12,
                 fontFamily: 'Monaco, Menlo, monospace',
-                color: log.logType === 'stderr' || log.logType === 'error' ? '#ff4d4f' : '#333',
+                color: log.logType === 'stderr' || log.logType === 'error' ? '#ef4444' : '#232323',
               }}>
                 {log.logContent}
               </pre>
@@ -165,12 +165,12 @@ export function NodeLogsViewer({ open, onClose, nodeId, executionId }: NodeLogsV
       return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 200 }}><Spin /></div>;
     }
     if (error) {
-      return <div style={{ padding: 24, color: '#ff4d4f' }}><WarningOutlined /> {error}</div>;
+      return <div style={{ padding: 24, color: '#ef4444' }}><WarningOutlined /> {error}</div>;
     }
     if (currentGroup) {
       return (
         <div>
-          <div style={{ padding: '8px 16px', backgroundColor: '#fafafa', borderBottom: '1px solid #f0f0f0' }}>
+          <div style={{ padding: '8px 16px', backgroundColor: '#fbfcff', borderBottom: '1px solid #e6eaf0' }}>
             <Tag color="blue">执行 #{currentGroup.executionId}</Tag>
             <Text type="secondary" style={{ fontSize: 12, marginLeft: 8 }}>
               {formatTimestamp(currentGroup.startedAt)}
@@ -213,7 +213,7 @@ export function NodeLogsViewer({ open, onClose, nodeId, executionId }: NodeLogsV
                 {group.status === 'success' ? '成功' : group.status === 'failed' ? '失败' : '运行中'}
               </Tag>
             </div>
-            <div style={{ backgroundColor: '#f5f5f5', borderRadius: 4, padding: 8, maxHeight: 200, overflow: 'auto' }}>
+            <div style={{ backgroundColor: '#f8fafc', borderRadius: 4, padding: 8, maxHeight: 200, overflow: 'auto' }}>
               {group.logs.slice(0, 50).map((log, index) => {
                 const config = logTypeConfig[log.logType] || logTypeConfig.info;
                 return (

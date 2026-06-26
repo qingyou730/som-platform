@@ -182,7 +182,7 @@ users:
 
         {/* Test button and hint */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
-          <span style={{ fontSize: 12, color: '#999' }}>点击"测试"验证 kubeconfig 配置</span>
+          <span style={{ fontSize: 12, color: '#9ca3af' }}>点击"测试"验证 kubeconfig 配置</span>
           <Button
             onClick={() => {
               const kubeconfig = form.getFieldValue('kubeconfig');
@@ -204,11 +204,11 @@ users:
         {testResult && (
           <div style={{ marginBottom: 16 }}>
             {testResult.status === 'online' ? (
-              <span style={{ color: '#52c41a' }}>
+              <span style={{ color: '#16a34a' }}>
                 <CheckCircleOutlined /> 连接成功
               </span>
             ) : (
-              <span style={{ color: '#ff4d4f' }}>
+              <span style={{ color: '#ef4444' }}>
                 <CloseCircleOutlined /> 连接失败: {testResult.error || '未知错误'}
               </span>
             )}

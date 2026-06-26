@@ -178,7 +178,7 @@ export default function MonitoringDashboard() {
                 <XAxis dataKey="name" tick={{ fontSize: 12 }} interval={0} angle={-30} textAnchor="end" />
                 <YAxis />
                 <Tooltip formatter={(value) => [Number(value).toFixed(2), 'Value']} />
-                <Bar dataKey="value" fill="#1677ff" />
+                <Bar dataKey="value" fill="#0f6fff" />
               </BarChart>
             </ResponsiveContainer>
           )}

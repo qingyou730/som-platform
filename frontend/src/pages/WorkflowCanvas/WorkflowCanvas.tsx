@@ -21,6 +21,48 @@ const nodeTypes = {
   approval: ApprovalNode,
 };
 
+function getEdgeVisualProps(sourceHandle?: string | null) {
+  if (sourceHandle === 'true') {
+    return {
+      label: '是',
+      markerEnd: { type: MarkerType.ArrowClosed, width: 20, height: 20, color: '#16a34a' },
+      style: { stroke: '#16a34a', strokeWidth: 2 },
+      labelStyle: { fill: '#16a34a', fontWeight: 600, fontSize: 12 },
+      labelBgStyle: { fill: '#f0fdf4', fillOpacity: 0.95 },
+      labelBgPadding: [6, 3] as [number, number],
+      labelBgBorderRadius: 4,
+    };
+  }
+
+  if (sourceHandle === 'false') {
+    return {
+      label: '否',
+      markerEnd: { type: MarkerType.ArrowClosed, width: 20, height: 20, color: '#ef4444' },
+      style: { stroke: '#ef4444', strokeWidth: 2 },
+      labelStyle: { fill: '#ef4444', fontWeight: 600, fontSize: 12 },
+      labelBgStyle: { fill: '#fef2f2', fillOpacity: 0.95 },
+      labelBgPadding: [6, 3] as [number, number],
+      labelBgBorderRadius: 4,
+    };
+  }
+
+  return {
+    markerEnd: { type: MarkerType.ArrowClosed, width: 20, height: 20, color: '#b1b1b7' },
+    style: { stroke: '#b1b1b7', strokeWidth: 2 },
+  };
+}
+
+function normalizeWorkflowEdge(edge: any) {
+  return {
+    ...edge,
+    type: edge.type || 'smoothstep',
+    animated: edge.animated ?? true,
+    reconnectable: true,
+    interactionWidth: 20,
+    ...getEdgeVisualProps(edge.sourceHandle),
+  };
+}
+
 let _getCanvasData: (() => { nodes: any[]; edges: any[] }) | null = null;
 export function readCanvasData() { return _getCanvasData?.(); }
 
@@ -49,7 +91,7 @@ function WorkflowCanvasInner({ initialNodes = [], initialEdges = [], executionId
     if (initialEdges.length === 0 && prevEdgesLen.current > 0) return; // refetch loading
     prevEdgesLen.current = initialEdges.length;
     setNodes(initialNodes);
-    setEdges(initialEdges.map((e: any) => ({ ...e, reconnectable: true })));
+    setEdges(initialEdges.map((e: any) => normalizeWorkflowEdge(e)));
   }, [initialEdges, initialNodes]);
 
   const onNodesChange = useCallback((changes: any) => {
@@ -83,14 +125,14 @@ function WorkflowCanvasInner({ initialNodes = [], initialEdges = [], executionId
   );
 
   const onConnect = useCallback((connection: any) => {
-    setEdges((eds: any) => addEdge({ ...connection, type: 'smoothstep', animated: true }, eds));
+    setEdges((eds: any) => addEdge(normalizeWorkflowEdge({ ...connection, type: 'smoothstep', animated: true }), eds));
   }, []);
 
   const onReconnect = useCallback((oldEdge: any, newConnection: any) => {
     setEdges((prev: any[]) => {
       const withoutOld = prev.filter((e: any) => e.id !== oldEdge.id);
       const next = addEdge(
-        { ...newConnection, type: 'smoothstep', animated: true, reconnectable: true },
+        normalizeWorkflowEdge({ ...newConnection, type: 'smoothstep', animated: true }),
         withoutOld,
       );
       edgesRef.current = next;
@@ -110,8 +152,7 @@ function WorkflowCanvasInner({ initialNodes = [], initialEdges = [], executionId
     animated: true,
     reconnectable: true,
     interactionWidth: 20,
-    markerEnd: { type: MarkerType.ArrowClosed, width: 20, height: 20, color: '#b1b1b7' },
-    style: { stroke: '#b1b1b7', strokeWidth: 2 },
+    ...getEdgeVisualProps(null),
   };
 
   return (
@@ -136,13 +177,14 @@ function WorkflowCanvasInner({ initialNodes = [], initialEdges = [], executionId
           fitView={false}
           deleteKeyCode={['Backspace', 'Delete']}
           multiSelectionKeyCode="Shift"
-          style={{ backgroundColor: '#f5f5f5' }}
+          style={{ backgroundColor: '#f8fafc' }}
         />
       </div>
       <ConfigPanel
         nodes={nodes}
         edges={edges}
         setNodes={setNodes}
+        setEdges={setEdges}
         onEdgesChange={onEdgesChange}
         executionId={executionId}
         onViewNodeLogs={onViewNodeLogs}

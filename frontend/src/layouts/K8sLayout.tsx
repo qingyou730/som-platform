@@ -50,7 +50,7 @@ export default function K8sLayout() {
   return (
     <div>
       {/* K8s Page Header */}
-      <div className="bg-white p-4 mb-4 border-b border-gray-200 flex items-center gap-4">
+      <div className="bg-white p-4 mb-4 border border-gray-200 rounded-lg shadow-sm flex items-center gap-4">
         <ClusterSelector
           clusters={clusters}
           selected={selectedClusterId}

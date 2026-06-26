@@ -138,7 +138,7 @@ export default function ScriptsPage() {
       {/* Filter Bar */}
       <div
         className="bg-white border border-gray-200 rounded p-4 mb-4"
-        style={{ borderColor: '#f0f0f0' }}
+        style={{ borderColor: '#e6eaf0' }}
       >
         <div className="flex items-center gap-4 flex-wrap">
           <div className="flex items-center gap-2">

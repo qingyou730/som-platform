@@ -30,6 +30,7 @@ export function workflowToApi(workflow: Workflow) {
       edgeType: e.edgeType || 'smoothstep',
       animated: e.animated !== false,
       sourceHandle: e.sourceHandle || '',
+      targetHandle: e.targetHandle || '',
     })),
   };
 }
@@ -53,6 +54,7 @@ export function apiToWorkflow(data: any): Workflow {
       edgeType: e.edgeType,
       animated: e.animated,
       sourceHandle: e.sourceHandle || '',
+      targetHandle: e.targetHandle || '',
     })) || [],
   };
 }

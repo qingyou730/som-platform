@@ -34,5 +34,9 @@ som-server.log
 *.txt
 server
 
+# Local Go test/build caches
+.gocache/
+.gomodcache/
+
 # Quick plan artifacts
 .planning/quick/

@@ -20,6 +20,7 @@ const iconMap: Record<string, React.ReactNode> = {
   setting: <SettingOutlined />,
   monitoring: <LineChartOutlined />,
   appstore: <AppstoreOutlined />,
+  assets: <AppstoreOutlined />,
   operations: <ToolOutlined />,
   kubernetes: <CloudOutlined />,
   notifications: <NotificationOutlined />,
@@ -35,6 +36,131 @@ function transformMenuItems(items: ApiMenuItem[]): MenuItem[] {
     label: item.name,
     children: item.children ? transformMenuItems(item.children) : undefined,
   }));
+}
+
+function buildSidebarGroups(overviewItems: MenuItem[], workspaceItems: MenuItem[], systemItems: MenuItem[]): MenuItem[] {
+  return [
+    { type: 'group', label: '总览', children: overviewItems },
+    { type: 'group', label: '工作区', children: workspaceItems },
+    { type: 'group', label: '系统', children: systemItems },
+  ].filter(group => group.children.length > 0) as MenuItem[];
+}
+
+function getWorkflowMenu(): MenuItem {
+  return {
+    key: 'workflow',
+    icon: <ShareAltOutlined />,
+    label: '工作流',
+    children: [
+      { key: '/workflows', label: '工作流列表' },
+      { key: '/approvals', label: '审批管理', icon: <AuditOutlined /> },
+    ],
+  };
+}
+
+function getOperationsMenu(): MenuItem {
+  return {
+    key: 'operations',
+    icon: <ToolOutlined />,
+    label: '运维',
+    children: [
+      { key: '/operations/credentials', label: '凭证管理' },
+      { key: '/operations/hosts', label: '主机管理' },
+      { key: '/operations/scripts', label: '脚本管理' },
+      { key: '/operations/executions', label: '执行历史' },
+      { key: '/operations/users', label: '用户管理' },
+      { key: '/operations/pending-users', label: '用户审批' },
+      { key: '/announcements', label: '系统公告' },
+    ],
+  };
+}
+
+function getKubernetesMenu(): MenuItem {
+  return {
+    key: 'kubernetes',
+    icon: <CloudOutlined />,
+    label: 'Kubernetes',
+    children: [
+      { key: '/kubernetes', label: '集群管理' },
+      { key: '/kubernetes/overview', label: '集群总览' },
+      {
+        key: 'kubernetes-workloads',
+        label: 'Workloads',
+        children: [
+          { key: '/kubernetes/workloads/namespaces/:namespace/pods', label: 'Pods' },
+          { key: '/kubernetes/workloads/namespaces/:namespace/deployments', label: 'Deployments' },
+          { key: '/kubernetes/workloads/namespaces/:namespace/services', label: 'Services' },
+          { key: '/kubernetes/workloads/namespaces/:namespace/configmaps', label: 'ConfigMaps' },
+          { key: '/kubernetes/workloads/namespaces/:namespace/secrets', label: 'Secrets' },
+        ],
+      },
+      { key: '/kubernetes/workloads/hpa', label: '弹性伸缩' },
+    ],
+  };
+}
+
+function getSystemManagementMenu(): MenuItem {
+  return {
+    key: 'system',
+    icon: <SettingOutlined />,
+    label: '系统管理',
+    children: [
+      { key: '/settings', label: '系统设置' },
+    ],
+  };
+}
+
+function getHardcodedMenuKeys() {
+  return new Set([
+    '/operations/credentials',
+    '/operations/hosts',
+    '/operations/scripts',
+    '/operations/executions',
+    '/operations/users',
+    '/operations/pending-users',
+    '/announcements',
+    '/kubernetes',
+    '/kubernetes/overview',
+    '/kubernetes/workloads/namespaces/:namespace/pods',
+    '/kubernetes/workloads/namespaces/:namespace/deployments',
+    '/kubernetes/workloads/namespaces/:namespace/services',
+    '/kubernetes/workloads/namespaces/:namespace/configmaps',
+    '/kubernetes/workloads/namespaces/:namespace/secrets',
+    '/kubernetes/workloads/hpa',
+    '/workflows',
+    '/approvals',
+  ]);
+}
+
+function getFallbackMenuItems(): MenuItem[] {
+  const fallbackOverviewItems: MenuItem[] = [
+    { key: '/', icon: <DashboardOutlined />, label: '仪表盘' },
+    {
+      key: 'monitoring',
+      icon: <LineChartOutlined />,
+      label: '监控中心',
+      children: [
+        { key: '/monitoring', label: '监控看板' },
+        { key: '/monitoring/alerts', label: '告警管理' },
+        { key: '/monitoring/alert-rules', label: '告警规则' },
+        { key: '/monitoring/configs', label: 'Prometheus 配置' },
+      ],
+    },
+    {
+      key: 'assets',
+      icon: <AppstoreOutlined />,
+      label: '资产管理',
+      children: [
+        { key: '/assets', label: '资产概览' },
+      ],
+    },
+  ];
+
+  return buildSidebarGroups(
+    fallbackOverviewItems,
+    [getKubernetesMenu(), getWorkflowMenu(), getOperationsMenu()],
+    [getSystemManagementMenu()]
+  );
 }
 
 function getSelectedMenuKey(pathname: string): string {
@@ -63,12 +189,15 @@ function getSelectedMenuKey(pathname: string): string {
 
 function findParentKeys(items: MenuItem[], selectedKey: string, parents: string[] = []): string[] {
   for (const item of items) {
-    if (!item || !('key' in item)) continue;
-    const key = String(item.key);
+    if (!item) continue;
+
+    const hasKey = 'key' in item;
+    const key = hasKey ? String(item.key) : undefined;
     const children = 'children' in item ? item.children : undefined;
     if (key === selectedKey) return parents;
     if (children?.length) {
-      const found = findParentKeys(children as MenuItem[], selectedKey, [...parents, key]);
+      const nextParents = key ? [...parents, key] : parents;
+      const found = findParentKeys(children as MenuItem[], selectedKey, nextParents);
       if (found.length) return found;
     }
   }
@@ -87,11 +216,18 @@ export default function MainLayout() {
   useEffect(() => {
     api.get<ApiResponse<ApiMenuItem[]>>('/menus')
       .then(res => {
-        setMenuItems(transformMenuItems(res.data.data));
+        const items = transformMenuItems(res.data.data);
+        const hardcodedKeys = getHardcodedMenuKeys();
+        const filteredItems = items.filter(item => item && 'key' in item && !hardcodedKeys.has(String(item.key)));
+        setMenuItems(buildSidebarGroups(
+          filteredItems,
+          [getWorkflowMenu(), getKubernetesMenu(), getOperationsMenu()],
+          [getSystemManagementMenu()]
+        ));
         setMenuLoadError(false);
       })
       .catch(() => {
-        setMenuItems([]);
+        setMenuItems(getFallbackMenuItems());
         setMenuLoadError(true);
       });
   }, []);
@@ -122,11 +258,13 @@ export default function MainLayout() {
       <Sider
         collapsible
         collapsed={collapsed}
+        collapsedWidth={68}
         onCollapse={(val) => setCollapsed(val)}
+        trigger={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
         theme="light"
-        className="app-sider"
-        width={248}
-        style={{ height: '100vh', flexShrink: 0, background: '#fff', borderRight: '1px solid #e6edf5' }}
+        className="app-sider app-sider-raple"
+        width={213}
+        style={{ height: '100vh', flexShrink: 0, background: '#fff', borderRight: '1px solid #e6eaf0' }}
         breakpoint="lg"
         onBreakpoint={(broken) => setCollapsed(broken)}
       >
@@ -157,7 +295,7 @@ export default function MainLayout() {
         )}
       </Sider>
       <Layout style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
-        <Header className="app-header" style={{ background: '#fff', padding: '0 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #e6edf5', flexShrink: 0, height: 64 }}>
+        <Header className="app-header" style={{ background: '#fff', padding: '0 28px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #e6eaf0', flexShrink: 0, height: 56 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             {collapsed
               ? <MenuUnfoldOutlined className="app-header-icon" onClick={() => setCollapsed(false)} />
@@ -168,17 +306,17 @@ export default function MainLayout() {
               <span className="app-header-subtitle">统一管理监控、Kubernetes、自动化执行与审批</span>
             </div>
           </div>
-          <Space size={16}>
-            <Tag color="blue" className="app-env-tag">Production Ready</Tag>
+          <Space size={14}>
+            <Tag color="blue" className="app-env-tag">平台在线</Tag>
             <Dropdown menu={userDropdownItems} placement="bottomRight">
               <Space className="app-user-menu">
-                <Avatar icon={<UserOutlined />} style={{ backgroundColor: '#2563eb' }} />
-                <span style={{ color: '#333', fontWeight: 500 }}>{user?.username || user?.email}</span>
+                <Avatar icon={<UserOutlined />} style={{ backgroundColor: '#0f6fff' }} />
+                <span className="app-user-name">{user?.username || user?.email}</span>
               </Space>
             </Dropdown>
           </Space>
         </Header>
-        <Content className="app-content" style={{ flex: 1, padding: 24, background: '#f5f7fb', overflow: 'auto' }}>
+        <Content className="app-content" style={{ flex: 1, padding: 24, background: '#f1f3f6', overflow: 'auto' }}>
           <Outlet />
         </Content>
       </Layout>

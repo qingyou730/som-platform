@@ -9,6 +9,7 @@ interface ConfigPanelProps {
   nodes: Node[];
   edges: Edge[];
   setNodes: (nodes: Node[] | ((nodes: Node[]) => Node[])) => void;
+  setEdges: (edges: Edge[] | ((edges: Edge[]) => Edge[])) => void;
   onEdgesChange: (changes: any[]) => void;
   executionId?: number;
   onViewNodeLogs?: (nodeId: string) => void;
@@ -18,13 +19,13 @@ interface ConfigPanelProps {
 }
 
 const statusConfig: Record<WorkflowNodeExecutionStatus, { color: string; icon: React.ReactNode; label: string }> = {
-  pending: { color: '#d9d9d9', icon: <ClockCircleOutlined />, label: '等待中' },
-  running: { color: '#1677ff', icon: <LoadingOutlined />, label: '执行中' },
-  success: { color: '#52c41a', icon: <CheckCircleOutlined />, label: '成功' },
-  failed: { color: '#ff4d4f', icon: <CloseCircleOutlined />, label: '失败' },
+  pending: { color: '#e6eaf0', icon: <ClockCircleOutlined />, label: '等待中' },
+  running: { color: '#0f6fff', icon: <LoadingOutlined />, label: '执行中' },
+  success: { color: '#16a34a', icon: <CheckCircleOutlined />, label: '成功' },
+  failed: { color: '#ef4444', icon: <CloseCircleOutlined />, label: '失败' },
 };
 
-export function ConfigPanel({ nodes, setNodes, onViewNodeLogs, onExecuteNode, selectedNodeId, onNodeSelect }: ConfigPanelProps) {
+export function ConfigPanel({ nodes, setNodes, setEdges, onViewNodeLogs, onExecuteNode, selectedNodeId, onNodeSelect }: ConfigPanelProps) {
   const [hosts, setHosts] = useState<Host[]>([]);
   const [scripts, setScripts] = useState<Script[]>([]);
   const [loading, setLoading] = useState(false);
@@ -81,9 +82,10 @@ export function ConfigPanel({ nodes, setNodes, onViewNodeLogs, onExecuteNode, se
   const deleteNode = useCallback(
     (id: string) => {
       setNodes((nds) => nds.filter((n) => n.id !== id));
+      setEdges((eds) => eds.filter((edge) => edge.source !== id && edge.target !== id));
       onNodeSelect(null);
     },
-    [setNodes, onNodeSelect]
+    [setNodes, setEdges, onNodeSelect]
   );
 
   const shellScriptConfig = (
@@ -210,14 +212,14 @@ export function ConfigPanel({ nodes, setNodes, onViewNodeLogs, onExecuteNode, se
       styles={{ wrapper: { width: 320 }, body: { padding: 16 } }}
     >
       {!selectedNodeId ? (
-        <div style={{ textAlign: 'center', color: '#999', marginTop: 80 }}>
+        <div style={{ textAlign: 'center', color: '#9ca3af', marginTop: 80 }}>
           请选择节点
         </div>
       ) : (
         <>
           {executionStatus && (
             <div style={{ marginBottom: 16 }}>
-              <div style={{ fontSize: 12, color: '#666', marginBottom: 8 }}>执行状态</div>
+              <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 8 }}>执行状态</div>
               <Tag
                 icon={statusConfig[executionStatus].icon}
                 color={statusConfig[executionStatus].color}
@@ -242,7 +244,7 @@ export function ConfigPanel({ nodes, setNodes, onViewNodeLogs, onExecuteNode, se
               </Form.Item>
             </Form>
           ) : selectedNode?.type === 'approval' ? (
-            <div style={{ textAlign: 'center', color: '#666', marginTop: 40, padding: '0 16px' }}>
+            <div style={{ textAlign: 'center', color: '#6b7280', marginTop: 40, padding: '0 16px' }}>
               <div style={{ fontSize: 14, marginBottom: 12 }}>
                 审批节点 - 执行到此将暂停等待审批
               </div>
@@ -251,7 +253,7 @@ export function ConfigPanel({ nodes, setNodes, onViewNodeLogs, onExecuteNode, se
               </Tag>
             </div>
           ) : (
-            <div style={{ textAlign: 'center', color: '#999', marginTop: 80 }}>
+            <div style={{ textAlign: 'center', color: '#9ca3af', marginTop: 80 }}>
               不支持的节点类型
             </div>
           )}
@@ -269,7 +271,7 @@ export function ConfigPanel({ nodes, setNodes, onViewNodeLogs, onExecuteNode, se
             </>
           )}
 
-          <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid #f0f0f0' }}>
+          <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid #e6eaf0' }}>
             <Popconfirm
               title="删除节点"
               description="确定要删除此节点吗？"

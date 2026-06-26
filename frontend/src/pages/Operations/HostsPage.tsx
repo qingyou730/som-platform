@@ -182,7 +182,7 @@ export default function HostsPage() {
       {/* Filter Bar */}
       <div
         className="bg-white border border-gray-200 rounded p-4 mb-4"
-        style={{ borderColor: '#f0f0f0' }}
+        style={{ borderColor: '#e6eaf0' }}
       >
         <div className="flex items-center gap-4 flex-wrap">
           <div className="flex items-center gap-2">
@@ -237,7 +237,7 @@ export default function HostsPage() {
       {/* Empty state */}
       {hosts.length === 0 && !isLoading && (
         <div className="text-center text-gray-500 mt-8 py-12">
-          <AimOutlined style={{ fontSize: 48, color: '#bfbfbf' }} className="mb-4" />
+          <AimOutlined style={{ fontSize: 48, color: '#a0aec0' }} className="mb-4" />
           <p className="text-lg font-medium mb-2">暂无主机</p>
           <p className="text-sm">点击上方按钮添加您的第一台 SSH 主机</p>
         </div>

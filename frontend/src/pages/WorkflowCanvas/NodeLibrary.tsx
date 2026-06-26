@@ -27,23 +27,26 @@ function DraggableNodeTemplate({ type, label, icon }: NodeTemplate) {
         alignItems: 'center',
         gap: 8,
         padding: '12px 16px',
-        border: '1px solid #d9d9d9',
+        border: '1px solid #e6eaf0',
         borderRadius: 8,
-        backgroundColor: '#fafafa',
+        backgroundColor: '#fbfcff',
         cursor: 'move',
         marginBottom: 8,
-        transition: 'box-shadow 0.2s, border-color 0.2s',
+        boxShadow: '0 4px 16px rgba(17, 24, 39, 0.04)',
+        transition: 'box-shadow 0.2s, border-color 0.2s, background-color 0.2s',
       }}
       onMouseEnter={(e) => {
-        e.currentTarget.style.borderColor = '#1677ff';
-        e.currentTarget.style.boxShadow = '0 2px 8px rgba(22, 119, 255, 0.2)';
+        e.currentTarget.style.borderColor = '#0f6fff';
+        e.currentTarget.style.backgroundColor = '#eef5ff';
+        e.currentTarget.style.boxShadow = '0 0 0 3px rgba(15, 111, 255, 0.10)';
       }}
       onMouseLeave={(e) => {
-        e.currentTarget.style.borderColor = '#d9d9d9';
-        e.currentTarget.style.boxShadow = 'none';
+        e.currentTarget.style.borderColor = '#e6eaf0';
+        e.currentTarget.style.backgroundColor = '#fbfcff';
+        e.currentTarget.style.boxShadow = '0 4px 16px rgba(17, 24, 39, 0.04)';
       }}
     >
-      <span style={{ fontSize: 18, color: '#1677ff' }}>{icon}</span>
+      <span style={{ fontSize: 18, color: '#0f6fff' }}>{icon}</span>
       <span style={{ fontSize: 14, fontWeight: 500 }}>{label}</span>
     </div>
   );
@@ -54,14 +57,14 @@ export function NodeLibrary() {
     <div
       style={{
         width: 220,
-        borderRight: '1px solid #d9d9d9',
+        borderRight: '1px solid #e6eaf0',
         padding: 16,
-        backgroundColor: '#fafafa',
+        backgroundColor: '#ffffff',
         height: '100%',
         overflowY: 'auto',
       }}
     >
-      <h3 style={{ fontSize: 16, fontWeight: 600, marginBottom: 16, marginTop: 0 }}>节点库</h3>
+      <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 12, marginTop: 0 }}>节点库</h3>
       {nodeTemplates.map((template) => (
         <DraggableNodeTemplate key={template.type} {...template} />
       ))}

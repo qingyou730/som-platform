@@ -87,7 +87,7 @@ export default function ChangeRecordDetail() {
               },
               {
                 title: '新值', dataIndex: 'newValue', width: 300,
-                render: (v: string) => v ? <Text style={{ color: '#52c41a' }}>{v}</Text> : '-',
+                render: (v: string) => v ? <Text style={{ color: '#16a34a' }}>{v}</Text> : '-',
               },
             ]}
           />

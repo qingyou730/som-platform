@@ -11,10 +11,10 @@ export interface ApprovalNodeData extends Record<string, unknown> {
 export type ApprovalNodeType = Node<ApprovalNodeData, 'approval'>;
 
 const statusConfig: Record<string, { color: string; icon: React.ReactNode }> = {
-  pending: { color: '#fa8c16', icon: <ClockCircleOutlined /> },
-  running: { color: '#1677ff', icon: <LoadingOutlined /> },
-  success: { color: '#52c41a', icon: <CheckCircleOutlined /> },
-  failed: { color: '#ff4d4f', icon: <CloseCircleOutlined /> },
+  pending: { color: '#f59e0b', icon: <ClockCircleOutlined /> },
+  running: { color: '#0f6fff', icon: <LoadingOutlined /> },
+  success: { color: '#16a34a', icon: <CheckCircleOutlined /> },
+  failed: { color: '#ef4444', icon: <CloseCircleOutlined /> },
 };
 
 // Handle styling constants
@@ -22,7 +22,7 @@ const handleStyle = {
   target: {
     width: 10,
     height: 10,
-    background: '#52c41a',
+    background: '#16a34a',
     border: '2px solid #fff',
     transition: 'transform 0.15s, box-shadow 0.15s',
     cursor: 'crosshair',
@@ -30,7 +30,7 @@ const handleStyle = {
   source: {
     width: 10,
     height: 10,
-    background: '#1677ff',
+    background: '#0f6fff',
     border: '2px solid #fff',
     transition: 'transform 0.15s, box-shadow 0.15s',
     cursor: 'crosshair',
@@ -66,11 +66,11 @@ export function ApprovalNode({ data, selected }: NodeProps<ApprovalNodeType>) {
           width: '100%',
           height: '100%',
           clipPath: hexagonClip,
-          background: selected ? '#fff0f6' : '#fff',
-          border: selected ? '2px solid #eb2f96' : '1px solid #d9d9d9',
+          background: selected ? '#fff6e3' : '#fff',
+          border: selected ? '2px solid #f59e0b' : '1px solid #e6eaf0',
           boxShadow: selected
-            ? '0 4px 16px rgba(235, 47, 150, 0.25)'
-            : '0 2px 8px rgba(0,0,0,0.08)',
+            ? '0 0 0 3px rgba(245, 158, 11, 0.12)'
+            : '0 4px 16px rgba(17, 24, 39, 0.04)',
           transition: 'box-shadow 0.2s, border-color 0.2s, background-color 0.2s',
           zIndex: 0,
         }}
@@ -117,18 +117,18 @@ export function ApprovalNode({ data, selected }: NodeProps<ApprovalNodeType>) {
             width: 24,
             height: 24,
             borderRadius: 6,
-            background: '#fff0f6',
+            background: '#fff6e3',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <PauseCircleOutlined style={{ fontSize: 14, color: '#eb2f96' }} />
+          <PauseCircleOutlined style={{ fontSize: 14, color: '#f59e0b' }} />
         </div>
         <div style={{ fontWeight: 600, fontSize: 11, lineHeight: 1.2, textAlign: 'center' }}>
           {data.label || '审批'}
         </div>
-        <Tag color="purple" style={{ fontSize: 9, lineHeight: '14px', padding: '0 4px' }}>
+        <Tag color="warning" style={{ fontSize: 9, lineHeight: '14px', padding: '0 4px' }}>
           人工审批
         </Tag>
       </div>

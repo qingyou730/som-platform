@@ -9,12 +9,12 @@ import { cmdbApi } from '../../api/cmdb';
 const { Title } = Typography;
 
 const STATUS_COLORS: Record<string, string> = {
-  normal: '#52c41a', maintenance: '#faad14', offline: '#d9d9d9', unknown: '#d9d9d9',
+  normal: '#16a34a', maintenance: '#f59e0b', offline: '#e6eaf0', unknown: '#e6eaf0',
 };
 const STATUS_LABELS: Record<string, string> = {
   normal: '正常', maintenance: '维护中', offline: '已下线', unknown: '未知',
 };
-const PIE_COLORS = ['#1677ff', '#52c41a', '#faad14', '#ff4d4f', '#722ed1', '#13c2c2', '#eb2f96', '#fa8c16'];
+const PIE_COLORS = ['#0f6fff', '#16a34a', '#f59e0b', '#ef4444', '#1769e0', '#06b6d4', '#ff82ac', '#ff8f00'];
 
 export default function CMDBReports() {
   const { data, isLoading, refetch } = useQuery({
@@ -28,7 +28,7 @@ export default function CMDBReports() {
   const statusData = (data.statusDistribution || []).map(s => ({
     name: STATUS_LABELS[s.status] || s.status,
     value: s.count,
-    color: STATUS_COLORS[s.status] || '#d9d9d9',
+    color: STATUS_COLORS[s.status] || '#e6eaf0',
   }));
 
   const modelData = (data.byModel || []).map((m, i) => ({
@@ -48,17 +48,17 @@ export default function CMDBReports() {
       <Row gutter={16} className="mb-6">
         <Col span={8}>
           <Card>
-            <Statistic title="总实例数" value={data.totalInstances} prefix={<DatabaseOutlined />} valueStyle={{ color: '#1677ff' }} />
+            <Statistic title="总实例数" value={data.totalInstances} prefix={<DatabaseOutlined />} valueStyle={{ color: '#0f6fff' }} />
           </Card>
         </Col>
         <Col span={8}>
           <Card>
-            <Statistic title="总模型数" value={data.totalModels} prefix={<AppstoreOutlined />} valueStyle={{ color: '#52c41a' }} />
+            <Statistic title="总模型数" value={data.totalModels} prefix={<AppstoreOutlined />} valueStyle={{ color: '#16a34a' }} />
           </Card>
         </Col>
         <Col span={8}>
           <Card>
-            <Statistic title="总关联数" value={data.totalRelations} prefix={<LinkOutlined />} valueStyle={{ color: '#fa8c16' }} />
+            <Statistic title="总关联数" value={data.totalRelations} prefix={<LinkOutlined />} valueStyle={{ color: '#f59e0b' }} />
           </Card>
         </Col>
       </Row>

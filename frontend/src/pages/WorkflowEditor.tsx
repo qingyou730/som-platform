@@ -12,6 +12,10 @@ import type { WorkflowNodeExecution, WorkflowNode, WorkflowEdge, WorkflowExecuti
 
 const { Title } = Typography;
 
+function isWorkflowExecutionTerminal(status?: WorkflowExecution['status']) {
+  return status === 'completed' || status === 'failed';
+}
+
 export default function WorkflowEditorPage() {
   const navigate = useNavigate();
   const params = useParams();
@@ -34,6 +38,17 @@ export default function WorkflowEditorPage() {
     }
   }, [workflow]);
 
+  const { data: executionDetail } = useQuery({
+    queryKey: ['workflow-executions', executionId],
+    queryFn: () => workflowApi.getExecution(executionId!),
+    enabled: !!executionId,
+    refetchInterval: (query) => {
+      const execution = query.state.data;
+      if (!executionId || isWorkflowExecutionTerminal(execution?.status)) return false;
+      return 2000;
+    },
+  });
+
   // Fetch node executions if executionId is provided
   const { data: nodeExecutions } = useQuery({
     queryKey: ['workflow-executions', executionId, 'nodes'],
@@ -42,6 +57,17 @@ export default function WorkflowEditorPage() {
       return result || { list: [] };
     },
     enabled: !!executionId,
+    refetchInterval: (query) => {
+      if (!executionId || isWorkflowExecutionTerminal(executionDetail?.status)) return false;
+      const data = query.state.data;
+      if (data?.list?.length) {
+        const allDone = data.list.every(
+          (n: WorkflowNodeExecution) => n.status === 'success' || n.status === 'failed'
+        );
+        if (allDone) return false;
+      }
+      return executionId ? 2000 : false;
+    },
   });
 
   // State for node logs viewer
@@ -97,6 +123,24 @@ export default function WorkflowEditorPage() {
       }
 
       const { nodes, edges } = canvasData;
+      const nodeIdSet = new Set(nodes.map((node) => node.id));
+      const nodeTypeById = new Map(nodes.map((node) => [node.id, node.type]));
+      const invalidEdges = edges.filter((edge) => !nodeIdSet.has(edge.source) || !nodeIdSet.has(edge.target));
+      const invalidConditionEdges = edges.filter(
+        (edge) =>
+          nodeTypeById.get(edge.source) === 'condition' &&
+          edge.sourceHandle !== 'true' &&
+          edge.sourceHandle !== 'false'
+      );
+
+      if (invalidEdges.length > 0) {
+        message.error('存在指向已删除节点的连线，请清理后再保存');
+        return;
+      }
+      if (invalidConditionEdges.length > 0) {
+        message.error('条件节点连线必须从“是/否”出口重新连接');
+        return;
+      }
 
       // Convert ReactFlow nodes to API format
       // Strip executionStatus since it's runtime state, not workflow definition
@@ -106,7 +150,7 @@ export default function WorkflowEditorPage() {
         return {
           id: node.id,
           workflowId: id,
-          nodeType: node.type as 'shellScript',
+          nodeType: node.type as WorkflowNode['nodeType'],
           data: typeof nodeDataWithoutStatus === 'string' ? nodeDataWithoutStatus : JSON.stringify(nodeDataWithoutStatus),
           positionX: node.position.x,
           positionY: node.position.y,
@@ -199,7 +243,7 @@ export default function WorkflowEditorPage() {
           style={{ marginRight: 8 }}
         />
         全链路 #{exec.id}
-        <span style={{ marginLeft: 8, color: '#999', fontSize: 12 }}>
+        <span style={{ marginLeft: 8, color: '#9ca3af', fontSize: 12 }}>
           {new Date(exec.createdAt).toLocaleString('zh-CN')}
         </span>
       </span>
@@ -227,7 +271,7 @@ export default function WorkflowEditorPage() {
       <div
         style={{
           padding: '12px 24px',
-          borderBottom: '1px solid #f0f0f0',
+          borderBottom: '1px solid #e6eaf0',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -252,7 +296,7 @@ export default function WorkflowEditorPage() {
             保存
           </Button>
           <Tooltip title={requiresApproval ? '已启用审批，执行需审批' : '未启用审批，可直接执行'}>
-            <Space style={{ color: '#666' }}>
+            <Space style={{ color: '#6b7280' }}>
               <AuditOutlined />
               <span style={{ fontSize: 13 }}>需审批</span>
               <Switch

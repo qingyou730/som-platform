@@ -14,11 +14,11 @@ const { Title, Text } = Typography;
 
 function statusIcon(status?: string, size = 16) {
   switch (status) {
-    case 'success': return <CheckCircleOutlined style={{ color: '#52c41a', fontSize: size }} />;
-    case 'failed': return <CloseCircleOutlined style={{ color: '#ff4d4f', fontSize: size }} />;
-    case 'running': return <LoadingOutlined style={{ color: '#1677ff', fontSize: size }} />;
-    case 'pending': return <ClockCircleOutlined style={{ color: '#d9d9d9', fontSize: size }} />;
-    default: return <ClockCircleOutlined style={{ color: '#d9d9d9', fontSize: size }} />;
+    case 'success': return <CheckCircleOutlined style={{ color: '#16a34a', fontSize: size }} />;
+    case 'failed': return <CloseCircleOutlined style={{ color: '#ef4444', fontSize: size }} />;
+    case 'running': return <LoadingOutlined style={{ color: '#0f6fff', fontSize: size }} />;
+    case 'pending': return <ClockCircleOutlined style={{ color: '#e6eaf0', fontSize: size }} />;
+    default: return <ClockCircleOutlined style={{ color: '#e6eaf0', fontSize: size }} />;
   }
 }
 
@@ -59,6 +59,10 @@ function progressStatus(status?: string): 'success' | 'exception' | 'active' | '
   }
 }
 
+function isExecutionTerminal(status?: WorkflowExecutionStatus) {
+  return status === 'completed' || status === 'failed';
+}
+
 function formatDuration(startedAt?: string, completedAt?: string) {
   if (!startedAt) return '-';
   const start = new Date(startedAt).getTime();
@@ -72,10 +76,10 @@ function formatDuration(startedAt?: string, completedAt?: string) {
 // ====== Log type config ======
 
 const logTypeConfig: Record<string, { color: string; icon: React.ReactNode }> = {
-  info: { color: '#1677ff', icon: <InfoCircleOutlined /> },
-  stdout: { color: '#52c41a', icon: <CheckCircleOutlined /> },
-  stderr: { color: '#ff4d4f', icon: <WarningOutlined /> },
-  error: { color: '#ff4d4f', icon: <WarningOutlined /> },
+  info: { color: '#0f6fff', icon: <InfoCircleOutlined /> },
+  stdout: { color: '#16a34a', icon: <CheckCircleOutlined /> },
+  stderr: { color: '#ef4444', icon: <WarningOutlined /> },
+  error: { color: '#ef4444', icon: <WarningOutlined /> },
 };
 
 function logTypeLabel(logType: string) {
@@ -111,6 +115,7 @@ export default function WorkflowExecutionStatus() {
     },
     enabled: !!executionId,
     refetchInterval: (query) => {
+      if (!executionId || isExecutionTerminal(status)) return false;
       // Stop polling once all nodes are terminal
       const data = query.state.data;
       if (data?.list?.length) {
@@ -248,11 +253,11 @@ export default function WorkflowExecutionStatus() {
                 padding: '10px 12px',
                 borderRadius: 6,
                 marginBottom: 4,
-                backgroundColor: isSelected ? '#e6f4ff' : isCurrent && !isSelected ? '#f0f5ff' : '#fff',
-                border: isSelected ? '1px solid #1677ff' : '1px solid transparent',
+                backgroundColor: isSelected ? '#eef5ff' : isCurrent && !isSelected ? '#eef5ff' : '#fff',
+                border: isSelected ? '1px solid #0f6fff' : '1px solid transparent',
                 transition: 'all 0.15s',
               }}
-              onMouseEnter={(e) => { if (!isSelected) e.currentTarget.style.backgroundColor = '#fafafa'; }}
+              onMouseEnter={(e) => { if (!isSelected) e.currentTarget.style.backgroundColor = '#fbfcff'; }}
               onMouseLeave={(e) => { if (!isSelected) e.currentTarget.style.backgroundColor = '#fff'; }}
             >
               <div style={{ width: '100%' }}>
@@ -273,13 +278,13 @@ export default function WorkflowExecutionStatus() {
                     </Tag>
                   )}
                 </div>
-                <div style={{ fontSize: 11, color: '#999', display: 'flex', gap: 16 }}>
+                <div style={{ fontSize: 11, color: '#9ca3af', display: 'flex', gap: 16 }}>
                   <span>耗时: {formatDuration(nodeExec.startedAt, nodeExec.completedAt)}</span>
                   {nodeExec.exitCode !== undefined && nodeExec.exitCode !== null && (
                     <span>退出码: {nodeExec.exitCode}</span>
                   )}
                   {nodeExec.error && (
-                    <span style={{ color: '#ff4d4f' }}>错误: {nodeExec.error}</span>
+                    <span style={{ color: '#ef4444' }}>错误: {nodeExec.error}</span>
                   )}
                 </div>
               </div>
@@ -304,7 +309,7 @@ export default function WorkflowExecutionStatus() {
               style={{
                 marginBottom: 8,
                 padding: '6px 10px',
-                backgroundColor: '#f5f5f5',
+                backgroundColor: '#f8fafc',
                 borderRadius: 4,
                 borderLeft: `3px solid ${config.color}`,
               }}
@@ -326,7 +331,7 @@ export default function WorkflowExecutionStatus() {
                 wordBreak: 'break-all',
                 fontSize: 12,
                 fontFamily: 'Monaco, Menlo, monospace',
-                color: log.logType === 'stderr' || log.logType === 'error' ? '#ff4d4f' : '#333',
+                color: log.logType === 'stderr' || log.logType === 'error' ? '#ef4444' : '#232323',
               }}>
                 {log.logContent}
               </pre>
@@ -363,7 +368,7 @@ export default function WorkflowExecutionStatus() {
               style={{
                 marginBottom: 8,
                 padding: '6px 10px',
-                backgroundColor: '#fafafa',
+                backgroundColor: '#fbfcff',
                 borderRadius: 4,
                 borderLeft: `3px solid ${config.color}`,
               }}
@@ -383,7 +388,7 @@ export default function WorkflowExecutionStatus() {
                 wordBreak: 'break-all',
                 fontSize: 12,
                 fontFamily: 'Monaco, Menlo, monospace',
-                color: '#555',
+                color: '#6b7280',
               }}>
                 {log.logContent}
               </pre>
@@ -418,7 +423,7 @@ export default function WorkflowExecutionStatus() {
       {/* Header */}
       <div style={{
         padding: '12px 24px',
-        borderBottom: '1px solid #f0f0f0',
+        borderBottom: '1px solid #e6eaf0',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',

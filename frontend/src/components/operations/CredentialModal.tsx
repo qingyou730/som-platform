@@ -170,7 +170,7 @@ export function CredentialModal({ open, onClose, editingCredential }: Props) {
                   <InboxOutlined /> 选择文件
                 </button>
               </Upload>
-              <span style={{ marginLeft: 8, color: '#999' }}>
+              <span style={{ marginLeft: 8, color: '#9ca3af' }}>
                 支持 .pem, .key, .ppk 格式
               </span>
             </Form.Item>
