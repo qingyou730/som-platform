@@ -1,9 +1,11 @@
-import { Form, Input, Button, Card, message } from 'antd';
-import { MailOutlined } from '@ant-design/icons';
+import { Button, Card } from '../components/ui/shadcn-compat';
+import { MailOutlined } from '../components/ui/icons';
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import api from '../api/client';
 import type { ApiResponse } from '../types';
+import { notify as message } from '../lib/notify';
+import { Form, Input } from '../components/ui/shadcn-compat';
 
 export default function ResetPasswordPage() {
   const [isLoading, setIsLoading] = useState(false);

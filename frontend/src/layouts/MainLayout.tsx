@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
-import { Layout, Menu, Avatar, Dropdown, Space, Tag } from 'antd';
-import type { MenuProps } from 'antd';
+import { Layout, Menu, Avatar, Dropdown, Space, Tag } from '../components/ui/shadcn-compat';
+import type { MenuProps } from '../components/ui/shadcn-compat';
 import {
   MenuFoldOutlined, MenuUnfoldOutlined, UserOutlined, LogoutOutlined,
   DashboardOutlined, SettingOutlined, LineChartOutlined, AppstoreOutlined,
   ToolOutlined, CloudOutlined, NotificationOutlined, ShareAltOutlined, AuditOutlined,
   RocketOutlined
-} from '@ant-design/icons';
+} from '../components/ui/icons';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
 import api from '../api/client';
@@ -263,8 +263,8 @@ export default function MainLayout() {
         trigger={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
         theme="light"
         className="app-sider app-sider-raple"
-        width={213}
-        style={{ height: '100vh', flexShrink: 0, background: '#fff', borderRight: '1px solid #e6eaf0' }}
+        width={224}
+        style={{ height: '100vh', flexShrink: 0, background: '#fff', borderRight: '1px solid #f1f2f4' }}
         breakpoint="lg"
         onBreakpoint={(broken) => setCollapsed(broken)}
       >
@@ -289,13 +289,13 @@ export default function MainLayout() {
           onOpenChange={(keys) => setOpenKeys(keys as string[])}
         />
         {menuLoadError && !collapsed && (
-          <div style={{ margin: 16, color: '#dc2626', fontSize: 12, lineHeight: '18px' }}>
+          <div style={{ margin: 16, color: '#ed1912', fontSize: 12, lineHeight: '18px', letterSpacing: '-0.24px' }}>
             菜单加载失败，请刷新页面或检查后端服务。
           </div>
         )}
       </Sider>
       <Layout style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
-        <Header className="app-header" style={{ background: '#fff', padding: '0 28px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #e6eaf0', flexShrink: 0, height: 56 }}>
+        <Header className="app-header" style={{ background: '#fff', padding: '0 28px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #f1f2f4', flexShrink: 0, height: 58 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             {collapsed
               ? <MenuUnfoldOutlined className="app-header-icon" onClick={() => setCollapsed(false)} />
@@ -310,13 +310,13 @@ export default function MainLayout() {
             <Tag color="blue" className="app-env-tag">平台在线</Tag>
             <Dropdown menu={userDropdownItems} placement="bottomRight">
               <Space className="app-user-menu">
-                <Avatar icon={<UserOutlined />} style={{ backgroundColor: '#0f6fff' }} />
+                <Avatar icon={<UserOutlined />} style={{ backgroundColor: '#17191d' }} />
                 <span className="app-user-name">{user?.username || user?.email}</span>
               </Space>
             </Dropdown>
           </Space>
         </Header>
-        <Content className="app-content" style={{ flex: 1, padding: 24, background: '#f1f3f6', overflow: 'auto' }}>
+        <Content className="app-content" style={{ flex: 1, padding: 24, background: '#f7f8fa', overflow: 'auto' }}>
           <Outlet />
         </Content>
       </Layout>

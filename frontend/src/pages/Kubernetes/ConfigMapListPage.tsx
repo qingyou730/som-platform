@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Table } from 'antd';
-import type { TableColumnsType } from 'antd';
+import { Table } from '../../components/ui/shadcn-compat';
+import type { TableColumnsType } from '../../components/ui/shadcn-compat';
 import { useOutletContext } from 'react-router-dom';
 import { useKubernetesStore } from '../../stores/kubernetesStore';
 import { k8sApi, type ConfigMapResponse } from '../../api/kubernetes';
@@ -31,8 +31,6 @@ export default function ConfigMapListPage() {
     enabled: !!selectedClusterId,
     pageSize,
   });
-
-
 
   const columns: TableColumnsType<ConfigMapResponse> = [
     {

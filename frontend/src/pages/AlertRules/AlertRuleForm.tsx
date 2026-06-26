@@ -1,16 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
-import {
-  Form,
-  Input,
-  Select,
-  Button,
-  Space,
-  message,
-  Alert,
-  Divider,
-} from 'antd';
+import { Button, Space, Alert, Divider } from '../../components/ui/shadcn-compat';
 import { useCreateAlertRule, useUpdateAlertRule, useValidatePromQL } from '../../hooks/useAlertRules';
 import type { AlertRule, CreateAlertRuleRequest } from '../../types/alertRule';
+import { notify as message } from '../../lib/notify';
+import { Form, Input, Select } from '../../components/ui/shadcn-compat';
 
 const SEVERITY_OPTIONS = [
   { value: 'critical', label: '严重 (critical)' },

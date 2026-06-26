@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Button, Card, Progress, Badge, Typography, Space, List, Tag, Tabs, Spin, Empty } from 'antd';
-import { ArrowLeftOutlined, CheckCircleOutlined, CloseCircleOutlined, LoadingOutlined, ClockCircleOutlined, HistoryOutlined, FileTextOutlined, InfoCircleOutlined, WarningOutlined } from '@ant-design/icons';
+import { Button, Progress, Badge, Typography, Space, List, Tag, Spin, Empty } from '../components/ui/shadcn-compat';
+import { ArrowLeftOutlined, CheckCircleOutlined, CloseCircleOutlined, LoadingOutlined, ClockCircleOutlined, HistoryOutlined, FileTextOutlined, InfoCircleOutlined, WarningOutlined } from '../components/ui/icons';
 import { useQuery } from '@tanstack/react-query';
 import { useWorkflowExecution } from '../hooks/useWorkflowExecution';
 import { workflowApi } from '../api/workflow';
 import type { WorkflowNodeExecution, WorkflowExecutionLog, WorkflowExecutionStatus } from '../types/workflow';
 import { useWorkflow } from '../hooks/useWorkflows';
+import { Card, Tabs } from '../components/ui/shadcn-compat';
 
 const { Title, Text } = Typography;
 
@@ -16,9 +17,9 @@ function statusIcon(status?: string, size = 16) {
   switch (status) {
     case 'success': return <CheckCircleOutlined style={{ color: '#16a34a', fontSize: size }} />;
     case 'failed': return <CloseCircleOutlined style={{ color: '#ef4444', fontSize: size }} />;
-    case 'running': return <LoadingOutlined style={{ color: '#0f6fff', fontSize: size }} />;
-    case 'pending': return <ClockCircleOutlined style={{ color: '#e6eaf0', fontSize: size }} />;
-    default: return <ClockCircleOutlined style={{ color: '#e6eaf0', fontSize: size }} />;
+    case 'running': return <LoadingOutlined style={{ color: '#18181b', fontSize: size }} />;
+    case 'pending': return <ClockCircleOutlined style={{ color: '#e4e4e7', fontSize: size }} />;
+    default: return <ClockCircleOutlined style={{ color: '#e4e4e7', fontSize: size }} />;
   }
 }
 
@@ -76,7 +77,7 @@ function formatDuration(startedAt?: string, completedAt?: string) {
 // ====== Log type config ======
 
 const logTypeConfig: Record<string, { color: string; icon: React.ReactNode }> = {
-  info: { color: '#0f6fff', icon: <InfoCircleOutlined /> },
+  info: { color: '#18181b', icon: <InfoCircleOutlined /> },
   stdout: { color: '#16a34a', icon: <CheckCircleOutlined /> },
   stderr: { color: '#ef4444', icon: <WarningOutlined /> },
   error: { color: '#ef4444', icon: <WarningOutlined /> },
@@ -253,11 +254,11 @@ export default function WorkflowExecutionStatus() {
                 padding: '10px 12px',
                 borderRadius: 6,
                 marginBottom: 4,
-                backgroundColor: isSelected ? '#eef5ff' : isCurrent && !isSelected ? '#eef5ff' : '#fff',
-                border: isSelected ? '1px solid #0f6fff' : '1px solid transparent',
+                backgroundColor: isSelected ? '#f4f4f5' : isCurrent && !isSelected ? '#f4f4f5' : '#fff',
+                border: isSelected ? '1px solid #18181b' : '1px solid transparent',
                 transition: 'all 0.15s',
               }}
-              onMouseEnter={(e) => { if (!isSelected) e.currentTarget.style.backgroundColor = '#fbfcff'; }}
+              onMouseEnter={(e) => { if (!isSelected) e.currentTarget.style.backgroundColor = '#fafafa'; }}
               onMouseLeave={(e) => { if (!isSelected) e.currentTarget.style.backgroundColor = '#fff'; }}
             >
               <div style={{ width: '100%' }}>
@@ -368,7 +369,7 @@ export default function WorkflowExecutionStatus() {
               style={{
                 marginBottom: 8,
                 padding: '6px 10px',
-                backgroundColor: '#fbfcff',
+                backgroundColor: '#fafafa',
                 borderRadius: 4,
                 borderLeft: `3px solid ${config.color}`,
               }}
@@ -423,7 +424,7 @@ export default function WorkflowExecutionStatus() {
       {/* Header */}
       <div style={{
         padding: '12px 24px',
-        borderBottom: '1px solid #e6eaf0',
+        borderBottom: '1px solid #e4e4e7',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',

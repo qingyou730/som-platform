@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { Modal, Form, Select, message } from 'antd';
 import type { User, Role } from '../types/index';
 import { useAssignRole } from '../hooks/useAssignRole';
+import { notify as message } from '../lib/notify';
+import { Modal, Form, Select } from './ui/shadcn-compat';
 
 interface RoleAssignmentModalProps {
   user?: User | null;

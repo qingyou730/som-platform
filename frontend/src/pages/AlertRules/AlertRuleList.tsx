@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Table, Tag, Button, Space, message } from 'antd';
-import type { TableColumnsType } from 'antd';
+import { Table, Tag, Button, Space } from '../../components/ui/shadcn-compat';
+import type { TableColumnsType } from '../../components/ui/shadcn-compat';
 import { useAlertRules, useDeleteAlertRule } from '../../hooks/useAlertRules';
 import { AlertRuleDetail } from './AlertRuleDetail';
 import DeleteConfirmModal from '../../components/kubernetes/DeleteConfirmModal';
 import type { AlertRule } from '../../types/alertRule';
+import { notify as message } from '../../lib/notify';
 
 const severityColors: Record<string, string> = {
   critical: 'red',

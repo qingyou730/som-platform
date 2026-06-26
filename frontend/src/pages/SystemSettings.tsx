@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
-import { Card, Form, Input, Button, Switch, message, Spin } from 'antd';
+import { Card, Button, Spin } from '../components/ui/shadcn-compat';
 import api from '../api/client';
 import type { ApiResponse } from '../types';
+import { notify as message } from '../lib/notify';
+import { Form, Input, Switch } from '../components/ui/shadcn-compat';
 
 interface WeComConfig {
   webhook_url: string;

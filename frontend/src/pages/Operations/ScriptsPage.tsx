@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Table, Button, Tag, Space, Modal, message, Input, Select } from 'antd';
-import type { TableColumnsType } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined, SearchOutlined } from '@ant-design/icons';
+import { Table, Button, Tag, Space } from '../../components/ui/shadcn-compat';
+import type { TableColumnsType } from '../../components/ui/shadcn-compat';
+import { PlusOutlined, EditOutlined, DeleteOutlined, SearchOutlined } from '../../components/ui/icons';
 import { ScriptModal } from '../../components/operations/ScriptModal';
 import { useScripts, useDeleteScript } from '../../hooks/useScripts';
 import type { Script } from '../../api/operations';
+import { notify as message } from '../../lib/notify';
+import { Modal, Input, Select } from '../../components/ui/shadcn-compat';
 
 const INTERPRETER_COLORS: Record<string, string> = {
   bash: 'green',
@@ -122,7 +124,7 @@ export default function ScriptsPage() {
   ];
 
   return (
-    <div className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
+    <div className="page-shell">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-semibold">脚本管理</h1>
@@ -137,8 +139,8 @@ export default function ScriptsPage() {
 
       {/* Filter Bar */}
       <div
-        className="bg-white border border-gray-200 rounded p-4 mb-4"
-        style={{ borderColor: '#e6eaf0' }}
+        className="flow-surface p-4 mb-4"
+        style={{ borderColor: '#e4e4e7' }}
       >
         <div className="flex items-center gap-4 flex-wrap">
           <div className="flex items-center gap-2">

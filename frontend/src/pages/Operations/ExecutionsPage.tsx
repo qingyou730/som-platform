@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { Table, Button, Tag, DatePicker, Select, Space, Card } from 'antd';
-import type { TableColumnsType } from 'antd';
+import { Table, Button, Tag, Space, Card } from '../../components/ui/shadcn-compat';
+import type { TableColumnsType } from '../../components/ui/shadcn-compat';
 import type { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
-import { PlusOutlined, EyeOutlined, FilterOutlined } from '@ant-design/icons';
+import { PlusOutlined, EyeOutlined, FilterOutlined } from '../../components/ui/icons';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ExecutionSubmitModal } from '../../components/operations/ExecutionSubmitModal';
 import { useExecutions } from '../../hooks/useExecutions';
 import type { Execution, ExecutionFilters } from '../../api/operations';
 import { scriptApi, hostApi } from '../../api/operations';
+import { DatePicker, Select } from '../../components/ui/shadcn-compat';
 
 const STATUS_CONFIG: Record<string, { color: string; label: string }> = {
   pending: { color: 'default', label: '等待中' },

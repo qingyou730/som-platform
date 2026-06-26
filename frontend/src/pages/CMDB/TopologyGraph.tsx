@@ -1,18 +1,20 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Select, Button, Space, Typography, Empty, message } from 'antd';
-import { ArrowLeftOutlined, ReloadOutlined } from '@ant-design/icons';
+import { Button, Space, Typography, Empty } from '../../components/ui/shadcn-compat';
+import { ArrowLeftOutlined, ReloadOutlined } from '../../components/ui/icons';
 import { ReactFlow, ReactFlowProvider } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { cmdbApi } from '../../api/cmdb';
+import { notify as message } from '../../lib/notify';
+import { Select } from '../../components/ui/shadcn-compat';
 
 const { Title } = Typography;
 
 function CMDBCustomNode({ data }: any) {
-  const colors: any = { normal: '#16a34a', maintenance: '#f59e0b', offline: '#e6eaf0' };
+  const colors: any = { normal: '#16a34a', maintenance: '#f59e0b', offline: '#e4e4e7' };
   return (
     <div style={{
-      background: '#fff', border: `2px solid ${colors[data.status] || '#e6eaf0'}`,
+      background: '#fff', border: `2px solid ${colors[data.status] || '#e4e4e7'}`,
       borderRadius: 8, padding: '10px 16px', minWidth: 140, boxShadow: '0 4px 16px rgba(17, 24, 39, 0.04)',
     }}>
       <div style={{ fontWeight: 600, fontSize: 14 }}>{data.label}</div>

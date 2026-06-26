@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Card, Button, Space, Spin, message } from 'antd';
-import { ReloadOutlined, ExportOutlined } from '@ant-design/icons';
+import { Card, Button, Space, Spin } from '../../../components/ui/shadcn-compat';
+import { ReloadOutlined, ExportOutlined } from '../../../components/ui/icons';
+import { notify as message } from '../../../lib/notify';
 
 interface GrafanaPanelProps {
   url: string;

@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Alert, Tag, Modal } from 'antd';
-import { NotificationOutlined } from '@ant-design/icons';
+import { Alert, Tag } from './ui/shadcn-compat';
+import { NotificationOutlined } from './ui/icons';
 import { useActiveAnnouncements, useMarkAsRead } from '../hooks/useAnnouncements';
 import type { Announcement } from '../api/announcement';
+import { Modal } from './ui/shadcn-compat';
 
 // Priority configuration per D-02 and D-03/D-04
 // REVIEW FIX (HIGH): urgent announcements use Modal for forced acknowledgment

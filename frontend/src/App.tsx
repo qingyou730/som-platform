@@ -1,6 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ConfigProvider } from 'antd';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import ProtectedRoute from './components/ProtectedRoute';
 import MainLayout from './layouts/MainLayout';
@@ -54,159 +53,18 @@ import DeploymentDetailPage from './pages/Kubernetes/DeploymentDetailPage';
 import HPAListPage from './pages/Kubernetes/HPAListPage';
 import HPADetailPage from './pages/Kubernetes/HPADetailPage';
 import ServiceDetailPage from './pages/Kubernetes/ServiceDetailPage';
+import { Toaster } from './components/ui/sonner';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 });
 
-const somTheme = {
-  token: {
-    colorPrimary: '#0f6fff',
-    colorInfo: '#0f6fff',
-    colorSuccess: '#16a34a',
-    colorWarning: '#f59e0b',
-    colorError: '#ef4444',
-    colorText: '#232323',
-    colorTextSecondary: '#6b7280',
-    colorTextTertiary: '#9ca3af',
-    colorBgLayout: '#f1f3f6',
-    colorBgContainer: '#ffffff',
-	    colorBorder: '#e6eaf0',
-	    colorBorderSecondary: '#f0f3f7',
-	    colorFillAlter: '#f8fafc',
-	    colorFillSecondary: '#eef5ff',
-	    colorBgElevated: '#ffffff',
-	    controlHeight: 34,
-	    controlHeightLG: 38,
-	    controlHeightSM: 28,
-	    fontSize: 13,
-	    fontSizeSM: 12,
-    fontSizeLG: 14,
-    fontSizeHeading1: 20,
-    fontSizeHeading2: 18,
-    fontSizeHeading3: 16,
-    fontSizeHeading4: 15,
-	    fontSizeHeading5: 14,
-	    borderRadius: 6,
-	    borderRadiusLG: 8,
-	    borderRadiusSM: 4,
-	    controlOutline: 'rgba(15, 111, 255, 0.12)',
-	    controlOutlineWidth: 3,
-	    controlItemBgHover: '#f8fafc',
-	    controlItemBgActive: '#eef5ff',
-	    boxShadow: '0 4px 16px rgba(17, 24, 39, 0.04)',
-	    boxShadowSecondary: '0 4px 16px rgba(17, 24, 39, 0.04)',
-    wireframe: false,
-    fontFamily: "'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
-  },
-  components: {
-    Layout: {
-      bodyBg: '#f1f3f6',
-      headerBg: '#ffffff',
-      siderBg: '#ffffff',
-      triggerBg: '#ffffff',
-      triggerColor: '#6b7280',
-    },
-    Menu: {
-      itemBg: 'transparent',
-      itemSelectedBg: '#eef5ff',
-      itemSelectedColor: '#0f6fff',
-      itemHoverBg: '#f8fafc',
-      itemHoverColor: '#0f6fff',
-      itemBorderRadius: 0,
-      itemMarginInline: 0,
-      itemHeight: 34,
-      iconSize: 14,
-      subMenuItemBg: 'transparent',
-    },
-    Card: {
-      borderRadiusLG: 8,
-      headerBg: '#ffffff',
-      colorBorderSecondary: '#e6eaf0',
-      boxShadowTertiary: '0 4px 16px rgba(17, 24, 39, 0.04)',
-    },
-    Table: {
-      headerBg: '#ffffff',
-      headerColor: '#6b7280',
-      rowHoverBg: '#fbfcff',
-      borderColor: '#f0f3f7',
-      cellPaddingBlock: 9,
-      cellPaddingInline: 12,
-      cellFontSize: 12,
-      headerBorderRadius: 8,
-    },
-	    Button: {
-	      borderRadius: 6,
-	      controlHeight: 34,
-	      controlHeightLG: 38,
-	      controlHeightSM: 28,
-	      primaryShadow: 'none',
-	    },
-	    Form: {
-	      itemMarginBottom: 16,
-	      labelColor: '#374151',
-	      labelFontSize: 12,
-	      labelHeight: 20,
-	      labelRequiredMarkColor: '#ef4444',
-	    },
-	    Input: {
-	      borderRadius: 6,
-	      controlHeight: 34,
-	      controlHeightLG: 38,
-	      activeBorderColor: '#0f6fff',
-	      hoverBorderColor: '#9cc3ff',
-	      activeShadow: '0 0 0 3px rgba(15, 111, 255, 0.10)',
-	      paddingBlock: 5,
-	      paddingInline: 11,
-	    },
-	    InputNumber: {
-	      borderRadius: 6,
-	      controlHeight: 34,
-	      activeBorderColor: '#0f6fff',
-	      hoverBorderColor: '#9cc3ff',
-	      activeShadow: '0 0 0 3px rgba(15, 111, 255, 0.10)',
-	    },
-	    Select: {
-	      borderRadius: 6,
-	      controlHeight: 34,
-	      activeBorderColor: '#0f6fff',
-	      hoverBorderColor: '#9cc3ff',
-	      activeOutlineColor: 'rgba(15, 111, 255, 0.10)',
-	      optionSelectedBg: '#eef5ff',
-	      optionSelectedColor: '#0f6fff',
-	      optionActiveBg: '#f8fafc',
-	    },
-	    DatePicker: {
-	      borderRadius: 6,
-	      controlHeight: 34,
-	      activeBorderColor: '#0f6fff',
-	      hoverBorderColor: '#9cc3ff',
-	      activeShadow: '0 0 0 3px rgba(15, 111, 255, 0.10)',
-	    },
-    Tag: {
-      borderRadiusSM: 6,
-      fontSizeSM: 12,
-    },
-	    Modal: {
-	      borderRadiusLG: 8,
-	      contentBg: '#ffffff',
-	      headerBg: '#ffffff',
-	      titleColor: '#111827',
-	    },
-	    Drawer: {
-	      borderRadiusLG: 8,
-	      colorBgElevated: '#ffffff',
-	    },
-  },
-};
-
 export default function App() {
   return (
-    <ConfigProvider theme={somTheme}>
-      <QueryClientProvider client={queryClient}>
-        <ErrorBoundary>
-          <BrowserRouter>
-            <Routes>
+    <QueryClientProvider client={queryClient}>
+      <ErrorBoundary>
+        <BrowserRouter>
+          <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
@@ -279,10 +137,10 @@ export default function App() {
               </Route>
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </BrowserRouter>
-        </ErrorBoundary>
-      </QueryClientProvider>
-    </ConfigProvider>
+          </Routes>
+        </BrowserRouter>
+      </ErrorBoundary>
+      <Toaster />
+    </QueryClientProvider>
   );
 }

@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Table, Button, Tag, Space, Modal, message } from 'antd';
-import type { TableColumnsType } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import { Table, Button, Tag, Space } from '../../components/ui/shadcn-compat';
+import type { TableColumnsType } from '../../components/ui/shadcn-compat';
+import { PlusOutlined, EditOutlined, DeleteOutlined } from '../../components/ui/icons';
 import { AnnouncementModal } from './AnnouncementModal';
 import { useAnnouncements, useDeleteAnnouncement } from '../../hooks/useAnnouncementsAdmin';
 import type { Announcement } from '../../api/announcement';
+import { notify as message } from '../../lib/notify';
+import { Modal } from '../../components/ui/shadcn-compat';
 
 // Priority tag colors
 const priorityColors: Record<string, string> = {
@@ -109,7 +111,7 @@ export default function AnnouncementsPage() {
   ];
 
   return (
-    <div className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
+    <div className="page-shell">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-semibold">系统公告</h1>

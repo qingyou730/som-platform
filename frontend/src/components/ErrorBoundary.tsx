@@ -1,5 +1,5 @@
 import React, { Component, type ReactNode, type ReactElement, useState, useCallback, createContext, useContext } from 'react';
-import { Button } from 'antd';
+import { Button } from './ui/shadcn-compat';
 
 // ============================================================================
 // Types
@@ -30,7 +30,7 @@ function InlineFallback({ message, onReset }: { message: string; onReset: () => 
     <div
       style={{
         background: '#ffffff',
-        border: '1px solid #e6eaf0',
+        border: '1px solid #e4e4e7',
         borderRadius: '8px',
         padding: '16px',
         margin: '16px 0',

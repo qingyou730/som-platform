@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
-import { Modal, Select, InputNumber, Switch, Button, message, Space } from 'antd';
-import { CopyOutlined, ReloadOutlined } from '@ant-design/icons';
+import { Button, Space } from '../ui/shadcn-compat';
+import { CopyOutlined, ReloadOutlined } from '../ui/icons';
 import { useLogStream, type LogLine } from '../../hooks/useLogStream';
+import { notify as message } from '../../lib/notify';
+import { Modal, Select, InputNumber, Switch } from '../ui/shadcn-compat';
 
 interface LogViewerProps {
   open: boolean;
@@ -184,7 +186,7 @@ export default function LogViewer({ open, onClose, clusterId, namespace, pod, co
       <pre
         ref={logContentRef}
         onScroll={handleScroll}
-        className="font-mono text-sm bg-gray-900 text-gray-100 p-4 rounded h-full overflow-auto"
+        className="font-mono text-sm bg-white text-gray-700 p-4 rounded h-full overflow-auto"
         style={{ minHeight: '300px', whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}
       >
         {logs.length === 0 ? (

@@ -1,19 +1,11 @@
 import React, { useState, useCallback } from 'react';
-import {
-  Table,
-  Select,
-  Input,
-  Button,
-  Tag,
-  Typography,
-  Empty,
-  Space,
-} from 'antd';
-import { SearchOutlined } from '@ant-design/icons';
+import { Table, Button, Tag, Typography, Empty, Space } from '../../components/ui/shadcn-compat';
+import { SearchOutlined } from '../../components/ui/icons';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { cmdbApi, type CIModel, type CIInstance, type CIAttribute } from '../../api/cmdb';
-import type { SelectProps } from 'antd';
+import { Select, Input } from '../../components/ui/shadcn-compat';
+import type { SelectProps } from '../../components/ui/shadcn-compat';
 
 const { Title } = Typography;
 
@@ -190,21 +182,15 @@ const SearchPage: React.FC = () => {
 
   // ---- Render ----
   return (
-    <div style={{ padding: 24 }}>
+    <div className="page-shell">
       {/* Title */}
-      <Title level={4} style={{ marginBottom: 24 }}>
+      <Title level={4} className="page-title">
         搜索
       </Title>
 
       {/* Search Bar */}
       <div
-        style={{
-          display: 'flex',
-          gap: 12,
-          marginBottom: 24,
-          flexWrap: 'wrap',
-          alignItems: 'center',
-        }}
+        className="flow-surface flex flex-wrap items-center gap-3 p-4"
       >
         <Select
           placeholder="选择模型"

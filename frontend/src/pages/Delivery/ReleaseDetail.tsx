@@ -1,29 +1,12 @@
 import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import {
-  Alert,
-  Button,
-  Descriptions,
-  Empty,
-  Popconfirm,
-  Space,
-  Table,
-  Tag,
-  Timeline,
-  Typography,
-  message,
-} from 'antd';
-import type { TableColumnsType } from 'antd';
-import { ArrowLeftOutlined, ReloadOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, ReloadOutlined } from '../../components/ui/icons';
 import { deliveryApi } from '../../api/delivery';
-import type {
-  DeliveryApproval,
-  DeliveryOperation,
-  DeliveryOperationAction,
-  DeliveryReleaseChange,
-  DeliveryRuntimeApproval,
-} from '../../types/delivery';
+import type { DeliveryApproval, DeliveryOperation, DeliveryOperationAction, DeliveryReleaseChange, DeliveryRuntimeApproval, } from '../../types/delivery';
+import { notify as message } from '../../lib/notify';
+import { Alert, Button, Card, Descriptions, Empty, Popconfirm, Space, Table, Tag, Timeline, Typography } from '../../components/ui/shadcn-compat';
+import type { TableColumnsType } from '../../components/ui/shadcn-compat';
 
 const { Paragraph, Text } = Typography;
 
@@ -236,7 +219,7 @@ export default function DeliveryReleaseDetailPage() {
   const canRestart = !!release && release.status === 'succeeded' && !!appId;
 
   return (
-    <div className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
+    <div className="page-shell">
       <div className="flex items-start justify-between mb-6 gap-4">
         <div>
           <Space className="mb-3">
@@ -257,7 +240,7 @@ export default function DeliveryReleaseDetailPage() {
 
       {release && (
         <>
-          <div className="bg-white border border-gray-200 rounded p-4 mb-4">
+          <Card className="mb-4">
             <div className="flex items-center justify-between gap-4 mb-4">
               <Space wrap>
                 <Button
@@ -375,7 +358,7 @@ export default function DeliveryReleaseDetailPage() {
                 <Text type="secondary">{progress}%</Text>
               </div>
               <div className="h-2 bg-slate-100 rounded overflow-hidden">
-                <div className="h-full bg-blue-600 transition-all" style={{ width: `${progress}%` }} />
+                <div className="h-full bg-zinc-950 transition-all" style={{ width: `${progress}%` }} />
               </div>
             </div>
 
@@ -456,10 +439,9 @@ export default function DeliveryReleaseDetailPage() {
                 {release.description}
               </Paragraph>
             )}
-          </div>
+          </Card>
 
-          <div className="bg-white border border-gray-200 rounded p-4 mb-4">
-            <h2 className="text-lg font-semibold mt-0">变更内容</h2>
+          <Card className="mb-4" title="变更内容">
             <Table
               rowKey="id"
               columns={changesColumns}
@@ -467,10 +449,9 @@ export default function DeliveryReleaseDetailPage() {
               pagination={false}
               loading={releaseQuery.isLoading}
             />
-          </div>
+          </Card>
 
-          <div className="bg-white border border-gray-200 rounded p-4 mb-4">
-            <h2 className="text-lg font-semibold mt-0">审批记录</h2>
+          <Card className="mb-4" title="审批记录">
             <Table
               rowKey="id"
               columns={approvalColumns}
@@ -478,10 +459,9 @@ export default function DeliveryReleaseDetailPage() {
               pagination={false}
               loading={approvalsQuery.isLoading}
             />
-          </div>
+          </Card>
 
-          <div className="bg-white border border-gray-200 rounded p-4 mb-4">
-            <h2 className="text-lg font-semibold mt-0">运行期审批</h2>
+          <Card className="mb-4" title="运行期审批">
             <Alert
               className="mb-3"
               type="info"
@@ -495,10 +475,9 @@ export default function DeliveryReleaseDetailPage() {
               pagination={false}
               loading={runtimeApprovalsQuery.isLoading}
             />
-          </div>
+          </Card>
 
-          <div className="bg-white border border-gray-200 rounded p-4">
-            <h2 className="text-lg font-semibold mt-0">操作记录</h2>
+          <Card title="操作记录">
             <Table
               rowKey="id"
               columns={operationColumns}
@@ -506,7 +485,7 @@ export default function DeliveryReleaseDetailPage() {
               pagination={{ pageSize: 8 }}
               loading={operationsQuery.isLoading}
             />
-          </div>
+          </Card>
         </>
       )}
 

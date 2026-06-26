@@ -1,5 +1,6 @@
-import { Drawer, Descriptions, Tag, Button, Space } from 'antd';
+import { Tag, Button, Space } from '../../components/ui/shadcn-compat';
 import type { AlertRule } from '../../types/alertRule';
+import { Descriptions, Drawer } from '../../components/ui/shadcn-compat';
 
 const severityColors: Record<string, string> = {
   critical: 'red',

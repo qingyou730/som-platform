@@ -1,7 +1,8 @@
-import { Modal, Form, Input, InputNumber, Select, message } from 'antd';
 import { useCreateHost, useUpdateHost } from '../../hooks/useHosts';
 import { useCredentials } from '../../hooks/useCredentials';
 import type { Host, CreateHostRequest } from '../../api/operations';
+import { notify as message } from '../../lib/notify';
+import { Modal, Form, Input, InputNumber, Select } from '../ui/shadcn-compat';
 
 interface Props {
   open: boolean;

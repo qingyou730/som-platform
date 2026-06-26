@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Table, Button, Space, Tag, Modal, message } from 'antd';
-import type { TableColumnsType } from 'antd';
-import { PlusOutlined, DeleteOutlined } from '@ant-design/icons';
+import { Table, Button, Space, Tag } from '../../components/ui/shadcn-compat';
+import type { TableColumnsType } from '../../components/ui/shadcn-compat';
+import { PlusOutlined, DeleteOutlined } from '../../components/ui/icons';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { clusterApi, type Cluster } from '../../api/kubernetes';
+import { notify as message } from '../../lib/notify';
+import { Modal } from '../../components/ui/shadcn-compat';
 
 export default function ClusterListPage({ onSuccess }: { onSuccess: () => void }) {
   const [page, setPage] = useState(1);

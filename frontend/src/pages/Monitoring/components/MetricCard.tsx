@@ -1,4 +1,4 @@
-import { Card, Skeleton } from 'antd';
+import { Card, Skeleton } from '../../../components/ui/shadcn-compat';
 
 interface MetricCardProps {
   title: string;

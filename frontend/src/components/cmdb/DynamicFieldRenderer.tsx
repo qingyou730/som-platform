@@ -1,7 +1,7 @@
 import React from 'react';
-import { Input, InputNumber, Switch, DatePicker, Select } from 'antd';
 import type { CIAttribute } from '../../api/cmdb';
 import dayjs from 'dayjs';
+import { Input, InputNumber, Switch, DatePicker, Select } from '../ui/shadcn-compat';
 
 const { TextArea } = Input;
 

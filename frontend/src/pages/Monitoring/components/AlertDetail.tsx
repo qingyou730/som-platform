@@ -1,5 +1,6 @@
-import { Modal, Descriptions, Tag, Space, Button } from 'antd';
+import { Tag, Space, Button } from '../../../components/ui/shadcn-compat';
 import type { Alert } from '../services/alertApi';
+import { Descriptions, Modal } from '../../../components/ui/shadcn-compat';
 
 interface AlertDetailProps {
   alert: Alert | null;

@@ -1,4 +1,4 @@
-import { CodeOutlined, ShrinkOutlined, ClockCircleOutlined } from '@ant-design/icons';
+import { CodeOutlined, ShrinkOutlined, ClockCircleOutlined } from '../../components/ui/icons';
 
 interface NodeTemplate {
   type: string;
@@ -27,26 +27,26 @@ function DraggableNodeTemplate({ type, label, icon }: NodeTemplate) {
         alignItems: 'center',
         gap: 8,
         padding: '12px 16px',
-        border: '1px solid #e6eaf0',
+        border: '1px solid #e4e4e7',
         borderRadius: 8,
-        backgroundColor: '#fbfcff',
+        backgroundColor: '#fafafa',
         cursor: 'move',
         marginBottom: 8,
         boxShadow: '0 4px 16px rgba(17, 24, 39, 0.04)',
         transition: 'box-shadow 0.2s, border-color 0.2s, background-color 0.2s',
       }}
       onMouseEnter={(e) => {
-        e.currentTarget.style.borderColor = '#0f6fff';
-        e.currentTarget.style.backgroundColor = '#eef5ff';
-        e.currentTarget.style.boxShadow = '0 0 0 3px rgba(15, 111, 255, 0.10)';
+        e.currentTarget.style.borderColor = '#18181b';
+        e.currentTarget.style.backgroundColor = '#f4f4f5';
+        e.currentTarget.style.boxShadow = '0 0 0 3px rgba(24, 24, 27, 0.10)';
       }}
       onMouseLeave={(e) => {
-        e.currentTarget.style.borderColor = '#e6eaf0';
-        e.currentTarget.style.backgroundColor = '#fbfcff';
+        e.currentTarget.style.borderColor = '#e4e4e7';
+        e.currentTarget.style.backgroundColor = '#fafafa';
         e.currentTarget.style.boxShadow = '0 4px 16px rgba(17, 24, 39, 0.04)';
       }}
     >
-      <span style={{ fontSize: 18, color: '#0f6fff' }}>{icon}</span>
+      <span style={{ fontSize: 18, color: '#18181b' }}>{icon}</span>
       <span style={{ fontSize: 14, fontWeight: 500 }}>{label}</span>
     </div>
   );
@@ -57,7 +57,7 @@ export function NodeLibrary() {
     <div
       style={{
         width: 220,
-        borderRight: '1px solid #e6eaf0',
+        borderRight: '1px solid #e4e4e7',
         padding: 16,
         backgroundColor: '#ffffff',
         height: '100%',

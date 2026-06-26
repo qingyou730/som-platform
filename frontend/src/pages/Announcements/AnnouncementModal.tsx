@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
-import { Modal, Form, Input, Select, Switch, DatePicker, message } from 'antd';
 import dayjs from 'dayjs';
 import type { Announcement, CreateAnnouncementRequest } from '../../api/announcement';
 import { useCreateAnnouncement, useUpdateAnnouncement } from '../../hooks/useAnnouncementsAdmin';
+import { notify as message } from '../../lib/notify';
+import { Modal, Form, Input, Select, Switch, DatePicker } from '../../components/ui/shadcn-compat';
 
 const { TextArea } = Input;
 

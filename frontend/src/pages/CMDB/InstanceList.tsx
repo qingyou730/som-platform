@@ -1,23 +1,12 @@
 import React, { useState, useCallback } from 'react';
-import {
-  Table,
-  Select,
-  Input,
-  Button,
-  Modal,
-  Form,
-  Tag,
-  message,
-  Pagination,
-  Space,
-  Spin,
-  Typography,
-} from 'antd';
-import { PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { Table, Button, Tag, Pagination, Space, Spin, Typography } from '../../components/ui/shadcn-compat';
+import { PlusOutlined, ReloadOutlined } from '../../components/ui/icons';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { cmdbApi, type CIModel, type CIInstance } from '../../api/cmdb';
 import DynamicFieldRenderer from '../../components/cmdb/DynamicFieldRenderer';
+import { notify as message } from '../../lib/notify';
+import { Select, Input, Modal, Form } from '../../components/ui/shadcn-compat';
 
 const { Title } = Typography;
 

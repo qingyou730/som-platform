@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Table, Button, Tag, Space, Modal, message, Input, Select } from 'antd';
-import type { TableColumnsType } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined, AimOutlined, CheckCircleOutlined, CloseCircleOutlined, SearchOutlined } from '@ant-design/icons';
+import { Table, Button, Tag, Space } from '../../components/ui/shadcn-compat';
+import type { TableColumnsType } from '../../components/ui/shadcn-compat';
+import { PlusOutlined, EditOutlined, DeleteOutlined, AimOutlined, CheckCircleOutlined, CloseCircleOutlined, SearchOutlined } from '../../components/ui/icons';
 import { HostModal } from '../../components/operations/HostModal';
 import { useHosts, useDeleteHost, useTestHostConnection } from '../../hooks/useHosts';
 import { useCredentials } from '../../hooks/useCredentials';
 import type { Host } from '../../api/operations';
+import { notify as message } from '../../lib/notify';
+import { Modal, Input, Select } from '../../components/ui/shadcn-compat';
 
 export default function HostsPage() {
   const [page, setPage] = useState(1);
@@ -166,7 +168,7 @@ export default function HostsPage() {
   ];
 
   return (
-    <div className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
+    <div className="page-shell">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-semibold">主机管理</h1>
@@ -181,8 +183,8 @@ export default function HostsPage() {
 
       {/* Filter Bar */}
       <div
-        className="bg-white border border-gray-200 rounded p-4 mb-4"
-        style={{ borderColor: '#e6eaf0' }}
+        className="flow-surface p-4 mb-4"
+        style={{ borderColor: '#e4e4e7' }}
       >
         <div className="flex items-center gap-4 flex-wrap">
           <div className="flex items-center gap-2">

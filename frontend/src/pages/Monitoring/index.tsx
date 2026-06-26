@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
-import { Select, Tag, Space, Button, Card, Input, message } from 'antd';
+import { Tag, Space, Button, Card } from '../../components/ui/shadcn-compat';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { MetricCard } from './components/MetricCard';
 import { GrafanaPanel } from './components/GrafanaPanel';
 import { useMetrics } from './hooks/useMetrics';
 import { useNavigate } from 'react-router-dom';
 import { monitoringApi } from './services/monitoringApi';
+import { notify as message } from '../../lib/notify';
+import { Select, Input } from '../../components/ui/shadcn-compat';
 
 const ENV_OPTIONS = [
   { value: 'dev', label: '开发环境' },
@@ -178,7 +180,7 @@ export default function MonitoringDashboard() {
                 <XAxis dataKey="name" tick={{ fontSize: 12 }} interval={0} angle={-30} textAnchor="end" />
                 <YAxis />
                 <Tooltip formatter={(value) => [Number(value).toFixed(2), 'Value']} />
-                <Bar dataKey="value" fill="#0f6fff" />
+                <Bar dataKey="value" fill="#18181b" />
               </BarChart>
             </ResponsiveContainer>
           )}

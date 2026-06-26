@@ -1,8 +1,9 @@
-import { Modal, Form, Select, Radio, message } from 'antd';
 import { useSubmitExecution } from '../../hooks/useExecutions';
 import { useScripts } from '../../hooks/useScripts';
 import { useHosts } from '../../hooks/useHosts';
 import type { SubmitExecutionRequest } from '../../api/operations';
+import { notify as message } from '../../lib/notify';
+import { Modal, Form, Select, Radio } from '../ui/shadcn-compat';
 
 interface Props {
   open: boolean;

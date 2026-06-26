@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Table, Tag, Skeleton } from 'antd';
-import type { TableColumnsType } from 'antd';
+import { Table, Tag, Skeleton } from '../../components/ui/shadcn-compat';
+import type { TableColumnsType } from '../../components/ui/shadcn-compat';
 import { Link, useOutletContext } from 'react-router-dom';
 import { useKubernetesStore } from '../../stores/kubernetesStore';
 import { k8sApi, type HPAResponse } from '../../api/kubernetes';
@@ -33,8 +33,6 @@ export default function HPAListPage() {
     pageSize,
   });
 
-
-
   const getStatusColor = (hpa: HPAResponse) => {
     // If current equals desired and within bounds, it's healthy
     if (hpa.currentReplicas === hpa.desiredReplicas) {
@@ -66,7 +64,7 @@ export default function HPAListPage() {
       render: (name: string, record: HPAResponse) => (
         <Link
           to={`/kubernetes/workloads/namespaces/${record.namespace}/hpa/${name}`}
-          className="text-blue-500 hover:text-blue-600"
+          className="text-zinc-700 hover:text-zinc-950"
         >
           {name}
         </Link>

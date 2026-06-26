@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Modal, Input, Alert } from 'antd';
+import { Alert } from '../ui/shadcn-compat';
+import { Modal, Input } from '../ui/shadcn-compat';
 
 interface DeleteConfirmModalProps {
   open: boolean;

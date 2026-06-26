@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Select, Space } from 'antd';
+import { Space } from '../../components/ui/shadcn-compat';
 import { AlertList } from './components/AlertList';
+import { Select } from '../../components/ui/shadcn-compat';
 
 const STATUS_OPTIONS = [
   { value: '', label: '全部' },
@@ -21,14 +22,14 @@ export default function AlertListPage() {
   const [severityFilter, setSeverityFilter] = useState('');
 
   return (
-    <div className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
+    <div className="page-shell">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-semibold">告警管理</h1>
       </div>
 
       {/* Filters */}
-      <div className="bg-white p-4 rounded-lg shadow mb-4">
+      <div className="flow-surface p-4 mb-4">
         <Space size="large">
           <div className="flex items-center">
             <span className="text-gray-500 mr-2">状态:</span>
@@ -52,7 +53,7 @@ export default function AlertListPage() {
       </div>
 
       {/* Alert List */}
-      <div className="bg-white p-4 rounded-lg shadow">
+      <div className="flow-surface p-4">
         <AlertList />
       </div>
     </div>

@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import {
-  Spin, Descriptions, Tag, Table, Card, Button, Space, Modal,
-  Form, Input, Select, message, Typography, Divider, Empty, Popconfirm,
-} from 'antd';
-import { ArrowLeftOutlined, EditOutlined, DeleteOutlined, ReloadOutlined, LinkOutlined } from '@ant-design/icons';
+import { Spin, Tag, Table, Button, Space, Typography, Divider, Empty, Popconfirm } from '../../components/ui/shadcn-compat';
+import { ArrowLeftOutlined, EditOutlined, DeleteOutlined, ReloadOutlined, LinkOutlined } from '../../components/ui/icons';
 import { cmdbApi } from '../../api/cmdb';
 import type { CIInstance, CIAttribute, CIRelation, CIRelationType } from '../../api/cmdb';
 import DynamicFieldRenderer from '../../components/cmdb/DynamicFieldRenderer';
+import { notify as message } from '../../lib/notify';
+import { Card, Descriptions, Modal, Form, Input, Select } from '../../components/ui/shadcn-compat';
 
 const { Title, Text } = Typography;
 
@@ -161,7 +160,7 @@ export default function InstanceDetail() {
   }
 
   return (
-    <div className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
+    <div className="page-shell">
       {/* Header */}
       <div className="mb-4">
         <Button type="link" icon={<ArrowLeftOutlined />} onClick={() => navigate('/cmdb/instances')} className="mb-2">

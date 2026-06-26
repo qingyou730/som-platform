@@ -1,6 +1,6 @@
 import axios from 'axios';
-import { message } from 'antd';
 import { useAuthStore } from '../stores/authStore';
+import { notify as message } from '../lib/notify';
 
 const api = axios.create({
   baseURL: '/api/v1',

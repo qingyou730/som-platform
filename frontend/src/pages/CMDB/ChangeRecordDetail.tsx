@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import {
-  Card, Descriptions, Table, Tag, Typography, Button, Spin, Empty, message,
-} from 'antd';
-import { ArrowLeftOutlined, ReloadOutlined } from '@ant-design/icons';
+import { Table, Tag, Typography, Button, Spin, Empty } from '../../components/ui/shadcn-compat';
+import { ArrowLeftOutlined, ReloadOutlined } from '../../components/ui/icons';
 import { cmdbApi, type ChangeRecord } from '../../api/cmdb';
+import { notify as message } from '../../lib/notify';
+import { Card, Descriptions } from '../../components/ui/shadcn-compat';
 
 const { Title, Text } = Typography;
 
@@ -47,7 +47,7 @@ export default function ChangeRecordDetail() {
   if (!record) return <div className="p-6"><Empty description="记录不存在" /></div>;
 
   return (
-    <div className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
+    <div className="page-shell">
       <div className="mb-4">
         <Button type="link" icon={<ArrowLeftOutlined />} onClick={() => navigate('/cmdb/changes')}>
           返回变更记录

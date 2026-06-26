@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Table, Input, Tag } from 'antd';
-import type { TableColumnsType } from 'antd';
+import { Table, Tag } from '../../components/ui/shadcn-compat';
+import type { TableColumnsType } from '../../components/ui/shadcn-compat';
 import { Link, useOutletContext } from 'react-router-dom';
 import { useKubernetesStore } from '../../stores/kubernetesStore';
 import { k8sApi, type DeploymentResponse } from '../../api/kubernetes';
 import { useK8sPaginatedList } from '../../hooks/useK8sPaginatedList';
+import { Input } from '../../components/ui/shadcn-compat';
 
 const PAGE_SIZE = 20;
 
@@ -48,8 +49,6 @@ export default function DeploymentListPage() {
     pageSize,
   });
 
-
-
   const columns: TableColumnsType<DeploymentResponse> = [
     {
       title: '名称',
@@ -57,7 +56,7 @@ export default function DeploymentListPage() {
       key: 'name',
       width: 200,
       render: (name: string) => (
-        <Link to={`/kubernetes/workloads/namespaces/${selectedNamespace || 'default'}/deployments/${name}`} className="text-blue-500 hover:text-blue-600">
+        <Link to={`/kubernetes/workloads/namespaces/${selectedNamespace || 'default'}/deployments/${name}`} className="text-zinc-700 hover:text-zinc-950">
           {name}
         </Link>
       ),

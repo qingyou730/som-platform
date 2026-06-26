@@ -1,7 +1,9 @@
-import { Form, Input, Button, Card, message } from 'antd';
-import { UserOutlined, LockOutlined } from '@ant-design/icons';
+import { Button, Card } from '../components/ui/shadcn-compat';
+import { UserOutlined, LockOutlined } from '../components/ui/icons';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuthStore } from '../stores/authStore';
+import { notify as message } from '../lib/notify';
+import { Form, Input } from '../components/ui/shadcn-compat';
 
 export default function LoginPage() {
   const navigate = useNavigate();

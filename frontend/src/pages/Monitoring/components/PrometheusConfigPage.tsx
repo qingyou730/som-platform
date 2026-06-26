@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Table, Button, Space, Popconfirm, Tag, message } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import { Table, Button, Space, Popconfirm, Tag } from '../../../components/ui/shadcn-compat';
+import { PlusOutlined, EditOutlined, DeleteOutlined } from '../../../components/ui/icons';
 import { PrometheusConfigModal } from './PrometheusConfigModal';
 import { usePrometheusConfigs, useDeletePrometheusConfig } from '../../../hooks/usePrometheusConfig';
 import type { PrometheusConfig } from '../../../api/prometheusConfig';
+import { notify as message } from '../../../lib/notify';
 
 const ENV_COLOR: Record<string, string> = {
   dev: 'blue',

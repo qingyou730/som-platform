@@ -1,7 +1,7 @@
 import { useCallback, useState, useEffect } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, message, Space, Typography, Spin, Dropdown, Badge, Switch, Tooltip } from 'antd';
-import { ArrowLeftOutlined, SaveOutlined, PlayCircleOutlined, HistoryOutlined, AuditOutlined } from '@ant-design/icons';
+import { Button, Space, Typography, Spin, Dropdown, Badge, Tooltip } from '../components/ui/shadcn-compat';
+import { ArrowLeftOutlined, SaveOutlined, PlayCircleOutlined, HistoryOutlined, AuditOutlined } from '../components/ui/icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { readCanvasData } from './WorkflowCanvas/WorkflowCanvas';
 import WorkflowCanvas from './WorkflowCanvas/WorkflowCanvas';
@@ -9,6 +9,8 @@ import { useWorkflow, useSaveWorkflowCanvas, useUpdateWorkflow } from '../hooks/
 import { workflowApi } from '../api/workflow';
 import { NodeLogsViewer } from '../components/workflow/NodeLogsViewer';
 import type { WorkflowNodeExecution, WorkflowNode, WorkflowEdge, WorkflowExecution } from '../types/workflow';
+import { notify as message } from '../lib/notify';
+import { Switch } from '../components/ui/shadcn-compat';
 
 const { Title } = Typography;
 
@@ -243,7 +245,7 @@ export default function WorkflowEditorPage() {
           style={{ marginRight: 8 }}
         />
         全链路 #{exec.id}
-        <span style={{ marginLeft: 8, color: '#9ca3af', fontSize: 12 }}>
+        <span style={{ marginLeft: 8, color: '#8d95a5', fontSize: 12, letterSpacing: '-0.24px' }}>
           {new Date(exec.createdAt).toLocaleString('zh-CN')}
         </span>
       </span>
@@ -252,7 +254,7 @@ export default function WorkflowEditorPage() {
 
   if (error) {
     return (
-      <div style={{ padding: 24 }}>
+      <div className="page-shell">
         <Typography.Text type="danger">加载工作流失败</Typography.Text>
       </div>
     );
@@ -271,7 +273,7 @@ export default function WorkflowEditorPage() {
       <div
         style={{
           padding: '12px 24px',
-          borderBottom: '1px solid #e6eaf0',
+          borderBottom: '1px solid #f1f2f4',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -296,9 +298,9 @@ export default function WorkflowEditorPage() {
             保存
           </Button>
           <Tooltip title={requiresApproval ? '已启用审批，执行需审批' : '未启用审批，可直接执行'}>
-            <Space style={{ color: '#6b7280' }}>
+            <Space style={{ color: '#5a6272' }}>
               <AuditOutlined />
-              <span style={{ fontSize: 13 }}>需审批</span>
+              <span style={{ fontSize: 13, letterSpacing: '-0.26px' }}>需审批</span>
               <Switch
                 size="small"
                 checked={requiresApproval}

@@ -1,6 +1,7 @@
-import { Modal, Form, Input, Select, message } from 'antd';
 import { useCreateScript, useUpdateScript } from '../../hooks/useScripts';
 import type { Script, CreateScriptRequest } from '../../api/operations';
+import { notify as message } from '../../lib/notify';
+import { Modal, Form, Input, Select } from '../ui/shadcn-compat';
 
 const INTERPRETER_OPTIONS = [
   { value: 'bash', label: 'Bash (bash)' },

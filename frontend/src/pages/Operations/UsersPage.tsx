@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Tabs, Table, Button, Input } from 'antd';
-import { SearchOutlined } from '@ant-design/icons';
+import { Tabs, Table, Button } from '../../components/ui/shadcn-compat';
+import { SearchOutlined } from '../../components/ui/icons';
 import { StatusBadge } from '../../components/UserStatusBadge';
 import { RoleAssignmentModal } from '../../components/RoleAssignmentModal';
 import { ApprovalHistoryDrawer } from '../../components/ApprovalHistoryDrawer';
 import { useUsers } from '../../hooks/useUsers';
 import { useRoles } from '../../hooks/useRoles';
 import type { User } from '../../types';
+import { Input } from '../../components/ui/shadcn-compat';
 
 export default function UsersPage() {
   const [searchParams] = useSearchParams();
@@ -80,8 +81,8 @@ export default function UsersPage() {
 
       {/* Filter Bar */}
       <div
-        className="bg-white border border-gray-200 rounded p-4 mb-4"
-        style={{ borderColor: '#e6eaf0' }}
+        className="flow-surface p-4 mb-4"
+        style={{ borderColor: '#e4e4e7' }}
       >
         <div className="flex items-center gap-4">
           <span className="text-sm font-medium text-gray-600">搜索:</span>

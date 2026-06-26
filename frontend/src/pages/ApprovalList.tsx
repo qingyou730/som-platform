@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Table, Tag, Button, Space, Select, Drawer, Form, Input, message, Descriptions, Divider } from 'antd';
-import type { TableColumnsType } from 'antd';
-import { CheckCircleOutlined, CloseCircleOutlined } from '@ant-design/icons';
+import { Table, Tag, Button, Space, Divider } from '../components/ui/shadcn-compat';
+import type { TableColumnsType } from '../components/ui/shadcn-compat';
+import { CheckCircleOutlined, CloseCircleOutlined } from '../components/ui/icons';
 import { useApprovals, useApproveExecution, useRejectExecution } from '../hooks/useApprovals';
 import type { Approval, ApprovalStatus } from '../types/approval';
+import { notify as message } from '../lib/notify';
+import { Select, Drawer, Form, Input, Descriptions } from '../components/ui/shadcn-compat';
 
 const statusColors: Record<ApprovalStatus, string> = {
   pending: 'processing',
@@ -141,12 +143,12 @@ export default function ApprovalListPage() {
   ];
 
   return (
-    <div style={{ padding: 24 }}>
+    <div className="page-shell">
       {contextHolder}
-      <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h2 style={{ margin: 0 }}>审批管理</h2>
+      <div className="page-header">
+        <h2 className="page-title">审批管理</h2>
         <Space>
-          <span>状态筛选：</span>
+          <span className="text-[13px] leading-5 tracking-[-0.26px] text-[#5a6272]">状态筛选：</span>
           <Select
             value={filterStatus}
             onChange={setFilterStatus}

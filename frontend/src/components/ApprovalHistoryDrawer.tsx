@@ -1,5 +1,6 @@
-import { Drawer, Timeline, Empty } from 'antd';
+import { Timeline, Empty } from './ui/shadcn-compat';
 import { useApprovalHistory } from '../hooks/useApprovalHistory';
+import { Drawer } from './ui/shadcn-compat';
 
 interface ApprovalHistoryDrawerProps {
   userId?: number | null;

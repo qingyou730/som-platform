@@ -1,5 +1,5 @@
 import { Handle, Position, type NodeProps, type Node } from '@xyflow/react';
-import { CodeOutlined, CheckCircleOutlined, CloseCircleOutlined, LoadingOutlined, ClockCircleOutlined } from '@ant-design/icons';
+import { CodeOutlined, CheckCircleOutlined, CloseCircleOutlined, LoadingOutlined, ClockCircleOutlined } from '../../../components/ui/icons';
 import type { WorkflowNodeExecutionStatus } from '../../../types/workflow';
 
 export interface ShellScriptNodeData extends Record<string, unknown> {
@@ -16,7 +16,7 @@ export type ShellScriptNodeType = Node<ShellScriptNodeData, 'shellScript'>;
 
 const statusConfig: Record<string, { color: string; icon: React.ReactNode }> = {
   pending: { color: '#f59e0b', icon: <ClockCircleOutlined /> },
-  running: { color: '#0f6fff', icon: <LoadingOutlined /> },
+  running: { color: '#18181b', icon: <LoadingOutlined /> },
   success: { color: '#16a34a', icon: <CheckCircleOutlined /> },
   failed: { color: '#ef4444', icon: <CloseCircleOutlined /> },
 };
@@ -37,7 +37,7 @@ const handleStyle = {
   source: {
     width: 10,
     height: 10,
-    background: '#0f6fff',
+    background: '#18181b',
     border: '2px solid #fff',
     transition: 'transform 0.15s, box-shadow 0.15s',
     cursor: 'crosshair',
@@ -53,13 +53,13 @@ export function ShellScriptNode({ data, selected }: NodeProps<ShellScriptNodeTyp
   return (
     <div
       style={{
-        border: selected ? '2px solid #0f6fff' : '1px solid #e6eaf0',
+        border: selected ? '2px solid #18181b' : '1px solid #e4e4e7',
         borderRadius: BORDER_RADIUS,
         padding: '14px 16px',
         minWidth: 180,
-        backgroundColor: selected ? '#eef5ff' : '#fff',
+        backgroundColor: selected ? '#f4f4f5' : '#fff',
         boxShadow: selected
-          ? '0 0 0 3px rgba(15, 111, 255, 0.10)'
+          ? '0 0 0 3px rgba(24, 24, 27, 0.10)'
           : '0 4px 16px rgba(17, 24, 39, 0.04)',
         position: 'relative',
         transition: 'box-shadow 0.2s, border-color 0.2s, background-color 0.2s',
@@ -121,13 +121,13 @@ export function ShellScriptNode({ data, selected }: NodeProps<ShellScriptNodeTyp
             width: 28,
             height: 28,
             borderRadius: 6,
-            background: '#eef5ff',
+            background: '#f4f4f5',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <CodeOutlined style={{ fontSize: 16, color: '#0f6fff' }} />
+          <CodeOutlined style={{ fontSize: 16, color: '#18181b' }} />
         </div>
         <div>
           <div style={{ fontWeight: 600, fontSize: 13, lineHeight: 1.3 }}>

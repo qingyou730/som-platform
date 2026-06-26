@@ -1,5 +1,5 @@
-import { Card, Statistic, Table, Tag, Skeleton } from 'antd';
-import type { TableColumnsType } from 'antd';
+import { Card, Statistic, Table, Tag, Skeleton } from '../../components/ui/shadcn-compat';
+import type { TableColumnsType } from '../../components/ui/shadcn-compat';
 import { useQuery } from '@tanstack/react-query';
 import { useKubernetesStore } from '../../stores/kubernetesStore';
 import { k8sApi, clusterApi, type NodeResponse, type Cluster } from '../../api/kubernetes';

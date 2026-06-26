@@ -1,6 +1,6 @@
 import { Handle, Position, type NodeProps, type Node } from '@xyflow/react';
-import { PauseCircleOutlined, CheckCircleOutlined, CloseCircleOutlined, LoadingOutlined, ClockCircleOutlined } from '@ant-design/icons';
-import { Tag } from 'antd';
+import { PauseCircleOutlined, CheckCircleOutlined, CloseCircleOutlined, LoadingOutlined, ClockCircleOutlined } from '../../../components/ui/icons';
+import { Tag } from '../../../components/ui/shadcn-compat';
 import type { WorkflowNodeExecutionStatus } from '../../../types/workflow';
 
 export interface ApprovalNodeData extends Record<string, unknown> {
@@ -12,7 +12,7 @@ export type ApprovalNodeType = Node<ApprovalNodeData, 'approval'>;
 
 const statusConfig: Record<string, { color: string; icon: React.ReactNode }> = {
   pending: { color: '#f59e0b', icon: <ClockCircleOutlined /> },
-  running: { color: '#0f6fff', icon: <LoadingOutlined /> },
+  running: { color: '#18181b', icon: <LoadingOutlined /> },
   success: { color: '#16a34a', icon: <CheckCircleOutlined /> },
   failed: { color: '#ef4444', icon: <CloseCircleOutlined /> },
 };
@@ -30,7 +30,7 @@ const handleStyle = {
   source: {
     width: 10,
     height: 10,
-    background: '#0f6fff',
+    background: '#18181b',
     border: '2px solid #fff',
     transition: 'transform 0.15s, box-shadow 0.15s',
     cursor: 'crosshair',
@@ -67,7 +67,7 @@ export function ApprovalNode({ data, selected }: NodeProps<ApprovalNodeType>) {
           height: '100%',
           clipPath: hexagonClip,
           background: selected ? '#fff6e3' : '#fff',
-          border: selected ? '2px solid #f59e0b' : '1px solid #e6eaf0',
+          border: selected ? '2px solid #f59e0b' : '1px solid #e4e4e7',
           boxShadow: selected
             ? '0 0 0 3px rgba(245, 158, 11, 0.12)'
             : '0 4px 16px rgba(17, 24, 39, 0.04)',

@@ -1,10 +1,9 @@
 import { useState, useEffect } from 'react';
-import {
-  Card, Table, Button, Modal, Form, Input, Select, Tag, message,
-  Space, Typography, Popconfirm, Switch,
-} from 'antd';
-import { PlusOutlined, DeleteOutlined, SyncOutlined, ReloadOutlined } from '@ant-design/icons';
+import { Card, Table, Button, Tag, Space, Typography, Popconfirm } from '../../components/ui/shadcn-compat';
+import { PlusOutlined, DeleteOutlined, SyncOutlined, ReloadOutlined } from '../../components/ui/icons';
 import { cmdbApi } from '../../api/cmdb';
+import { notify as message } from '../../lib/notify';
+import { Modal, Form, Input, Select, Switch } from '../../components/ui/shadcn-compat';
 
 const { Title, Text } = Typography;
 
@@ -74,7 +73,7 @@ export default function DiscoveryManage() {
   };
 
   return (
-    <div className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
+    <div className="page-shell">
       <div className="mb-4 flex justify-between items-center">
         <div>
           <Title level={4} className="!mb-1">自动发现</Title>

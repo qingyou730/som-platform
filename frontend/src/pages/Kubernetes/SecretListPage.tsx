@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Table, Tag } from 'antd';
-import type { TableColumnsType } from 'antd';
+import { Table, Tag } from '../../components/ui/shadcn-compat';
+import type { TableColumnsType } from '../../components/ui/shadcn-compat';
 import { useOutletContext } from 'react-router-dom';
 import { useKubernetesStore } from '../../stores/kubernetesStore';
 import { k8sApi, type SecretResponse } from '../../api/kubernetes';
@@ -38,8 +38,6 @@ export default function SecretListPage() {
     enabled: !!selectedClusterId,
     pageSize,
   });
-
-
 
   const columns: TableColumnsType<SecretResponse> = [
     {

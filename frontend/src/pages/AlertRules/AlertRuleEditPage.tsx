@@ -1,6 +1,6 @@
 import { useParams, useNavigate } from 'react-router-dom';
-import { Button, Spin } from 'antd';
-import { ArrowLeftOutlined } from '@ant-design/icons';
+import { Button, Spin } from '../../components/ui/shadcn-compat';
+import { ArrowLeftOutlined } from '../../components/ui/icons';
 import { useAlertRule } from '../../hooks/useAlertRules';
 import AlertRuleForm from './AlertRuleForm';
 
@@ -21,8 +21,8 @@ export default function AlertRuleEditPage() {
 
   if (!id || isNaN(id)) {
     return (
-      <div className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
-        <div className="bg-white p-6 rounded-lg shadow">
+      <div className="page-shell">
+        <div className="flow-surface p-6">
           <div className="flex items-center gap-4 mb-6">
             <Button icon={<ArrowLeftOutlined />} onClick={handleCancel}>
               返回
@@ -39,8 +39,8 @@ export default function AlertRuleEditPage() {
 
   if (isLoading) {
     return (
-      <div className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
-        <div className="bg-white p-6 rounded-lg shadow">
+      <div className="page-shell">
+        <div className="flow-surface p-6">
           <div className="flex items-center gap-4 mb-6">
             <Button icon={<ArrowLeftOutlined />} onClick={handleCancel}>
               返回
@@ -57,8 +57,8 @@ export default function AlertRuleEditPage() {
 
   if (error || !alertRule) {
     return (
-      <div className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
-        <div className="bg-white p-6 rounded-lg shadow">
+      <div className="page-shell">
+        <div className="flow-surface p-6">
           <div className="flex items-center gap-4 mb-6">
             <Button icon={<ArrowLeftOutlined />} onClick={handleCancel}>
               返回
@@ -74,8 +74,8 @@ export default function AlertRuleEditPage() {
   }
 
   return (
-    <div className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
-      <div className="bg-white p-6 rounded-lg shadow">
+    <div className="page-shell">
+      <div className="flow-surface p-6">
         <div className="flex items-center gap-4 mb-6">
           <Button icon={<ArrowLeftOutlined />} onClick={handleCancel}>
             返回

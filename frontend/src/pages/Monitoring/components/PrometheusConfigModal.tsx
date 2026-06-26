@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { Modal, Form, Input, Select, Switch, message } from 'antd';
 import type { PrometheusConfig, CreatePrometheusConfigRequest } from '../../../api/prometheusConfig';
 import { useCreatePrometheusConfig, useUpdatePrometheusConfig } from '../../../hooks/usePrometheusConfig';
+import { notify as message } from '../../../lib/notify';
+import { Modal, Form, Input, Select, Switch } from '../../../components/ui/shadcn-compat';
 
 interface PrometheusConfigModalProps {
   open: boolean;

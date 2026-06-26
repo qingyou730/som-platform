@@ -1,14 +1,11 @@
-import { Card, Skeleton, Table, Button, Modal, Tag } from 'antd';
-import {
-  UserOutlined, SafetyOutlined, PlayCircleOutlined, CloudServerOutlined, ReloadOutlined,
-  LineChartOutlined, CloudOutlined, ToolOutlined, AuditOutlined, AppstoreOutlined,
-  BellOutlined, CheckCircleOutlined, ClockCircleOutlined
-} from '@ant-design/icons';
+import { Card, Skeleton, Table, Button, Tag } from '../components/ui/shadcn-compat';
+import { UserOutlined, SafetyOutlined, PlayCircleOutlined, CloudServerOutlined, ReloadOutlined, LineChartOutlined, CloudOutlined, ToolOutlined, AuditOutlined, AppstoreOutlined, BellOutlined, CheckCircleOutlined, ClockCircleOutlined } from '../components/ui/icons';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnnouncementBanner } from '../components/AnnouncementBanner';
 import { dashboardApi, type ExecutionRecord } from '../api/dashboard';
+import { Modal } from '../components/ui/shadcn-compat';
 
 const statusColors: Record<string, string> = {
   success: 'green',

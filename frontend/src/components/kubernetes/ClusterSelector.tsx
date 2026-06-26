@@ -1,5 +1,6 @@
-import { Select, Tag } from 'antd';
+import { Tag } from '../ui/shadcn-compat';
 import type { Cluster } from '../../api/kubernetes';
+import { Select } from '../ui/shadcn-compat';
 
 interface ClusterSelectorProps {
   clusters: Cluster[];

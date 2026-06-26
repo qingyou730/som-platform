@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Table, Button, Modal, Form, Input, message, Tag, Card } from 'antd';
-import type { TableColumnsType } from 'antd';
-import { PlusOutlined, EditOutlined } from '@ant-design/icons';
+import { Table, Button, Tag, Card } from '../components/ui/shadcn-compat';
+import type { TableColumnsType } from '../components/ui/shadcn-compat';
+import { PlusOutlined, EditOutlined } from '../components/ui/icons';
 import { useWorkflows, useCreateWorkflow } from '../hooks/useWorkflows';
 import { workflowApi } from '../api/workflow';
 import type { WorkflowListItem, WorkflowStatus } from '../types/workflow';
+import { notify as message } from '../lib/notify';
+import { Modal, Form, Input } from '../components/ui/shadcn-compat';
 
 const statusColors: Record<WorkflowStatus, string> = {
   draft: 'default',
@@ -37,7 +39,6 @@ export default function WorkflowListPage() {
       }
     }
   };
-
 
   const handleEditWithExecution = async (workflowId: number) => {
     try {

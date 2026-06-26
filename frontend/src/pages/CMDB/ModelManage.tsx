@@ -1,17 +1,10 @@
 import { useState, useEffect } from 'react';
-import {
-  Table,
-  Button,
-  Modal,
-  Form,
-  Tag,
-  message,
-  Popconfirm,
-  Space,
-} from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import { Table, Button, Tag, Popconfirm, Space } from '../../components/ui/shadcn-compat';
+import { PlusOutlined, EditOutlined, DeleteOutlined } from '../../components/ui/icons';
 import { cmdbApi, type CIModel, type CIAttribute } from '../../api/cmdb';
 import DynamicFieldRenderer from '../../components/cmdb/DynamicFieldRenderer';
+import { notify as message } from '../../lib/notify';
+import { Modal, Form } from '../../components/ui/shadcn-compat';
 
 /** 将模型字段模拟为 CIAttribute，以便用 DynamicFieldRenderer 渲染 */
 const modelFieldDefs: CIAttribute[] = [
@@ -226,7 +219,7 @@ export default function ModelManage() {
   ];
 
   return (
-    <div className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
+    <div className="page-shell">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-semibold">模型管理</h1>
         <Button type="primary" icon={<PlusOutlined />} onClick={openCreateModal}>
@@ -234,7 +227,7 @@ export default function ModelManage() {
         </Button>
       </div>
 
-      <div className="bg-white p-4 rounded-lg shadow">
+      <div className="flow-surface p-4">
         <Table
           rowKey={(record) => record.id!}
           dataSource={models}

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Table, Tag, Typography } from 'antd';
+import { Table, Tag, Typography } from '../../components/ui/shadcn-compat';
 import { useQuery } from '@tanstack/react-query';
 import { cmdbApi } from '../../api/cmdb';
 
@@ -26,7 +26,7 @@ export default function ChangeRecordsPage() {
   });
 
   return (
-    <div className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
+    <div className="page-shell">
       <Title level={4} className="!mb-4">变更记录</Title>
       <Table
         dataSource={data?.list || []}

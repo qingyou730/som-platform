@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
-import { Drawer, Spin, Empty, Tag, Typography, Tabs, List } from 'antd';
-import { FileTextOutlined, InfoCircleOutlined, WarningOutlined, CheckCircleOutlined, HistoryOutlined } from '@ant-design/icons';
+import { Spin, Empty, Tag, Typography, Tabs, List } from '../ui/shadcn-compat';
+import { FileTextOutlined, InfoCircleOutlined, WarningOutlined, CheckCircleOutlined, HistoryOutlined } from '../ui/icons';
 import { workflowApi } from '../../api/workflow';
 import type { WorkflowExecutionLog } from '../../types/workflow';
+import { Drawer } from '../ui/shadcn-compat';
 
 const { Text } = Typography;
 
@@ -15,7 +16,7 @@ interface NodeLogsViewerProps {
 }
 
 const logTypeConfig: Record<string, { color: string; icon: React.ReactNode }> = {
-  info: { color: '#0f6fff', icon: <InfoCircleOutlined /> },
+  info: { color: '#18181b', icon: <InfoCircleOutlined /> },
   stdout: { color: '#16a34a', icon: <CheckCircleOutlined /> },
   stderr: { color: '#ef4444', icon: <WarningOutlined /> },
   error: { color: '#ef4444', icon: <WarningOutlined /> },
@@ -170,7 +171,7 @@ export function NodeLogsViewer({ open, onClose, nodeId, executionId }: NodeLogsV
     if (currentGroup) {
       return (
         <div>
-          <div style={{ padding: '8px 16px', backgroundColor: '#fbfcff', borderBottom: '1px solid #e6eaf0' }}>
+          <div style={{ padding: '8px 16px', backgroundColor: '#fafafa', borderBottom: '1px solid #e4e4e7' }}>
             <Tag color="blue">执行 #{currentGroup.executionId}</Tag>
             <Text type="secondary" style={{ fontSize: 12, marginLeft: 8 }}>
               {formatTimestamp(currentGroup.startedAt)}

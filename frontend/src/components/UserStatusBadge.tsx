@@ -1,4 +1,4 @@
-import { Tag } from 'antd';
+import { Tag } from './ui/shadcn-compat';
 
 interface StatusBadgeProps {
   status: 'pending' | 'approved' | 'rejected';

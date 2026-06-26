@@ -1,5 +1,5 @@
-import { Card, Statistic, Row, Col, Table, Button, Spin, Empty, Typography } from 'antd';
-import { DatabaseOutlined, AppstoreOutlined, LinkOutlined, ReloadOutlined } from '@ant-design/icons';
+import { Card, Statistic, Row, Col, Table, Button, Spin, Empty, Typography } from '../../components/ui/shadcn-compat';
+import { DatabaseOutlined, AppstoreOutlined, LinkOutlined, ReloadOutlined } from '../../components/ui/icons';
 import { useQuery } from '@tanstack/react-query';
 import {
   PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
@@ -9,12 +9,12 @@ import { cmdbApi } from '../../api/cmdb';
 const { Title } = Typography;
 
 const STATUS_COLORS: Record<string, string> = {
-  normal: '#16a34a', maintenance: '#f59e0b', offline: '#e6eaf0', unknown: '#e6eaf0',
+  normal: '#16a34a', maintenance: '#f59e0b', offline: '#e4e4e7', unknown: '#e4e4e7',
 };
 const STATUS_LABELS: Record<string, string> = {
   normal: '正常', maintenance: '维护中', offline: '已下线', unknown: '未知',
 };
-const PIE_COLORS = ['#0f6fff', '#16a34a', '#f59e0b', '#ef4444', '#1769e0', '#06b6d4', '#ff82ac', '#ff8f00'];
+const PIE_COLORS = ['#18181b', '#16a34a', '#f59e0b', '#ef4444', '#27272a', '#06b6d4', '#ff82ac', '#ff8f00'];
 
 export default function CMDBReports() {
   const { data, isLoading, refetch } = useQuery({
@@ -28,7 +28,7 @@ export default function CMDBReports() {
   const statusData = (data.statusDistribution || []).map(s => ({
     name: STATUS_LABELS[s.status] || s.status,
     value: s.count,
-    color: STATUS_COLORS[s.status] || '#e6eaf0',
+    color: STATUS_COLORS[s.status] || '#e4e4e7',
   }));
 
   const modelData = (data.byModel || []).map((m, i) => ({
@@ -38,7 +38,7 @@ export default function CMDBReports() {
   }));
 
   return (
-    <div className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
+    <div className="page-shell">
       <div className="mb-4 flex justify-between items-center">
         <Title level={4} className="!mb-0">CMDB 报表</Title>
         <Button icon={<ReloadOutlined />} onClick={() => refetch()} loading={isLoading}>刷新</Button>
@@ -48,7 +48,7 @@ export default function CMDBReports() {
       <Row gutter={16} className="mb-6">
         <Col span={8}>
           <Card>
-            <Statistic title="总实例数" value={data.totalInstances} prefix={<DatabaseOutlined />} valueStyle={{ color: '#0f6fff' }} />
+            <Statistic title="总实例数" value={data.totalInstances} prefix={<DatabaseOutlined />} valueStyle={{ color: '#18181b' }} />
           </Card>
         </Col>
         <Col span={8}>

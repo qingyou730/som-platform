@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react';
-import { Button, Select, Space, message, Spin } from 'antd';
+import { Button, Space, Spin } from '../../components/ui/shadcn-compat';
 import { useNavigate, useSearchParams, useParams } from 'react-router-dom';
-import { PlusOutlined, ArrowLeftOutlined } from '@ant-design/icons';
+import { PlusOutlined, ArrowLeftOutlined } from '../../components/ui/icons';
 import { prometheusConfigApi, type PrometheusConfig } from '../../api/prometheusConfig';
 import { useAlertRule } from '../../hooks/useAlertRules';
 import AlertRuleList from './AlertRuleList';
 import AlertRuleForm from './AlertRuleForm';
 import type { AlertRule } from '../../types/alertRule';
+import { notify as message } from '../../lib/notify';
+import { Select } from '../../components/ui/shadcn-compat';
 
 export default function AlertRulesPage() {
   const navigate = useNavigate();
@@ -83,8 +85,8 @@ export default function AlertRulesPage() {
   // Create/Edit mode
   if (isCreateMode || isEditMode) {
     return (
-      <div className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
-        <div className="bg-white p-6 rounded-lg shadow">
+      <div className="page-shell">
+        <div className="flow-surface p-6">
           <div className="flex items-center gap-4 mb-6">
             <Button icon={<ArrowLeftOutlined />} onClick={handleCancel}>
               返回
@@ -113,7 +115,7 @@ export default function AlertRulesPage() {
 
   // List mode
   return (
-    <div className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
+    <div className="page-shell">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-semibold">告警规则</h1>
@@ -123,7 +125,7 @@ export default function AlertRulesPage() {
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-white p-4 rounded-lg shadow mb-4">
+      <div className="flow-surface p-4 mb-4">
         <Space>
           <span className="text-gray-500">环境:</span>
           <Select
@@ -141,7 +143,7 @@ export default function AlertRulesPage() {
       </div>
 
       {/* Alert Rule List */}
-      <div className="bg-white p-4 rounded-lg shadow">
+      <div className="flow-surface p-4">
         {selectedEnv ? (
           <AlertRuleList env={selectedEnv} onEdit={handleEdit} />
         ) : (

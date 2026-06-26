@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Table, Input, Tag } from 'antd';
-import type { TableColumnsType } from 'antd';
+import { Table, Tag } from '../../components/ui/shadcn-compat';
+import type { TableColumnsType } from '../../components/ui/shadcn-compat';
 import { useOutletContext, useNavigate } from 'react-router-dom';
 import { useKubernetesStore } from '../../stores/kubernetesStore';
 import { k8sApi, type ServiceResponse } from '../../api/kubernetes';
 import { useK8sPaginatedList } from '../../hooks/useK8sPaginatedList';
+import { Input } from '../../components/ui/shadcn-compat';
 
 const PAGE_SIZE = 20;
 
@@ -39,8 +40,6 @@ export default function ServiceListPage() {
     enabled: !!selectedClusterId,
     pageSize,
   });
-
-
 
   const columns: TableColumnsType<ServiceResponse> = [
     {

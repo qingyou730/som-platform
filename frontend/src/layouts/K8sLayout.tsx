@@ -4,8 +4,8 @@ import { useKubernetesStore } from '../stores/kubernetesStore';
 import { k8sApi, clusterApi } from '../api/kubernetes';
 import { useQuery } from '@tanstack/react-query';
 import { Outlet } from 'react-router-dom';
-import { Select } from 'antd';
 import type { Cluster } from '../api/kubernetes';
+import { Select } from '../components/ui/shadcn-compat';
 
 export default function K8sLayout() {
   const { selectedClusterId, setSelectedCluster, lastNamespace, setLastNamespace } = useKubernetesStore();
@@ -48,9 +48,9 @@ export default function K8sLayout() {
   };
 
   return (
-    <div>
+    <div className="space-y-4">
       {/* K8s Page Header */}
-      <div className="bg-white p-4 mb-4 border border-gray-200 rounded-lg shadow-sm flex items-center gap-4">
+      <div className="flow-surface flex items-center gap-4 p-4">
         <ClusterSelector
           clusters={clusters}
           selected={selectedClusterId}

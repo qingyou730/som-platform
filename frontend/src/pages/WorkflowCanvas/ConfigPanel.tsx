@@ -1,9 +1,11 @@
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import { Drawer, Form, Input, Button, Popconfirm, Tag, Divider, message, Spin, Select, Switch, InputNumber, Collapse } from 'antd';
+import { Button, Popconfirm, Tag, Divider, Spin, Collapse } from '../../components/ui/shadcn-compat';
 import { type Node, type Edge } from '@xyflow/react';
-import { FileTextOutlined, CheckCircleOutlined, CloseCircleOutlined, LoadingOutlined, ClockCircleOutlined, PlayCircleOutlined } from '@ant-design/icons';
+import { FileTextOutlined, CheckCircleOutlined, CloseCircleOutlined, LoadingOutlined, ClockCircleOutlined, PlayCircleOutlined } from '../../components/ui/icons';
 import type { WorkflowNodeExecutionStatus } from '../../types/workflow';
 import { hostApi, scriptApi, type Host, type Script } from '../../api/operations';
+import { notify as message } from '../../lib/notify';
+import { Drawer, Form, Input, Select, Switch, InputNumber } from '../../components/ui/shadcn-compat';
 
 interface ConfigPanelProps {
   nodes: Node[];
@@ -19,8 +21,8 @@ interface ConfigPanelProps {
 }
 
 const statusConfig: Record<WorkflowNodeExecutionStatus, { color: string; icon: React.ReactNode; label: string }> = {
-  pending: { color: '#e6eaf0', icon: <ClockCircleOutlined />, label: '等待中' },
-  running: { color: '#0f6fff', icon: <LoadingOutlined />, label: '执行中' },
+  pending: { color: '#e4e4e7', icon: <ClockCircleOutlined />, label: '等待中' },
+  running: { color: '#18181b', icon: <LoadingOutlined />, label: '执行中' },
   success: { color: '#16a34a', icon: <CheckCircleOutlined />, label: '成功' },
   failed: { color: '#ef4444', icon: <CloseCircleOutlined />, label: '失败' },
 };
@@ -271,14 +273,18 @@ export function ConfigPanel({ nodes, setNodes, setEdges, onViewNodeLogs, onExecu
             </>
           )}
 
-          <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid #e6eaf0' }}>
-            <Popconfirm
-              title="删除节点"
-              description="确定要删除此节点吗？"
-              onConfirm={() => selectedNodeId && deleteNode(selectedNodeId)}
-              okText="确定"
-              cancelText="取消"
-              okButtonProps={{ danger: true }}
+          <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid #e4e4e7' }}>
+              <Popconfirm
+                title="删除节点"
+                description="确定要删除此节点吗？"
+              onConfirm={() => {
+                if (selectedNodeId) {
+                  deleteNode(selectedNodeId);
+                }
+              }}
+                okText="确定"
+                cancelText="取消"
+                okButtonProps={{ danger: true }}
             >
               <Button danger block>
                 删除节点

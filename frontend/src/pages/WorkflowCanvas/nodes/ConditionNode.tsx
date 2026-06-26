@@ -1,6 +1,6 @@
 import { Handle, Position, type NodeProps, type Node } from '@xyflow/react';
-import { CheckCircleOutlined, CloseCircleOutlined, LoadingOutlined, ClockCircleOutlined, TagOutlined } from '@ant-design/icons';
-import { Tag } from 'antd';
+import { CheckCircleOutlined, CloseCircleOutlined, LoadingOutlined, ClockCircleOutlined, TagOutlined } from '../../../components/ui/icons';
+import { Tag } from '../../../components/ui/shadcn-compat';
 import type { WorkflowNodeExecutionStatus } from '../../../types/workflow';
 
 export interface ConditionNodeData extends Record<string, unknown> {
@@ -27,7 +27,7 @@ const handleStyle = {
   source: {
     width: 10,
     height: 10,
-    background: '#0f6fff',
+    background: '#18181b',
     border: '2px solid #fff',
     transition: 'transform 0.15s, box-shadow 0.15s',
     cursor: 'crosshair',
@@ -38,7 +38,7 @@ const multiHandleClassName = 'workflow-handle';
 
 const statusConfig: Record<WorkflowNodeExecutionStatus, { color: string; icon: React.ReactNode }> = {
   pending: { color: '#f59e0b', icon: <ClockCircleOutlined /> },
-  running: { color: '#0f6fff', icon: <LoadingOutlined /> },
+  running: { color: '#18181b', icon: <LoadingOutlined /> },
   success: { color: '#16a34a', icon: <CheckCircleOutlined /> },
   failed: { color: '#ef4444', icon: <CloseCircleOutlined /> },
 };
@@ -59,7 +59,7 @@ export function ConditionNode({ data, selected }: NodeProps<ConditionNodeType>) 
           width: '100%',
           height: '100%',
           transform: 'rotate(45deg)',
-          border: selected ? '2px solid #0f6fff' : '1px solid #e6eaf0',
+          border: selected ? '2px solid #18181b' : '1px solid #e4e4e7',
           borderRadius: BORDER_RADIUS,
           backgroundColor: selected ? '#fff6e3' : '#fff',
           boxShadow: selected

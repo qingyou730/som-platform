@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
-import {
-  Card, Button, Tree, Modal, Form, Input, Select, Tag, message, Space, Spin, Typography, Popconfirm, Table,
-} from 'antd';
-import { PlusOutlined, DeleteOutlined, ReloadOutlined, FolderOutlined } from '@ant-design/icons';
+import { Card, Button, Tree, Tag, Space, Spin, Typography, Popconfirm, Table } from '../../components/ui/shadcn-compat';
+import { PlusOutlined, DeleteOutlined, ReloadOutlined, FolderOutlined } from '../../components/ui/icons';
 import { cmdbApi, type BizTopology, type CIInstance } from '../../api/cmdb';
+import { notify as message } from '../../lib/notify';
+import { Modal, Form, Input, Select } from '../../components/ui/shadcn-compat';
 
 const { Text } = Typography;
 const { TextArea } = Input;
@@ -71,7 +71,7 @@ export default function TopologyManage() {
       key: String(n.id),
       title: (
         <span>
-          <FolderOutlined style={{ marginRight: 6, color: '#0f6fff' }} />
+          <FolderOutlined style={{ marginRight: 6, color: '#18181b' }} />
           {n.name}
           <Text type="secondary" style={{ fontSize: 11, marginLeft: 6 }}>
             ({LEVEL_OPTIONS.find(l => l.value === n.level)?.label || n.level})
@@ -154,7 +154,7 @@ export default function TopologyManage() {
   };
 
   return (
-    <div className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
+    <div className="page-shell">
       <div className="flex gap-4 h-[calc(100vh-120px)]">
         {/* Left Panel */}
         <Card

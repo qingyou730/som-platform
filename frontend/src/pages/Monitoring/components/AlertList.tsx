@@ -1,8 +1,9 @@
-import { Table, Tag, Button, Space, message } from 'antd';
+import { Table, Tag, Button, Space } from '../../../components/ui/shadcn-compat';
 import { useAlerts } from '../hooks/useAlerts';
 import type { Alert } from '../services/alertApi';
 import { AlertDetail } from './AlertDetail';
 import { useState } from 'react';
+import { notify as message } from '../../../lib/notify';
 
 const severityColors = {
   critical: 'red',

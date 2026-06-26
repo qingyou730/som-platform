@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { Tabs, Table, Card, Tag, Descriptions, Button, Skeleton, message, Collapse, Alert } from 'antd';
-import type { TableColumnsType } from 'antd';
+import { Table, Tag, Button, Skeleton, Collapse, Alert } from '../../components/ui/shadcn-compat';
+import type { TableColumnsType } from '../../components/ui/shadcn-compat';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
 import { useKubernetesStore } from '../../stores/kubernetesStore';
 import { k8sApi } from '../../api/kubernetes';
 import LogViewer from '../../components/kubernetes/LogViewer';
 import DeleteConfirmModal from '../../components/kubernetes/DeleteConfirmModal';
-import { ArrowLeftOutlined, FileTextOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, FileTextOutlined } from '../../components/ui/icons';
+import { notify as message } from '../../lib/notify';
+import { Card, Descriptions, Tabs } from '../../components/ui/shadcn-compat';
 
 const POD_STATUS_COLORS: Record<string, string> = {
   Running: 'green',

@@ -1,11 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Card, Button, Tag, Space, Modal, message, Descriptions, Spin } from 'antd';
-import { ArrowLeftOutlined, StopOutlined } from '@ant-design/icons';
+import { Button, Tag, Space, Spin } from '../../components/ui/shadcn-compat';
+import { ArrowLeftOutlined, StopOutlined } from '../../components/ui/icons';
 import { OutputViewer } from '../../components/operations/OutputViewer';
 import { useExecutionDetail, useCancelExecution } from '../../hooks/useExecutions';
 import { useWebSocket, type OutputMessage } from '../../hooks/useWebSocket';
 import type { HostExecution } from '../../api/operations';
+import { notify as message } from '../../lib/notify';
+import { Card, Descriptions, Modal } from '../../components/ui/shadcn-compat';
 
 const STATUS_CONFIG: Record<string, { color: string; label: string }> = {
   pending: { color: 'default', label: '等待中' },
@@ -130,7 +132,7 @@ export default function ExecutionDetailPage() {
   const statusConfig = STATUS_CONFIG[execution.status] || STATUS_CONFIG.pending;
 
   return (
-    <div className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
+    <div className="page-shell">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <Space>

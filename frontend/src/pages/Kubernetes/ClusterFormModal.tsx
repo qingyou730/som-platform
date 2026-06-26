@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { Modal, Form, Input, Tag, Button, message, Space } from 'antd';
-import { CheckCircleOutlined, CloseCircleOutlined } from '@ant-design/icons';
+import { Tag, Button, Space } from '../../components/ui/shadcn-compat';
+import { CheckCircleOutlined, CloseCircleOutlined } from '../../components/ui/icons';
 import { useMutation } from '@tanstack/react-query';
 import { clusterApi, type CreateClusterRequest, type HealthResult } from '../../api/kubernetes';
+import { notify as message } from '../../lib/notify';
+import { Modal, Form, Input } from '../../components/ui/shadcn-compat';
 
 interface ClusterFormModalProps {
   isOpen: boolean;

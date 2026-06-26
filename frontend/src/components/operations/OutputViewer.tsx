@@ -1,4 +1,4 @@
-import { SyncOutlined } from '@ant-design/icons';
+import { SyncOutlined } from '../ui/icons';
 import type { HostExecution } from '../../api/operations';
 
 const STATUS_CONFIG: Record<string, { dotColor: string; textColor: string; label: string }> = {
@@ -31,17 +31,17 @@ export function OutputViewer({ hostExecutions, isConnected }: OutputViewerProps)
         return (
           <div
             key={he.id}
-            className="rounded-lg overflow-hidden border border-gray-700 shadow-lg"
-            style={{ backgroundColor: '#1e1e1e' }}
+            className="rounded-lg overflow-hidden border border-gray-200 shadow"
+            style={{ backgroundColor: '#ffffff' }}
           >
             {/* Terminal Title Bar */}
             <div
-              className="flex items-center justify-between px-4 py-2 border-b border-gray-700"
-              style={{ backgroundColor: '#2d2d2d' }}
+              className="flex items-center justify-between px-4 py-2 border-b border-gray-200"
+              style={{ backgroundColor: '#f7f8fa' }}
             >
               <div className="flex items-center gap-3">
                 {/* Terminal title */}
-                <span className="text-gray-300 text-sm font-mono">
+                <span className="text-gray-700 text-sm font-mono">
                   root@{(he.hostName || `host-${he.hostId}`).toLowerCase().replace(/\s+/g, '-')}
                 </span>
               </div>
@@ -54,13 +54,13 @@ export function OutputViewer({ hostExecutions, isConnected }: OutputViewerProps)
                 </span>
                 {/* Exit code */}
                 {he.exitCode !== undefined && (
-                  <span className="text-xs font-mono text-gray-400">
+                  <span className="text-xs font-mono text-gray-500">
                     exit: {he.exitCode}
                   </span>
                 )}
                 {/* Connection indicator */}
                 {isConnected && he.status === 'running' && (
-                  <span className="text-xs text-blue-400 flex items-center gap-1">
+                  <span className="text-xs text-zinc-400 flex items-center gap-1">
                     <SyncOutlined spin className="text-xs" />
                     实时
                   </span>
@@ -72,7 +72,7 @@ export function OutputViewer({ hostExecutions, isConnected }: OutputViewerProps)
             <div className="p-4">
               {/* Error message */}
               {he.errorMsg && (
-                <div className="mb-3 p-2 rounded bg-red-900/30 border border-red-800 text-red-300 text-sm font-mono">
+                <div className="mb-3 p-2 rounded bg-red-50 border border-red-200 text-red-600 text-sm font-mono">
                   <span className="text-red-500 mr-2">error:</span>
                   {he.errorMsg}
                 </div>
@@ -90,9 +90,9 @@ export function OutputViewer({ hostExecutions, isConnected }: OutputViewerProps)
 
               {/* Output area */}
               <div
-                className="rounded bg-black/50 border border-gray-700 p-3 max-h-80 overflow-auto"
+                className="rounded bg-gray-50 border border-gray-200 p-3 max-h-80 overflow-auto"
               >
-                <pre className="font-mono text-sm text-green-400 whitespace-pre-wrap break-all">
+                <pre className="font-mono text-sm text-gray-700 whitespace-pre-wrap break-all">
                   {he.output || <span className="text-gray-500">(无输出)</span>}
                 </pre>
               </div>

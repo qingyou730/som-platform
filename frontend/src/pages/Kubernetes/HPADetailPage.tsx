@@ -1,22 +1,13 @@
 import { useState } from 'react';
-import {
-  Tabs,
-  Table,
-  Card,
-  Tag,
-  Button,
-  InputNumber,
-  Form,
-  Skeleton,
-  message,
-  Descriptions,
-} from 'antd';
-import type { TableColumnsType } from 'antd';
+import { Table, Tag, Button, Skeleton } from '../../components/ui/shadcn-compat';
+import type { TableColumnsType } from '../../components/ui/shadcn-compat';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
 import { useKubernetesStore } from '../../stores/kubernetesStore';
 import { k8sApi, type UpdateHPARequest } from '../../api/kubernetes';
-import { ArrowLeftOutlined, EditOutlined, CheckOutlined, CloseOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, EditOutlined, CheckOutlined, CloseOutlined } from '../../components/ui/icons';
+import { notify as message } from '../../lib/notify';
+import { Card, Descriptions, InputNumber, Form, Tabs } from '../../components/ui/shadcn-compat';
 
 export default function HPADetailPage() {
   const { namespace: urlNamespace = '', name = '' } = useParams<{ namespace: string; name: string }>();

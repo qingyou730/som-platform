@@ -1,8 +1,8 @@
-import { Modal, Form, Input, Radio, Upload, message } from 'antd';
-import { InboxOutlined } from '@ant-design/icons';
 import { useCreateCredential, useUpdateCredential } from '../../hooks/useCredentials';
 import type { Credential, CreateCredentialRequest } from '../../api/operations';
 import { useState, useEffect } from 'react';
+import { notify as message } from '../../lib/notify';
+import { Modal, Form, Input, Radio } from '../ui/shadcn-compat';
 
 interface Props {
   open: boolean;
@@ -161,15 +161,21 @@ export function CredentialModal({ open, onClose, editingCredential }: Props) {
             </Form.Item>
 
             <Form.Item label="或上传私钥文件">
-              <Upload
-                accept=".pem,.key,.ppk"
-                beforeUpload={handleFileUpload}
-                showUploadList={false}
-              >
-                <button type="button" className="ant-btn ant-btn-default">
-                  <InboxOutlined /> 选择文件
-                </button>
-              </Upload>
+              <label className="inline-flex h-9 cursor-pointer items-center rounded-md border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                选择文件
+                <input
+                  type="file"
+                  accept=".pem,.key,.ppk"
+                  className="hidden"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) {
+                      handleFileUpload(file);
+                    }
+                    event.target.value = '';
+                  }}
+                />
+              </label>
               <span style={{ marginLeft: 8, color: '#9ca3af' }}>
                 支持 .pem, .key, .ppk 格式
               </span>

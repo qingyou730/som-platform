@@ -2,51 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import {
-  Button,
-  Alert,
-  Descriptions,
-  Drawer,
-  Dropdown,
-  Form,
-  Input,
-  InputNumber,
-  List,
-  Modal,
-  Radio,
-  Select,
-  Space,
-  Steps,
-  Switch,
-  Table,
-  Tabs,
-  Tag,
-  Typography,
-  message,
-} from 'antd';
-import type { FormInstance, TableColumnsType } from 'antd';
-import { CopyOutlined, DownloadOutlined, MoreOutlined, PlusOutlined, ReloadOutlined } from '@ant-design/icons';
+import { CopyOutlined, DownloadOutlined, MoreOutlined, PlusOutlined, ReloadOutlined } from '../../components/ui/icons';
 import { deliveryApi } from '../../api/delivery';
-import type {
-  ClusterOnboardingYAML,
-  CreateDeliveryClusterRequest,
-  CreateDeliveryEnvironmentRequest,
-  CreateDeliveryProjectRequest,
-  CreateDeliveryReleaseRequest,
-  CreateDeliveryTemplateRequest,
-  CreateDeliveryTemplateVersionRequest,
-  DeliveryApp,
-  DeliveryArgoCDInstance,
-  DeliveryCluster,
-  DeliveryEnvironment,
-  DeliveryGitProvider,
-  DeliveryPreview,
-  DeliveryProject,
-  DeliveryRelease,
-  DeliveryTemplate,
-  DeliveryTemplateVersion,
-  OnboardDeliveryServiceRequest,
-} from '../../types/delivery';
+import type { ClusterOnboardingYAML, CreateDeliveryClusterRequest, CreateDeliveryEnvironmentRequest, CreateDeliveryProjectRequest, CreateDeliveryReleaseRequest, CreateDeliveryTemplateRequest, CreateDeliveryTemplateVersionRequest, DeliveryApp, DeliveryArgoCDInstance, DeliveryCluster, DeliveryEnvironment, DeliveryGitProvider, DeliveryPreview, DeliveryProject, DeliveryRelease, DeliveryTemplate, DeliveryTemplateVersion, OnboardDeliveryServiceRequest, } from '../../types/delivery';
+import { notify } from '../../lib/notify';
+import { Alert, Button, Descriptions, Drawer, Dropdown, Form, Input, InputNumber, List, Modal, Radio, Select, Space, Steps, Switch, Table, Tabs, Tag, Typography } from '../../components/ui/shadcn-compat';
+import type { FormInstance, TableColumnsType } from '../../components/ui/shadcn-compat';
 
 type DeliveryTab = 'projects' | 'environments' | 'clusters' | 'templates' | 'apps' | 'releases' | 'settings';
 type CreateModalType = Exclude<DeliveryTab, 'apps' | 'settings'> | 'onboard' | 'gitProvider' | 'argocdInstance';
@@ -499,7 +460,7 @@ export default function DeliveryPage() {
       await refreshTemplateVersions(template);
       setTemplateVersionModalOpen(true);
     } catch (error: any) {
-      message.error(error?.response?.data?.message || '加载模板版本失败');
+      notify.error(error?.response?.data?.message || '加载模板版本失败');
     }
   };
 
@@ -508,18 +469,18 @@ export default function DeliveryPage() {
     const values = await templateVersionForm.validateFields();
     try {
       await createTemplateVersionMutation.mutateAsync({ template: versionTemplate, data: values });
-      message.success('模板版本已新增');
+      notify.success('模板版本已新增');
       templateVersionForm.resetFields();
       templateVersionForm.setFieldsValue({ enabled: true, deprecated: false });
       await refreshTemplateVersions(versionTemplate);
     } catch (error: any) {
-      message.error(error?.response?.data?.message || '新增模板版本失败');
+      notify.error(error?.response?.data?.message || '新增模板版本失败');
     }
   };
 
   const openAppTemplateUpgrade = async (app: DeliveryApp) => {
     if (app.status !== 'active') {
-      message.warning('只有已激活的服务实例才能创建模板版本升级发布单');
+      notify.warning('只有已激活的服务实例才能创建模板版本升级发布单');
       return;
     }
     try {
@@ -529,7 +490,7 @@ export default function DeliveryPage() {
       upgradeForm.resetFields();
       setUpgradeModalOpen(true);
     } catch (error: any) {
-      message.error(error?.response?.data?.message || '加载可升级版本失败');
+      notify.error(error?.response?.data?.message || '加载可升级版本失败');
     }
   };
 
@@ -544,17 +505,17 @@ export default function DeliveryPage() {
     const values = await upgradeForm.validateFields();
     try {
       const release = await createTemplateUpgradeReleaseMutation.mutateAsync({ app: upgradeApp, chartVersion: values.chartVersion });
-      message.success('模板版本升级发布单已创建');
+      notify.success('模板版本升级发布单已创建');
       setUpgradeModalOpen(false);
       navigate(`/delivery/releases/${release.id}`);
     } catch (error: any) {
-      message.error(error?.response?.data?.message || '创建模板版本升级发布单失败');
+      notify.error(error?.response?.data?.message || '创建模板版本升级发布单失败');
     }
   };
 
   const openAppImageRelease = (app: DeliveryApp) => {
     if (app.status !== 'active') {
-      message.warning('只有已激活的服务实例才能创建版本发布单');
+      notify.warning('只有已激活的服务实例才能创建版本发布单');
       return;
     }
     setImageReleaseApp(app);
@@ -573,11 +534,11 @@ export default function DeliveryPage() {
     const values = await imageReleaseForm.validateFields();
     try {
       const release = await createAppImageReleaseMutation.mutateAsync({ app: imageReleaseApp, imageTag: values.imageTag });
-      message.success('版本发布单已创建');
+      notify.success('版本发布单已创建');
       setImageReleaseModalOpen(false);
       navigate(`/delivery/releases/${release.id}`);
     } catch (error: any) {
-      message.error(error?.response?.data?.message || '创建版本发布单失败');
+      notify.error(error?.response?.data?.message || '创建版本发布单失败');
     }
   };
 
@@ -638,10 +599,10 @@ export default function DeliveryPage() {
             : [],
         });
       }
-      message.success('已保存');
+      notify.success('已保存');
       closeModal();
     } catch {
-      message.error('保存失败，请检查输入或稍后重试');
+      notify.error('保存失败，请检查输入或稍后重试');
     }
   };
 
@@ -652,7 +613,7 @@ export default function DeliveryPage() {
       setPreview(result);
       setPreviewOpen(true);
     } catch (error: any) {
-      message.error(error?.response?.data?.message || '生成预览失败，请检查当前数据或稍后重试');
+      notify.error(error?.response?.data?.message || '生成预览失败，请检查当前数据或稍后重试');
     } finally {
       setPreviewLoading(false);
     }
@@ -660,7 +621,7 @@ export default function DeliveryPage() {
 
   const showAppRuntimeStatus = async (app: DeliveryApp) => {
     if (app.status !== 'active' && app.status !== 'decommissioning') {
-      message.warning('服务实例尚未进入运行阶段，暂不能读取 Argo CD 状态');
+      notify.warning('服务实例尚未进入运行阶段，暂不能读取 Argo CD 状态');
       return;
     }
     try {
@@ -690,7 +651,7 @@ export default function DeliveryPage() {
         ),
       });
     } catch {
-      message.error('读取运行状态失败，请检查 Argo CD 配置或应用是否存在');
+      notify.error('读取运行状态失败，请检查 Argo CD 配置或应用是否存在');
     }
   };
 
@@ -700,7 +661,7 @@ export default function DeliveryPage() {
       await openPreview(() => deliveryApi.previewServiceOnboard(normalizeOnboardValues(values)));
     } catch (error: any) {
       if (error?.errorFields) {
-        message.error('请先补全接入服务必填项，再预览变更');
+        notify.error('请先补全接入服务必填项，再预览变更');
       }
     }
   };
@@ -723,11 +684,11 @@ export default function DeliveryPage() {
           setOnboardStep(0);
           form.resetFields();
           form.setFieldsValue({ ...defaultOnboardFormValues(), ...values });
-          message.success('已回填草稿内容，请修改后重新确认接入');
+          notify.success('已回填草稿内容，请修改后重新确认接入');
         },
       });
     } catch (error: any) {
-      message.error(error?.response?.data?.message || '草稿内容回填失败');
+      notify.error(error?.response?.data?.message || '草稿内容回填失败');
     }
   };
 
@@ -762,7 +723,7 @@ export default function DeliveryPage() {
 
   const refreshAll = async () => {
     await invalidateDelivery();
-    message.success('数据已刷新');
+    notify.success('数据已刷新');
   };
 
   const openClusterOnboarding = (cluster: DeliveryCluster) => {
@@ -787,7 +748,7 @@ export default function DeliveryPage() {
       setOnboardingConfigOpen(false);
     } catch (error: any) {
       if (!error?.errorFields) {
-        message.error(error?.response?.data?.message || '生成接入 YAML 失败');
+        notify.error(error?.response?.data?.message || '生成接入 YAML 失败');
       }
     }
   };
@@ -810,12 +771,12 @@ export default function DeliveryPage() {
     const values = await registerForm.validateFields();
     try {
       await registerClusterMutation.mutateAsync({ cluster: selectedCluster, values });
-      message.success('集群已注册到 Argo CD，并完成连接检测');
+      notify.success('集群已注册到 Argo CD，并完成连接检测');
       setRegisterModalOpen(false);
       setSelectedCluster(null);
       registerForm.resetFields();
     } catch (error: any) {
-      message.error(error?.response?.data?.message || '注册失败，请检查 Argo CD 配置、server、token 和 CA 信息');
+      notify.error(error?.response?.data?.message || '注册失败，请检查 Argo CD 配置、server、token 和 CA 信息');
     }
   };
 
@@ -825,9 +786,9 @@ export default function DeliveryPage() {
     }
     try {
       await navigator.clipboard.writeText(onboardingResult.manifest);
-      message.success('接入 YAML 已复制');
+      notify.success('接入 YAML 已复制');
     } catch {
-      message.error('复制失败，请手工选中 YAML 内容复制');
+      notify.error('复制失败，请手工选中 YAML 内容复制');
     }
   };
 
@@ -899,12 +860,12 @@ export default function DeliveryPage() {
                 try {
                   const result = await validateProjectMutation.mutateAsync(record);
                   if (result.valid) {
-                    message.success(result.message);
+                    notify.success(result.message);
                   } else {
-                    message.error(result.message);
+                    notify.error(result.message);
                   }
                 } catch (error: any) {
-                  message.error(error?.response?.data?.message || '项目校验失败，请检查 GitLab 配置和仓库权限');
+                  notify.error(error?.response?.data?.message || '项目校验失败，请检查 GitLab 配置和仓库权限');
                 }
               }}
             >
@@ -933,20 +894,20 @@ export default function DeliveryPage() {
                     try {
                       const validation = await validateProjectMutation.mutateAsync(record);
                       if (validation.initialized) {
-                        message.warning('项目 GitOps 仓库已经初始化，不能重复创建初始化 MR');
+                        notify.warning('项目 GitOps 仓库已经初始化，不能重复创建初始化 MR');
                         return;
                       }
                       if (!validation.valid) {
-                        message.error(validation.message || '项目校验失败，请检查 GitLab 配置和仓库权限');
+                        notify.error(validation.message || '项目校验失败，请检查 GitLab 配置和仓库权限');
                         return;
                       }
                       const result = await bootstrapProjectMutation.mutateAsync(record);
-                      message.success('项目初始化 MR 已创建');
+                      notify.success('项目初始化 MR 已创建');
                       if (result.mrUrl) {
                         window.open(result.mrUrl, '_blank');
                       }
                     } catch (error: any) {
-                      message.error(error?.response?.data?.message || '创建项目初始化 MR 失败，请检查 GitLab 配置和仓库权限');
+                      notify.error(error?.response?.data?.message || '创建项目初始化 MR 失败，请检查 GitLab 配置和仓库权限');
                     }
                     return;
                   }
@@ -957,9 +918,9 @@ export default function DeliveryPage() {
                   if (key === 'toggleStatus') {
                     try {
                       await updateProjectMutation.mutateAsync({ id: record.id, data: { ...record, status: toggledStatus } });
-                      message.success(record.status === 'active' ? '项目已禁用' : '项目已启用');
+                      notify.success(record.status === 'active' ? '项目已禁用' : '项目已启用');
                     } catch (error: any) {
-                      message.error(error?.response?.data?.message || '项目状态更新失败');
+                      notify.error(error?.response?.data?.message || '项目状态更新失败');
                     }
                     return;
                   }
@@ -974,9 +935,9 @@ export default function DeliveryPage() {
                         if (deleteDisabled) return;
                         try {
                           await deleteProjectMutation.mutateAsync(record);
-                          message.success('项目已删除');
+                          notify.success('项目已删除');
                         } catch (error: any) {
-                          message.error(error?.response?.data?.message || '删除失败，项目可能存在关联数据');
+                          notify.error(error?.response?.data?.message || '删除失败，项目可能存在关联数据');
                           throw error;
                         }
                       },
@@ -1078,12 +1039,12 @@ export default function DeliveryPage() {
               onClick={async () => {
                 try {
                   const result = await bootstrapEnvironmentMutation.mutateAsync(record);
-                  message.success('初始化 MR 已创建');
+                  notify.success('初始化 MR 已创建');
                   if (result.mrUrl) {
                     window.open(result.mrUrl, '_blank');
                   }
                 } catch {
-                  message.error('初始化失败，请检查 GitLab 配置、目标分支和仓库权限');
+                  notify.error('初始化失败，请检查 GitLab 配置、目标分支和仓库权限');
                 }
               }}
             >
@@ -1101,9 +1062,9 @@ export default function DeliveryPage() {
                   if (key === 'refreshBootstrap') {
                     try {
                       await refreshBootstrapMutation.mutateAsync(record);
-                      message.success('初始化 MR 状态已刷新');
+                      notify.success('初始化 MR 状态已刷新');
                     } catch (error: any) {
-                      message.error(error?.response?.data?.message || '刷新初始化 MR 状态失败');
+                      notify.error(error?.response?.data?.message || '刷新初始化 MR 状态失败');
                     }
                     return;
                   }
@@ -1118,9 +1079,9 @@ export default function DeliveryPage() {
                         if (syncBootstrapDisabled) return;
                         try {
                           await syncBootstrapMutation.mutateAsync(record);
-                          message.success('环境初始化已同步');
+                          notify.success('环境初始化已同步');
                         } catch (error: any) {
-                          message.error(deliveryErrorMessage(error, 'Sync 初始化失败，请检查 Argo CD 配置和 Root Application 状态'));
+                          notify.error(deliveryErrorMessage(error, 'Sync 初始化失败，请检查 Argo CD 配置和 Root Application 状态'));
                           throw error;
                         }
                       },
@@ -1130,9 +1091,9 @@ export default function DeliveryPage() {
                   if (key === 'refresh') {
                     try {
                       await refreshDecommissionMutation.mutateAsync(record);
-                      message.success('下线 MR 状态已刷新');
+                      notify.success('下线 MR 状态已刷新');
                     } catch (error: any) {
-                      message.error(error?.response?.data?.message || '刷新下线 MR 状态失败');
+                      notify.error(error?.response?.data?.message || '刷新下线 MR 状态失败');
                     }
                     return;
                   }
@@ -1147,12 +1108,12 @@ export default function DeliveryPage() {
                         if (decommissionDisabled) return;
                         try {
                           const result = await decommissionEnvironmentMutation.mutateAsync(record);
-                          message.success('下线 MR 已创建');
+                          notify.success('下线 MR 已创建');
                           if (result.mrUrl) {
                             window.open(result.mrUrl, '_blank');
                           }
                         } catch (error: any) {
-                          message.error(error?.response?.data?.message || '创建下线 MR 失败，请检查 GitLab 配置和仓库文件状态');
+                          notify.error(error?.response?.data?.message || '创建下线 MR 失败，请检查 GitLab 配置和仓库文件状态');
                           throw error;
                         }
                       },
@@ -1170,9 +1131,9 @@ export default function DeliveryPage() {
                         if (syncDecommissionDisabled) return;
                         try {
                           await syncDecommissionMutation.mutateAsync(record);
-                          message.success('已触发 Sync/Prune，环境已归档');
+                          notify.success('已触发 Sync/Prune，环境已归档');
                         } catch (error: any) {
-                          message.error(deliveryErrorMessage(error, 'Sync/Prune 失败，请检查 Argo CD 配置和 Root Application 状态'));
+                          notify.error(deliveryErrorMessage(error, 'Sync/Prune 失败，请检查 Argo CD 配置和 Root Application 状态'));
                           throw error;
                         }
                       },
@@ -1194,9 +1155,9 @@ export default function DeliveryPage() {
                         if (deleteDisabled) return;
                         try {
                           await deleteEnvironmentMutation.mutateAsync(record);
-                          message.success('环境已删除');
+                          notify.success('环境已删除');
                         } catch (error: any) {
-                          message.error(error?.response?.data?.message || '删除失败，环境可能存在关联数据');
+                          notify.error(error?.response?.data?.message || '删除失败，环境可能存在关联数据');
                           throw error;
                         }
                       },
@@ -1303,12 +1264,12 @@ export default function DeliveryPage() {
                     try {
                       const checked = await checkClusterMutation.mutateAsync(record);
                       if (checked.status === 'ready') {
-                        message.success(checked.lastCheckMessage || '集群连接检测成功');
+                        notify.success(checked.lastCheckMessage || '集群连接检测成功');
                       } else {
-                        message.warning(checked.lastCheckMessage || '集群连接检测完成，但状态不是 ready', 6);
+                        notify.warning(checked.lastCheckMessage || '集群连接检测完成，但状态不是 ready', 6);
                       }
                     } catch (error: any) {
-                      message.error(error?.response?.data?.message || '集群连接检测失败');
+                      notify.error(error?.response?.data?.message || '集群连接检测失败');
                     }
                     return;
                   }
@@ -1323,9 +1284,9 @@ export default function DeliveryPage() {
                         if (unregisterDisabled) return;
                         try {
                           await unregisterClusterMutation.mutateAsync(record);
-                          message.success('集群已从 Argo CD 解绑');
+                          notify.success('集群已从 Argo CD 解绑');
                         } catch (error: any) {
-                          message.error(error?.response?.data?.message || '解绑失败，请检查 Argo CD 配置');
+                          notify.error(error?.response?.data?.message || '解绑失败，请检查 Argo CD 配置');
                           throw error;
                         }
                       },
@@ -1343,9 +1304,9 @@ export default function DeliveryPage() {
                         if (deleteDisabled) return;
                         try {
                           await deleteClusterMutation.mutateAsync(record);
-                          message.success('集群接入记录已删除');
+                          notify.success('集群接入记录已删除');
                         } catch (error: any) {
-                          message.error(error?.response?.data?.message || '删除失败，集群可能存在关联数据');
+                          notify.error(error?.response?.data?.message || '删除失败，集群可能存在关联数据');
                           throw error;
                         }
                       },
@@ -1394,12 +1355,12 @@ export default function DeliveryPage() {
                 try {
                   const result = await validateTemplateMutation.mutateAsync(record);
                   if (result.valid) {
-                    message.success(result.message);
+                    notify.success(result.message);
                   } else {
-                    message.error(result.message);
+                    notify.error(result.message);
                   }
                 } catch (error: any) {
-                  message.error(error?.response?.data?.message || '模板校验失败，请检查 GitLab 配置和仓库权限');
+                  notify.error(error?.response?.data?.message || '模板校验失败，请检查 GitLab 配置和仓库权限');
                 }
               }}
             >
@@ -1433,9 +1394,9 @@ export default function DeliveryPage() {
                         if (deleteDisabled) return;
                         try {
                           await deleteTemplateMutation.mutateAsync(record);
-                          message.success('模板已删除');
+                          notify.success('模板已删除');
                         } catch (error: any) {
-                          message.error(error?.response?.data?.message || '删除失败，模板可能存在引用');
+                          notify.error(error?.response?.data?.message || '删除失败，模板可能存在引用');
                           throw error;
                         }
                       },
@@ -1489,9 +1450,9 @@ export default function DeliveryPage() {
               onClick={async () => {
                 try {
                   await syncAppMutation.mutateAsync(record);
-                  message.success('已触发同步');
+                  notify.success('已触发同步');
                 } catch {
-                  message.error('同步失败，请检查 Argo CD 配置');
+                  notify.error('同步失败，请检查 Argo CD 配置');
                 }
               }}
             >
@@ -1536,10 +1497,10 @@ export default function DeliveryPage() {
                         if (!active || inDecommission) return;
                         try {
                           const release = await createAppDecommissionReleaseMutation.mutateAsync(record);
-                          message.success('服务下线发布单已创建');
+                          notify.success('服务下线发布单已创建');
                           navigate(`/delivery/releases/${release.id}`);
                         } catch (error: any) {
-                          message.error(error?.response?.data?.message || '创建服务下线发布单失败');
+                          notify.error(error?.response?.data?.message || '创建服务下线发布单失败');
                           throw error;
                         }
                       },
@@ -1562,9 +1523,9 @@ export default function DeliveryPage() {
                       app: record,
                       action: key as 'promote' | 'promote_full' | 'abort' | 'retry' | 'restart',
                     });
-                    message.success(`${labelMap[key] || key} 已触发`);
+                    notify.success(`${labelMap[key] || key} 已触发`);
                   } catch {
-                    message.error(`${labelMap[key] || key} 失败，请检查 Argo CD Rollout 权限`);
+                    notify.error(`${labelMap[key] || key} 失败，请检查 Argo CD Rollout 权限`);
                   }
                 },
               }}
@@ -1636,35 +1597,35 @@ export default function DeliveryPage() {
 	          try {
             if (!submitDisabled) {
               await submitReleaseMutation.mutateAsync(record);
-              message.success('已提交审批');
+              notify.success('已提交审批');
               return;
             }
             if (!approveDisabled) {
               await approveReleaseMutation.mutateAsync(record);
-              message.success('已审批通过');
+              notify.success('已审批通过');
               return;
             }
             if (!createMRDisabled) {
               await createMergeRequestMutation.mutateAsync(record);
-              message.success('MR 已创建');
+              notify.success('MR 已创建');
               return;
             }
 	            if (!syncDisabled) {
 	              await syncReleaseMutation.mutateAsync(record);
-	              message.success('已触发 Sync');
+	              notify.success('已触发 Sync');
 	              return;
 	            }
 	            if (waitingPromote) {
 	              await approveRuntimeActionMutation.mutateAsync({ release: record, action: 'promote' });
-	              message.success('运行期审批已记录，满足审批人数后会自动 Promote');
+	              notify.success('运行期审批已记录，满足审批人数后会自动 Promote');
 	              return;
 	            }
 	            if (!refreshRuntimeDisabled) {
 	              await refreshReleaseRuntimeMutation.mutateAsync(record);
-	              message.success('运行态已刷新');
+	              notify.success('运行态已刷新');
             }
           } catch (error: any) {
-            message.error(error?.response?.data?.message || '发布单操作失败');
+            notify.error(error?.response?.data?.message || '发布单操作失败');
           }
         };
         const primaryLabel = !submitDisabled
@@ -1730,37 +1691,37 @@ export default function DeliveryPage() {
                         cancelText: '取消',
                         onOk: async () => {
                           await deleteReleaseMutation.mutateAsync(record);
-                          message.success('发布单草稿已废弃');
+                          notify.success('发布单草稿已废弃');
                         },
                       });
                       return;
                     }
                     if (key === 'reject') {
                       await rejectReleaseMutation.mutateAsync(record);
-                      message.success('已驳回');
+                      notify.success('已驳回');
                     }
                     if (key === 'refreshMR') {
                       await refreshReleaseMergeRequestMutation.mutateAsync(record);
-                      message.success('MR 状态已刷新');
+                      notify.success('MR 状态已刷新');
                     }
 	                    if (key === 'refreshRuntime') {
 	                      await refreshReleaseRuntimeMutation.mutateAsync(record);
-	                      message.success('运行态已刷新');
+	                      notify.success('运行态已刷新');
 	                    }
 	                    if (key === 'runtimePromoteFull') {
 	                      await approveRuntimeActionMutation.mutateAsync({ release: record, action: 'promote_full' });
-	                      message.success('运行期审批已记录，满足审批人数后会自动 Full Promote');
+	                      notify.success('运行期审批已记录，满足审批人数后会自动 Full Promote');
 	                    }
 	                    if (key === 'runtimeAbort') {
 	                      await approveRuntimeActionMutation.mutateAsync({ release: record, action: 'abort' });
-	                      message.success('Abort 审批已记录，满足审批人数后会自动 Abort');
+	                      notify.success('Abort 审批已记录，满足审批人数后会自动 Abort');
 	                    }
 	                    if (key === 'runtimeRejectPromote') {
 	                      await rejectRuntimeActionMutation.mutateAsync({ release: record, stage: 'promote' });
-	                      message.success('已拒绝 Promote，发布单已中止');
+	                      notify.success('已拒绝 Promote，发布单已中止');
 	                    }
                   } catch (error: any) {
-                    message.error(error?.response?.data?.message || '发布单操作失败');
+                    notify.error(error?.response?.data?.message || '发布单操作失败');
                   }
                 },
               }}
@@ -1795,10 +1756,10 @@ export default function DeliveryPage() {
               if (!versionTemplate) return;
               try {
                 await setDefaultTemplateVersionMutation.mutateAsync({ template: versionTemplate, version: record });
-                message.success('默认版本已更新');
+                notify.success('默认版本已更新');
                 await refreshTemplateVersions(versionTemplate);
               } catch (error: any) {
-                message.error(error?.response?.data?.message || '设置默认版本失败');
+                notify.error(error?.response?.data?.message || '设置默认版本失败');
               }
             }}
           >
@@ -1821,10 +1782,10 @@ export default function DeliveryPage() {
                   if (!versionTemplate || record.isDefault) return;
                   try {
                     await deleteTemplateVersionMutation.mutateAsync({ template: versionTemplate, version: record });
-                    message.success('模板版本已删除');
+                    notify.success('模板版本已删除');
                     await refreshTemplateVersions(versionTemplate);
                   } catch (error: any) {
-                    message.error(error?.response?.data?.message || '删除模板版本失败');
+                    notify.error(error?.response?.data?.message || '删除模板版本失败');
                     throw error;
                   }
                 },
@@ -1914,14 +1875,14 @@ export default function DeliveryPage() {
               const result = await checkArgoCDInstanceMutation.mutateAsync(record);
               const detail = result.lastCheckMessage || '连接检查完成';
               if (result.lastCheckStatus === 'ready') {
-                message.success(detail);
+                notify.success(detail);
               } else if (result.lastCheckStatus === 'warning') {
-                message.warning(detail, 6);
+                notify.warning(detail, 6);
               } else {
-                message.error(detail, 8);
+                notify.error(detail, 8);
               }
             } catch (error: any) {
-              message.error(error?.response?.data?.message || '连接检查失败');
+              notify.error(error?.response?.data?.message || '连接检查失败');
             }
           }}>检查</Button>
           <Button size="small" onClick={() => openEditArgoCDInstance(record)}>编辑</Button>
@@ -1992,10 +1953,10 @@ export default function DeliveryPage() {
       label: '平台配置',
       children: (
         <Space direction="vertical" className="w-full" size="large">
-          <div className="border border-gray-200 rounded p-4">
+          <div className="flow-surface p-4">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="text-base font-semibold m-0">默认策略</h3>
+                <h3 className="m-0 text-[16px] font-medium leading-6 tracking-[-0.32px] text-[#000000]">默认策略</h3>
                 <Text type="secondary">用于没有单独审批策略的环境，以及默认 GitLab / Argo CD 选择。</Text>
               </div>
             </div>
@@ -2013,9 +1974,9 @@ export default function DeliveryPage() {
               onFinish={async (values) => {
                 try {
                   await updatePlatformSettingMutation.mutateAsync(values);
-                  message.success('平台默认策略已保存');
+                  notify.success('平台默认策略已保存');
                 } catch (error: any) {
-                  message.error(error?.response?.data?.message || '保存平台默认策略失败');
+                  notify.error(error?.response?.data?.message || '保存平台默认策略失败');
                 }
               }}
             >
@@ -2044,20 +2005,20 @@ export default function DeliveryPage() {
               </Button>
             </Form>
           </div>
-          <div className="border border-gray-200 rounded p-4">
+          <div className="flow-surface p-4">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="text-base font-semibold m-0">GitLab 配置</h3>
+                <h3 className="m-0 text-[16px] font-medium leading-6 tracking-[-0.32px] text-[#000000]">GitLab 配置</h3>
                 <Text type="secondary">用于创建分支、提交 GitOps 文件和创建 MR。</Text>
               </div>
               <Button type="primary" onClick={() => openCreateModal('gitProvider')}>新建 GitLab</Button>
             </div>
             <Table rowKey="id" columns={gitProviderColumns} dataSource={gitProvidersQuery.data || []} loading={gitProvidersQuery.isLoading} pagination={false} />
           </div>
-          <div className="border border-gray-200 rounded p-4">
+          <div className="flow-surface p-4">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="text-base font-semibold m-0">Argo CD 实例</h3>
+                <h3 className="m-0 text-[16px] font-medium leading-6 tracking-[-0.32px] text-[#000000]">Argo CD 实例</h3>
                 <Text type="secondary">环境会绑定具体 Argo CD 实例，发布详情可跳转到对应 Application。</Text>
               </div>
               <Button type="primary" onClick={() => openCreateModal('argocdInstance')}>新建 Argo CD</Button>
@@ -2071,10 +2032,10 @@ export default function DeliveryPage() {
   const currentPage = pageItems.find((item) => item.key === activeTab) || pageItems[0];
 
   return (
-    <div className="p-6 bg-gray-50 min-h-[calc(100vh-64px)]">
-      <div className="flex items-center justify-between mb-6">
+    <div className="page-shell">
+      <div className="page-header">
         <div>
-          <h1 className="text-2xl font-semibold m-0">GitOps发布</h1>
+          <h1 className="page-title">GitOps发布</h1>
           <Text type="secondary">基于 GitLab MR、Argo CD 和 GitOps 仓库管理项目发布。</Text>
         </div>
         <Space>
@@ -2094,9 +2055,9 @@ export default function DeliveryPage() {
         </Space>
       </div>
 
-      <div className="bg-white border border-gray-200 rounded p-4">
+      <div className="flow-surface p-4">
         <div className="mb-4">
-          <h2 className="text-lg font-semibold m-0">{currentPage.label}</h2>
+          <h2 className="m-0 text-[16px] font-medium leading-6 tracking-[-0.32px] text-[#000000]">{currentPage.label}</h2>
         </div>
         {currentPage.children}
       </div>
@@ -3245,14 +3206,14 @@ function renderOnboardWizard(
         <div className="border border-gray-200 rounded p-4 h-fit sticky top-0">
           <Text strong>配置概述</Text>
           <div className="mt-3 space-y-2 text-sm text-gray-500">
-            <div className={step === 0 ? 'text-blue-600 font-medium' : ''}>基本配置</div>
-            <div className={step === 1 ? 'text-blue-600 font-medium' : ''}>镜像与资源</div>
-            <div className={step === 1 ? 'text-blue-600 font-medium' : ''}>端口设置</div>
-            <div className={step === 2 ? 'text-blue-600 font-medium' : ''}>健康检查</div>
-            <div className={step === 2 ? 'text-blue-600 font-medium' : ''}>数据卷</div>
-            <div className={step === 2 ? 'text-blue-600 font-medium' : ''}>配置项</div>
-            <div className={step === 2 ? 'text-blue-600 font-medium' : ''}>发布策略</div>
-            <div className={step === 2 ? 'text-blue-600 font-medium' : ''}>调度与高级配置</div>
+            <div className={step === 0 ? 'text-zinc-950 font-medium' : ''}>基本配置</div>
+            <div className={step === 1 ? 'text-zinc-950 font-medium' : ''}>镜像与资源</div>
+            <div className={step === 1 ? 'text-zinc-950 font-medium' : ''}>端口设置</div>
+            <div className={step === 2 ? 'text-zinc-950 font-medium' : ''}>健康检查</div>
+            <div className={step === 2 ? 'text-zinc-950 font-medium' : ''}>数据卷</div>
+            <div className={step === 2 ? 'text-zinc-950 font-medium' : ''}>配置项</div>
+            <div className={step === 2 ? 'text-zinc-950 font-medium' : ''}>发布策略</div>
+            <div className={step === 2 ? 'text-zinc-950 font-medium' : ''}>调度与高级配置</div>
           </div>
         </div>
       </div>
